@@ -745,6 +745,7 @@ function oppImpact(){
  else if(p.state==='duck'&&p.evading&&m.avoid.includes('K'))res='miss';
  else if(p.state==='block'&&m.avoid.includes('B'))res='block';
  o.missed=res==='miss';o.hitP=res==='hit';
+ if(res==='hit'){const A=m.avoid,w=p.state==='dodge'&&p.evading?(A.includes('K')?'DUCK THAT ONE!':'BLOCK THAT ONE!'):p.state==='duck'&&p.evading?(A.includes('D')?'SIDE-STEP THAT ONE!':'BLOCK THAT ONE!'):p.state==='block'?(A.includes('D')?'SIDE-STEP THAT ONE!':'DUCK THAT ONE!'):'';if(w)fx.push({k:'word',x:480,y:250,t:0,dur:1,text:w,rot:rnd(-.06,.06)})}
  if(res==='miss'){p.hearts=Math.min(p.maxHearts,p.hearts+(p.tired?5:1));p.tired=false;sfx('whoosh')}
  else if(res==='block'){const dm=Math.ceil(m.dmg*o.def.dmg*.25);p.hp-=dm;f.taken+=dm;sfx('block');fx.push({k:'ring',x:480+p.off,y:PY()-152,t:0,dur:.16,r:30});if(p.hp<=0)playerDown()}
  else{const dm=Math.round(m.dmg*o.def.dmg*(o.raged||o.hyT>0?1.3:1));p.hp-=dm;f.taken+=dm;p.hearts=Math.max(0,p.hearts-3);if(p.hearts===0)p.tired=true;p.stars=Math.max(0,p.stars-1);p.state='hurt';p.t=0;p.flash=.16;p.spin=m.side||1;if(you3d())R3D.nudge(YOU3D,-p.spin*520,260,420);p.evading=false;p.buf=null;f.shake=12;f.stop=.08;f.zoom=Math.max(f.zoom,.03);sfx('ouch');f.hype=Math.min(1.7,(f.hype||0)+.4);
@@ -768,8 +769,8 @@ function updOpp(dt){
  switch(o.state){
   case'idle':o.guardT-=dt;if(o.guardT<=0){const g=o.def.guard;o.guard=g==='alt'?(o.guard==='high'?'low':'high'):g==='read'?(o.lastZone&&Math.random()<.7?(o.lastZone==='face'?'high':'low'):(o.guard==='high'?'low':'high')):(Math.random()<.75?g:(g==='high'?'low':'high'));o.guardT=rnd(1.1,2.2)}
    if(o.counterQ){o.counterQ=false;const cs=o.def.counters||['quickL','quickR'];startMove(cs[Math.random()*cs.length|0])}else if(o.t>=o.dur)oppNext();break;
-  case'tell':if(o.t>=o.dur){if(o.move.dark){f.darkT=o.move.dark;sfx('thud')}if(o.move.feint){o.state='recover';o.t=0;o.dur=.1}else{o.state='strike';o.t=0;sfx('swingO');if(o.move.k==='stomp'){sfx('thud');sfx('step');F.shake=Math.max(F.shake,22);fx.push({k:'word',x:rnd(300,660),y:rnd(380,430),t:0,dur:.6,text:'BOOM!',rot:rnd(-.2,.2)})}if(o.move.k==='flop'||o.move.k==='butt'){sfx('thud');F.shake=Math.max(F.shake,o.move.k==='flop'?16:9)}if(o.move.k==='bump'){sfx('step');if(o.def.look.model&&window.R3D)R3D.nudge(o.def.look.model,0,-80,900)}oppImpact()}}break;
-  case'strike':if(o.t>=.15){if(o.missed){if(o.move.chain){o.state='recover';o.t=0;o.dur=.1}else{o.state='stun';o.t=0;o.dur=o.move.stun;o.hits=o.move.hits;o.hitT=-1}}else{o.state='recover';o.t=0;o.dur=o.move.rec*o.spd;if(o.def.encore&&o.hitP&&!o.move.chain&&F.p.state!=='down'&&Math.random()<.65)o.encoreQ=true}}break;
+  case'tell':if(o.t>=o.dur){if(o.move.dark){f.darkT=o.move.dark;sfx('thud')}if(o.move.feint){o.state='recover';o.t=0;o.dur=.1}else{o.state='strike';o.t=0;sfx('swingO');if(o.move.k==='stomp'){sfx('thud');sfx('step');F.shake=Math.max(F.shake,22);fx.push({k:'word',x:rnd(300,660),y:rnd(380,430),t:0,dur:.6,text:'BOOM!',rot:rnd(-.2,.2)})}if(o.move.k==='flop'||o.move.k==='butt'){sfx('thud');F.shake=Math.max(F.shake,o.move.k==='flop'?16:9)}if(o.move.k==='bump'){sfx('step');if(o.def.look.model&&window.R3D)R3D.nudge(o.def.look.model,0,-80,900)}o.judged=false}}break;
+  case'strike':if(!o.judged&&o.t>=.07){o.judged=true;oppImpact();if(o.state!=='strike')break}if(o.t>=.15){if(o.missed){if(o.move.chain){o.state='recover';o.t=0;o.dur=.1}else{o.state='stun';o.t=0;o.dur=o.move.stun;o.hits=o.move.hits;o.hitT=-1}}else{o.state='recover';o.t=0;o.dur=o.move.rec*o.spd;if(o.def.encore&&o.hitP&&!o.move.chain&&F.p.state!=='down'&&Math.random()<.65)o.encoreQ=true}}break;
   case'recover':if(o.t>=o.dur){if(o.encoreQ&&F.p.state!=='down'){o.encoreQ=false;o.state='taunt';o.mum=false;o.kiss=true;o.t=0;o.dur=1.15}else{o.encoreQ=false;oppNext()}}break;
   case'stun':if(o.t>=o.dur||(o.hits<=0&&o.t>=o.hitT+.2)){o.state='recover';o.t=0;o.dur=.3}break;
   case'flinch':if(o.t>=o.dur){o.state='idle';o.t=0;o.dur=.45*o.spd}break;
@@ -786,15 +787,16 @@ function updPlayer(dt){
  switch(p.state){
   case'idle':case'block':
    if(p.buf){const a=p.buf;p.buf=null;
-    if(a==='dl'||a==='dr'){p.state='dodge';p.t=0;p.dir=a==='dl'?-1:1;sfx('whoosh')}
-    else if(a==='duck'){p.state='duck';p.t=0;sfx('whoosh')}
+    if(a==='dl'||a==='dr'){p.state='dodge';p.t=0;p.dir=a==='dl'?-1:1;p.evading=true;sfx('whoosh')}
+    else if(a==='duck'){p.state='duck';p.t=0;p.evading=true;sfx('whoosh')}
     else if(p.tired){sfx('tired');p.state=I.d?'block':'idle'}
     else if(a==='star'){if(p.stars>0){p.stars--;p.state='punch';p.t=0;p.hand='R';p.high=true;p.star=true;p.done=false;sfx('star')}}
     else{p.state='punch';p.t=0;p.hand=a==='pl'?'L':'R';p.high=p.bufHigh||!!I.u;p.star=false;p.done=false;sfx('swing')}
    }else p.state=I.d?'block':'idle';
    break;
-  case'dodge':p.evading=p.t>.03&&p.t<.36;if(p.t>=.46){p.state='idle';p.evading=false}break;
-  case'duck':p.evading=p.t>.04&&p.t<.42;if(p.t>=.52){p.state='idle';p.evading=false}break;
+  case'dodge':case'duck':{const end=p.state==='dodge'?.46:.52;p.evading=p.t<end;
+   if(p.t>=.2&&(p.buf==='dl'||p.buf==='dr'||p.buf==='duck')){const a=p.buf;p.buf=null;p.state=a==='duck'?'duck':'dodge';p.t=0;if(a!=='duck')p.dir=a==='dl'?-1:1;p.evading=true;sfx('whoosh')}
+   else if(p.t>=end){p.state='idle';p.evading=false}}break;
   case'punch':{const imp=p.star?.28:.09,tot=p.star?.62:.27;if(!p.done&&p.t>=imp){p.done=true;playerImpact()}if(p.t>=tot&&p.state==='punch')p.state='idle'}break;
   case'hurt':if(p.t>=.45)p.state='idle';break;
  }
