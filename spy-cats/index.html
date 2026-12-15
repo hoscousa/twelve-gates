@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spy Cats</title>
+<meta name="description" content="Spy Cats: sneak through the embassy, find the briefcase and four secret items, trap your rivals and get out first. Play the computer or up to four players online.">
+<meta name="theme-color" content="#14101c">
+<style>
+:root{--ink:#14101c;--panel:#1c1626;--raise:#2a2136;--line:#5a4c70;--paper:#f6f1e7;--muted:#b9afc9;--gold:#ffc83d;--blue:#2f4f8f;--green:#35c98a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;overscroll-behavior:none}
+body{overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#app{position:fixed;inset:0;display:grid;grid-template:"mid" 1fr/1fr;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#mid{grid-area:mid;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;font-size:14px}
+#game{display:block;width:100%;height:100%;border-radius:6px}
+.pad{display:none}
+body:not(.playing) #stage{visibility:hidden}
+
+/* trap kit */
+#kit{display:grid;gap:.35em}
+#stage>#kit{position:absolute;left:45.6%;top:74.6%;width:29%;height:24.2%;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
+.kitb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;min-width:0;padding:.1em .2em;background:var(--raise);border:2px solid var(--line);border-radius:.6em;font-size:.85em;font-weight:700;line-height:1.05}
+.kitb canvas{width:2.2em;height:2.2em;flex:none}
+.kitb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kitb[aria-pressed="true"]{border-color:var(--gold);background:#4a3a1c;color:var(--gold)}
+.kitb:disabled{opacity:.35;cursor:default}
+#sys{display:flex;gap:.4em}
+#stage>#sys{position:absolute;left:.6em;top:.6em}
+#sys button{background:rgba(20,16,28,.78);border:1.5px solid var(--line);border-radius:.6em;padding:.35em .7em;font-size:.85em;font-weight:600;min-height:32px}
+
+/* phone and tablet controls */
+body.touch.playing #app{grid-template:"padL mid padR" 1fr/136px 1fr 136px}
+body.touch.playing .pad{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 6px;min-height:0}
+#padL{grid-area:padL}#padR{grid-area:padR}
+.pad #sys{flex-direction:column;width:100%}
+.pad #sys button{min-height:40px;font-size:13px;width:100%}
+.pad #kit{grid-template-columns:1fr 1fr;width:100%;gap:5px}
+.pad .kitb{gap:0;font-size:11px;min-height:46px;padding:2px}
+.pad .kitb canvas{width:24px;height:24px}
+#dpad{position:relative;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle,#3a2f4a 0,#241a36 70%);border:2px solid var(--line);touch-action:none;flex:none}
+#nub{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--paper);opacity:.9;pointer-events:none}
+#actBtn{width:104px;height:104px;border-radius:50%;border:4px solid #7a5a10;background:var(--gold);color:#2a1d00;font-weight:800;font-size:17px;letter-spacing:.04em;touch-action:none;flex:none}
+#actBtn.on{transform:scale(.94);background:#ffe08a}
+body.touch.playing.portrait #app{grid-template:"mid mid" auto "padL padR" 1fr/1fr 1fr}
+body.touch.playing.portrait .pad{justify-content:space-around;padding:10px}
+body.touch.playing.portrait #padL #sys{flex-direction:row}
+body.touch.playing.portrait #padR #kit{grid-template-columns:repeat(3,1fr)}
+body.touch.playing.portrait #mid{flex-direction:column;justify-content:flex-start;padding-top:4px}
+#turn{display:none;margin:8px 12px 0;color:var(--muted);font-size:13px;text-align:center}
+body.touch.playing.portrait #turn{display:block}
+
+/* menus */
+.screen{position:fixed;inset:0;display:none;overflow:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 90% at 50% 0,#33264d 0,var(--ink) 70%);padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));z-index:5}
+.screen.on{display:flex}
+.card{margin:auto;width:min(560px,100%);background:var(--panel);border:2px solid var(--raise);border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#hero{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:12px}
+h1{margin:0;font-size:clamp(34px,9vw,54px);line-height:1;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);text-shadow:0 3px 0 #7a5a10}
+h2{margin:0 0 6px;font-size:26px;font-weight:800;text-wrap:balance}
+h1:focus,h2:focus{outline:none}
+.tag{margin:6px 0 14px;color:var(--muted);font-size:16px}
+.btns{display:grid;gap:10px}
+.big{min-height:52px;border-radius:12px;border:2px solid #7a5a10;background:var(--gold);color:#2a1d00;font-weight:800;font-size:18px;padding:8px 14px}
+.big.alt{background:var(--raise);border-color:var(--line);color:var(--paper)}
+.big:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:6px 10px;font-size:15px}
+.note{min-height:1.3em;margin:10px 0 0;color:var(--muted);font-size:15px;line-height:1.4}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+#lobCodeRow{margin:12px 0;padding:12px;border-radius:12px;background:var(--ink);border:2px dashed var(--line);text-align:center}
+#lobCodeRow small{display:block;color:var(--muted);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+#lobCode{display:block;font:800 40px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;color:var(--gold);-webkit-user-select:text;user-select:text}
+#lobSeats{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+#lobSeats li{display:flex;align-items:center;gap:10px;background:var(--raise);border-radius:10px;padding:6px 10px;min-height:48px}
+#lobSeats i{width:22px;height:22px;border-radius:50%;border:4px solid;flex:none}
+#lobSeats b{flex:1}
+#lobSeats span{color:var(--muted)}
+#lobSeats .link{min-height:36px;padding:2px 6px}
+#lobLv{margin:0 0 12px;border:0;padding:0}
+#lobLv legend{color:var(--muted);font-size:14px;margin-bottom:6px;padding:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--raise);font-weight:700}
+.seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:#4a3a1c}
+#joinCode{width:100%;min-height:58px;border-radius:12px;border:2px solid var(--line);background:var(--ink);color:var(--gold);text-align:center;text-transform:uppercase;font:800 30px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2em;margin:10px 0}
+label{color:var(--muted);font-size:15px}
+#how ol{margin:8px 0 14px;padding-left:22px;line-height:1.5;font-size:16px;max-width:60ch}
+#how li{margin-bottom:6px}
+#how b{color:var(--gold)}
+
+/* ad slots */
+#adBanner,#adCard{margin-top:14px}
+.ad{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--paper);color:#241a36;text-decoration:none;border:2px solid #d9cfbd;min-height:64px}
+.ad img{grid-row:1/4;width:84px;height:56px;object-fit:cover;border-radius:6px}
+.ad .adtag{grid-column:2;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6a5f7a;font-weight:700}
+.ad b{grid-column:2;font-size:17px;line-height:1.15}
+.ad span:last-child{grid-column:2;font-size:14px;color:#4a4058}
+@media (max-height:430px) and (orientation:landscape){.card{padding:12px;width:min(720px,100%)}#hero{display:none}h1{font-size:34px}.tag{margin:4px 0 10px}.btns.menu{grid-template-columns:1fr 1fr 1fr}.big{min-height:46px;font-size:16px}#adBanner,#adCard{margin-top:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="padL" class="pad"><div id="dpad" role="application" aria-label="Move: drag in the direction you want to walk"><div id="nub"></div></div></div>
+  <div id="mid"><div id="stage">
+    <canvas id="game" role="img" aria-label="Spy Cats game view"></canvas>
+    <div id="sys"><button type="button" id="quitBtn">Quit</button><button type="button" id="sndBtn" aria-pressed="true">Sound: on</button></div>
+    <div id="kit" role="group" aria-label="Traps"></div>
+  </div><p id="turn">Turn your phone sideways for a bigger view.</p></div>
+  <div id="padR" class="pad"><button type="button" id="actBtn">ACTION</button></div>
+</div>
+
+<section id="menu" class="screen" aria-labelledby="menuH"><div class="card">
+  <canvas id="hero" width="640" height="230" aria-hidden="true"></canvas>
+  <h1 id="menuH">Spy Cats</h1>
+  <p class="tag">Find the briefcase. Fill it. Get out first.</p>
+  <div class="btns menu">
+    <button type="button" class="big" id="bSolo">Play the computer</button>
+    <button type="button" class="big alt" id="bHost">Host a game</button>
+    <button type="button" class="big alt" id="bJoin">Join a game</button>
+  </div>
+  <button type="button" class="link" id="bHow">How to play</button>
+  <p class="note" id="menuNote" role="status"></p>
+  <div id="adBanner"></div>
+</div></section>
+
+<section id="lobby" class="screen" aria-labelledby="lobTitle"><div class="card">
+  <h2 id="lobTitle">Play the computer</h2>
+  <p class="note" id="lobNote" role="status" style="margin-top:0"></p>
+  <div id="lobCodeRow"><small>Room code</small><span id="lobCode"></span><button type="button" class="link" id="lobCopy">Copy invite link</button></div>
+  <ul id="lobSeats" aria-label="Cats in this game"></ul>
+  <fieldset id="lobLv"><legend>Computer cats are</legend><div class="seg"><button type="button" id="lv0">Easy</button><button type="button" id="lv1">Normal</button><button type="button" id="lv2">Hard</button></div></fieldset>
+  <p class="note" id="lobWait" style="margin:0 0 12px">Waiting for the host to start the game.</p>
+  <div class="row">
+    <button type="button" class="big alt" id="lobAddBot">Add a computer cat</button>
+    <button type="button" class="big" id="lobStart">Start</button>
+  </div>
+  <button type="button" class="link" id="lobBack">Back to menu</button>
+</div></section>
+
+<section id="join" class="screen" aria-labelledby="joinH"><div class="card">
+  <h2 id="joinH">Join a game</h2>
+  <label for="joinCode">Type the room code the host sent you</label>
+  <input id="joinCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+  <button type="button" class="big" id="joinGo" style="width:100%">Join</button>
+  <p class="note" id="joinNote" role="status"></p>
+  <button type="button" class="link" id="joinBack">Back to menu</button>
+</div></section>
+
+<section id="result" class="screen" aria-labelledby="resTitle"><div class="card">
+  <h2 id="resTitle"></h2>
+  <p class="tag" id="resText" style="margin-top:0"></p>
+  <div class="row">
+    <button type="button" class="big" id="resAgain">Play again</button>
+    <button type="button" class="big alt" id="resMenu">Menu</button>
+  </div>
+  <div id="adCard"></div>
+</div></section>
+
+<section id="how" class="screen" aria-labelledby="howH"><div class="card">
+  <h2 id="howH">How to play</h2>
+  <ol>
+    <li><b>Search the furniture.</b> Hidden around the embassy are a briefcase, a passport, cash, a key and the secret plans.</li>
+    <li><b>You can carry one thing</b> in your paw, unless it is the briefcase. Everything you find while holding the briefcase goes inside it.</li>
+    <li><b>Get out.</b> Take the briefcase with all four items inside to the green Way Out door before anyone else.</li>
+    <li><b>Set traps.</b> Pick one from your kit, stand by furniture or a door, and press Action. Springs and firecrackers go in furniture. Buckets and zap wires go on doors. The alarm bomb clears a whole room after 8 seconds.</li>
+    <li><b>Beat traps.</b> Wall boxes hold tools: pliers stop springs, the water pistol stops firecrackers, the umbrella stops buckets, scissors stop zap wires. Trapped furniture twitches now and then. Nothing stops the alarm bomb, so run.</li>
+    <li><b>Bonk rivals.</b> Press Action next to another cat. Four bonks knock a cat out, and it drops what it was carrying.</li>
+    <li><b>Watch your clock.</b> Every knockout costs you 6 seconds on the floor and 20 seconds off your clock. At zero you are out.</li>
+  </ol>
+  <p class="note" style="margin:0 0 12px">Keyboard: arrow keys or WASD to walk, Space for Action, 1 to 6 to pick from your kit. Phone: drag the left pad, tap Action.</p>
+  <button type="button" class="big" id="howBack" style="width:100%">Got it</button>
+</div></section>
+
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
