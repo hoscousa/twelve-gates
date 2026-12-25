@@ -336,20 +336,31 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&R&&!R.net&
 let NET=null;const SEATC=COLS.map(c=>c.c),CODEC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const clean=(s,n)=>String(s==null?'':s).toUpperCase().replace(/[^A-Z0-9 ']/g,'').trim().slice(0,n||10);
 const myName=()=>clean(SV.name)||'RIDER';
-const DOWN='Could not reach the connection service. Check your internet, or try another network.';
-function peerLib(){return new Promise((ok,no)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>no();document.head.appendChild(s)})}
-function onNote(s){$('onNote').textContent=s||''}
-function netOff(note){if(NET){const n=NET;NET=null;try{n.peer.destroy()}catch(e){}}R=null;paused=false;if(note!=null){onNote(note);show('online')}}
+/* what is happening online is always said at the top of the screen, where it cannot be missed */
+function onNote(t,kind){const n=$('onNote');n.textContent=t||'';n.className='status'+(t?' on':'')+(kind?' '+kind:'');$('online').scrollTop=0}
+function busy(which){$('hostBtn').disabled=$('joinBtn').disabled=!!which;$('hostBtn').textContent=which==='host'?'Connecting…':'Host a race';$('joinBtn').textContent=which==='join'?'Joining…':'Join'}
+function peerLib(){return new Promise((ok,no)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=()=>ok();s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})}
+function netOff(note){if(NET){const n=NET;NET=null;try{n.peer&&n.peer.destroy()}catch(e){}}R=null;paused=false;busy(null);if(note!=null){onNote(note,note?'bad':'');show('online')}}
+/* The connection service is free and shared, and it is sometimes slow to answer or does not answer at all.
+   So reaching it is tried four times, eight seconds each, and the screen says which try it is on. */
+const TRIES=4,giveUp=why=>'The connection service did not answer after '+TRIES+' tries. It is a free shared service and is sometimes overloaded. Wait a minute and try again, or switch between Wi-Fi and mobile data. (Reason: '+why+')';
+function openPeer(net,makeId){return new Promise((ok,no)=>{let n=0,last='no answer';
+ const attempt=()=>{if(NET!==net)return no('cancel');if(++n>TRIES)return no(last);
+  onNote(n===1?'Reaching the connection service…':'The connection service is slow to answer. Trying again ('+n+' of '+TRIES+')…','wait');
+  let peer,done=false,timer=0;try{peer=makeId?new Peer(makeId(),window.MK_PEER||{}):new Peer(window.MK_PEER||{})}catch(e){last='could not start';setTimeout(attempt,600);return}
+  net.peer=peer;
+  const again=why=>{if(done)return;done=true;clearTimeout(timer);last=why;try{peer.destroy()}catch(e){}setTimeout(attempt,why==='unavailable-id'?50:700)};
+  timer=setTimeout(()=>again('no answer'),8000);
+  peer.on('open',()=>{if(done)return;done=true;clearTimeout(timer);if(NET!==net){try{peer.destroy()}catch(e){}no('cancel')}else ok(peer)});
+  peer.on('error',e=>again(e&&e.type||'error'))};
+ attempt()})}
 function trackSpec(v){if(v==='c')return {code:SV.custom.code,laps:SV.custom.laps,name:myName()+"'S TRACK"};const t=MK.TRACKS[+v]||MK.TRACKS[0];return {code:t.code,laps:t.laps,name:t.name}}
-async function hostGame(){audioOn();SV.name=$('myName').value;save();onNote('Connecting...');
- try{await peerLib()}catch(e){onNote('Could not load the online part of the game.');return}
- if(NET)netOff();let code='';for(let i=0;i<5;i++)code+=CODEC[Math.random()*CODEC.length|0];
- const peer=new Peer('mudkings-'+code,window.MK_PEER||{});
- const net=NET={host:true,peer,code,seat:0,state:'lobby',conns:[],riders:[{seat:0,name:myName(),host:true}],res:{},sent:0,track:trackSpec($('lobTrack').value),
+async function hostGame(){audioOn();SV.name=$('myName').value;save();if(NET)netOff();busy('host');onNote('Reaching the connection service…','wait');
+ try{await peerLib()}catch(e){busy(null);onNote('Could not load the online part of the game. Check your internet and try again.','bad');return}
+ const net=NET={host:true,peer:null,code:'',seat:0,state:'lobby',conns:[],riders:[{seat:0,name:myName(),host:true}],res:{},sent:0,track:trackSpec($('lobTrack').value),
   send(m){hostGot(0,m)},all(m,skip){for(const cn of this.conns)if(cn!==skip&&cn.ok){try{cn.c.send(m)}catch(e){}}}};
- const fail=setTimeout(()=>{if(NET===net&&!net.open)netOff(DOWN)},12000);
- peer.on('open',()=>{if(NET!==net)return;net.open=true;clearTimeout(fail);onNote('');lobbyDraw();show('lobby')});
- peer.on('error',e=>{if(NET!==net||net.open)return;clearTimeout(fail);netOff(e&&e.type==='unavailable-id'?'That code was taken. Try hosting again.':DOWN)});
+ let peer;try{peer=await openPeer(net,()=>{let c='';for(let i=0;i<5;i++)c+=CODEC[Math.random()*CODEC.length|0];net.code=c;return 'mudkings-'+c})}catch(why){if(why!=='cancel'&&NET===net)netOff(giveUp(why));return}
+ net.open=true;busy(null);onNote('');lobbyDraw();show('lobby');
  peer.on('disconnected',()=>{try{if(NET===net)peer.reconnect()}catch(e){}});
  peer.on('connection',c=>{const cn={c,seat:-1,name:'RIDER',ok:false,seen:performance.now()};
   c.on('open',()=>{if(NET!==net)return;
@@ -367,22 +378,24 @@ function hostGot(seat,m,cn){const net=NET;if(!net)return;
 function lobbySend(){const net=NET;for(const cn of net.conns)if(cn.ok){try{cn.c.send({t:'lobby',you:cn.seat,riders:net.riders,track:net.track,state:net.state})}catch(e){}}lobbyDraw()}
 function resSend(){NET.all({t:'res',res:NET.res});if(screenOn==='result')netResult()}
 async function joinGame(){audioOn();SV.name=$('myName').value;save();const code=$('joinCode').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{5}$/.test(code)){onNote('A room code is five letters and numbers.');return}
- onNote('Connecting...');try{await peerLib()}catch(e){onNote('Could not load the online part of the game.');return}
- if(NET)netOff();const peer=new Peer(window.MK_PEER||{});let c=null,tries=0,timer=0;
- const net=NET={host:false,peer,code,seat:-1,state:'lobby',riders:[],res:{},sent:0,track:null,send(m){try{if(c&&c.open)c.send(m)}catch(e){}}};
+ if(!/^[A-Z0-9]{5}$/.test(code)){onNote('Type the five-letter room code the host gave you, then tap Join.','bad');return}
+ if(NET)netOff();busy('join');onNote('Reaching the connection service…','wait');
+ try{await peerLib()}catch(e){busy(null);onNote('Could not load the online part of the game. Check your internet and try again.','bad');return}
+ let c=null,tries=0,timer=0;
+ const net=NET={host:false,peer:null,code,seat:-1,state:'lobby',riders:[],res:{},sent:0,track:null,send(m){try{if(c&&c.open)c.send(m)}catch(e){}}};
  const fail=why=>{if(NET===net){clearTimeout(timer);netOff(why)}};
- const dial=()=>{if(NET!==net)return;tries++;if(c){try{c.close()}catch(e){}}const k=c=peer.connect('mudkings-'+code,{reliable:true});
-  clearTimeout(timer);timer=setTimeout(()=>{if(NET!==net||net.in)return;if(tries<3)dial();else fail('No answer from that room. Check the code with the host.')},6000);
+ let peer;try{peer=await openPeer(net,null)}catch(why){if(why!=='cancel'&&NET===net)netOff(giveUp(why));return}
+ const dial=()=>{if(NET!==net)return;tries++;onNote(tries===1?'Calling room '+code+'…':'Still calling room '+code+' ('+tries+' of 3)…','wait');if(c){try{c.close()}catch(e){}}const k=c=peer.connect('mudkings-'+code,{reliable:true});
+  clearTimeout(timer);timer=setTimeout(()=>{if(NET!==net||net.in)return;if(tries<3)dial();else fail('Room '+code+' did not answer. Check the code with the host, and make sure the host still has the room open.')},7000);
   k.on('open',()=>{if(c===k)k.send({t:'hi',name:myName()})});
   k.on('data',m=>{if(NET===net&&c===k&&m&&typeof m==='object'){net.seen=performance.now();if(m.t==='bye')fail('The host left, so the room has closed.');else guestGot(m)}});
   k.on('close',()=>{if(NET===net&&c===k&&net.in)fail('The host left, so the room has closed.')})};
- peer.on('open',dial);
- peer.on('error',e=>{if(NET!==net)return;if(e&&e.type==='peer-unavailable')fail('No room has that code. Check it with the host.');else if(!net.in)fail(DOWN)});
- peer.on('disconnected',()=>{try{if(NET===net)peer.reconnect()}catch(e){}})}
+ peer.on('error',e=>{if(NET!==net)return;if(e&&e.type==='peer-unavailable')fail('No room has the code '+code+'. Check it with the host.');else if(!net.in&&tries>=3)fail(giveUp(e&&e.type||'error'))});
+ peer.on('disconnected',()=>{try{if(NET===net)peer.reconnect()}catch(e){}});
+ dial()}
 function guestGot(m){const net=NET;if(!net)return;
  if(m.t==='no'){netOff(String(m.why||'That room is not open.').slice(0,90));return}
- if(m.t==='lobby'&&Array.isArray(m.riders)){net.in=true;net.seat=m.you|0;net.riders=m.riders;net.track=m.track;lobbyDraw();if(screenOn==='online'){onNote('');sfx('ui');show('lobby')}}
+ if(m.t==='lobby'&&Array.isArray(m.riders)){net.in=true;net.seat=m.you|0;net.riders=m.riders;net.track=m.track;lobbyDraw();if(screenOn==='online'){busy(null);onNote('');sfx('ui');show('lobby')}}
  else if(m.t==='start'&&Array.isArray(m.riders)&&m.track){net.riders=m.riders;net.track=m.track;net.res={};netStart()}
  else if(m.t==='s'&&Array.isArray(m.d))remoteGot(m.seat,m.d);
  else if(m.t==='gone'){if(R)for(const r of R.riv)if(r.seat===m.seat)r.gone=1}
@@ -433,7 +446,7 @@ function netResult(){const net=NET;if(!net||!R)return;const rows=[];
  $('onBack').onclick=()=>{sfx('ui');netOff();show('menu')};$('lobLeave').onclick=()=>{sfx('ui');netOff('')};
  $('lobCopy').onclick=()=>{if(!NET)return;const link=location.href.split('#')[0]+'#join-'+NET.code,ok=()=>{$('lobCopy').textContent='Invite link copied';setTimeout(()=>{$('lobCopy').textContent='Copy invite link'},1800)},no=()=>{$('lobNote').textContent=link};
   try{navigator.clipboard.writeText(link).then(ok,no)}catch(e){no()}};
- const m=/^#join-([A-Za-z0-9]{5})$/.exec(location.hash);if(m){$('joinCode').value=m[1].toUpperCase();setTimeout(()=>{onNote('Type your name, then tap Join.');show('online')},0)}})();
+ const m=/^#join-([A-Za-z0-9]{5})$/.exec(location.hash);if(m){$('joinCode').value=m[1].toUpperCase();setTimeout(()=>{onNote('Room code '+m[1].toUpperCase()+' is filled in. Type your name, then tap Join.');show('online')},0)}})();
 
 /* ---------- track builder ---------- */
 let bcam=0,cameFromBuild=false;const MAXP=60;

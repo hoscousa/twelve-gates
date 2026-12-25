@@ -35,6 +35,12 @@ p{font-size:15px;line-height:1.45;margin:8px 0}
 .seg button{flex:1;padding:10px 4px;border-radius:10px;font-weight:800;font-style:italic;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .seg button.sel{background:var(--paper);color:#12162a;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .hint{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.status{display:none;margin:0 0 12px;padding:11px 13px;border-radius:12px;font-size:15px;font-weight:700;line-height:1.35;background:rgba(138,213,255,.16);border:1px solid rgba(138,213,255,.5)}
+.status.on{display:block}
+.status.bad{background:rgba(255,59,48,.18);border-color:rgba(255,90,79,.7)}
+.status.wait::before{content:"";display:inline-block;width:.85em;height:.85em;margin-right:.55em;vertical-align:-.08em;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn:disabled{opacity:.5;pointer-events:none}
 #tracks{list-style:none;margin:10px 0;padding:0}
 #tracks li{margin:0 0 7px}
 #tracks button{display:flex;align-items:center;width:100%;text-align:left;padding:11px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line);gap:12px;transition:transform .08s,background .15s}
@@ -140,13 +146,13 @@ body.playing #pauseBtn{display:block}
 
   <div class="screen" id="online"><div class="wrap">
     <h2>Play online</h2>
+    <p class="status" id="onNote" role="status" aria-live="polite"></p>
     <p>Race up to three friends. One of you hosts and shares a room code. Everyone else joins with it.</p>
     <label class="lab" for="myName">Your name</label>
     <input id="myName" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RIDER">
     <button class="btn" id="hostBtn">Host a race</button>
     <label class="lab" for="joinCode">Room code</label>
     <div class="row"><input id="joinCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 letters"><button class="btn" id="joinBtn" style="margin:0">Join</button></div>
-    <p class="hint" id="onNote"></p>
     <button class="btn alt" id="onBack">Back</button>
   </div></div>
 
