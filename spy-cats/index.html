@@ -24,11 +24,13 @@ body:not(.playing) #stage{visibility:hidden}
 
 /* trap kit */
 #kit{display:grid;gap:.35em}
-#stage>#kit{position:absolute;left:45.6%;top:74.6%;width:29%;height:24.2%;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
-.kitb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;min-width:0;padding:.1em .2em;background:var(--raise);border:2px solid var(--line);border-radius:.6em;font-size:.85em;font-weight:700;line-height:1.05}
+#stage>#kit{position:absolute;left:35.5%;top:74.6%;width:39.2%;height:24.2%;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr}
+.kitb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;min-width:0;padding:.1em .2em;background:var(--raise);border:2px solid var(--line);border-radius:.6em;font-size:.78em;font-weight:700;line-height:1.05}
 .kitb canvas{width:2.2em;height:2.2em;flex:none}
 .kitb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kitb[aria-pressed="true"]{border-color:var(--gold);background:#4a3a1c;color:var(--gold)}
+.kitb i{position:absolute;top:-.25em;right:-.2em;min-width:1.5em;height:1.5em;padding:0 .3em;border-radius:1em;background:var(--paper);color:#14101c;font-style:normal;font-size:.9em;font-weight:800;line-height:1.5em;text-align:center}
+.kitb[aria-pressed="true"] i{background:var(--gold)}
 .kitb:disabled{opacity:.35;cursor:default}
 #sys{display:flex;gap:.4em}
 #stage>#sys{position:absolute;left:.6em;top:.6em}
@@ -40,17 +42,19 @@ body.touch.playing .pad{display:flex;flex-direction:column;justify-content:space
 #padL{grid-area:padL}#padR{grid-area:padR}
 .pad #sys{flex-direction:column;width:100%}
 .pad #sys button{min-height:40px;font-size:13px;width:100%}
-.pad #kit{grid-template-columns:1fr 1fr;width:100%;gap:5px}
-.pad .kitb{gap:0;font-size:11px;min-height:46px;padding:2px}
-.pad .kitb canvas{width:24px;height:24px}
+.pad #kit{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(30px,44px);width:100%;gap:6px 8px;flex:0 1 auto;min-height:0}
+.pad .kitb{gap:0;font-size:10px;min-height:0;padding:1px}
+.pad .kitb canvas{width:22px;height:22px}
+.pad .kitb i{font-size:10px}
+.pad .kitb span{letter-spacing:-.02em}
 #dpad{position:relative;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle,#3a2f4a 0,#241a36 70%);border:2px solid var(--line);touch-action:none;flex:none}
 #nub{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--paper);opacity:.9;pointer-events:none}
-#actBtn{width:104px;height:104px;border-radius:50%;border:4px solid #7a5a10;background:var(--gold);color:#2a1d00;font-weight:800;font-size:17px;letter-spacing:.04em;touch-action:none;flex:none}
+#actBtn{width:96px;height:96px;border-radius:50%;border:4px solid #7a5a10;background:var(--gold);color:#2a1d00;font-weight:800;font-size:17px;letter-spacing:.04em;touch-action:none;flex:none}
 #actBtn.on{transform:scale(.94);background:#ffe08a}
 body.touch.playing.portrait #app{grid-template:"mid mid" auto "padL padR" 1fr/1fr 1fr}
 body.touch.playing.portrait .pad{justify-content:space-around;padding:10px}
 body.touch.playing.portrait #padL #sys{flex-direction:row}
-body.touch.playing.portrait #padR #kit{grid-template-columns:repeat(3,1fr)}
+body.touch.playing.portrait #padR #kit{grid-template-columns:repeat(3,1fr);grid-auto-rows:46px}
 body.touch.playing.portrait #mid{flex-direction:column;justify-content:flex-start;padding-top:4px}
 #turn{display:none;margin:8px 12px 0;color:var(--muted);font-size:13px;text-align:center}
 body.touch.playing.portrait #turn{display:block}
@@ -166,12 +170,13 @@ label{color:var(--muted);font-size:15px}
     <li><b>Search the furniture.</b> Hidden around the embassy are a briefcase, a passport, cash, a key and the secret plans.</li>
     <li><b>You can carry one thing</b> in your paw, unless it is the briefcase. Everything you find while holding the briefcase goes inside it.</li>
     <li><b>Get out.</b> Take the briefcase with all four items inside to the green Way Out door before anyone else.</li>
-    <li><b>Set traps.</b> Pick one from your kit, stand by furniture or a door, and press Action. Springs and firecrackers go in furniture. Buckets and zap wires go on doors. The alarm bomb clears a whole room after 8 seconds.</li>
-    <li><b>Beat traps.</b> Wall boxes hold tools: pliers stop springs, the water pistol stops firecrackers, the umbrella stops buckets, scissors stop zap wires. Trapped furniture twitches now and then. Nothing stops the alarm bomb, so run.</li>
+    <li><b>Set traps.</b> Pick one from your kit, stand in the right spot, and press Action. Springs, firecrackers, sleeping gas and the bomb hide in furniture. Buckets, zap wires and anvils go on doors. A mousetrap goes on the floor where you stand. Your own door traps and mousetraps never catch you; your own furniture traps do. The time bomb clears a whole room after 8 seconds.</li>
+    <li><b>The bomb is the big one.</b> You get one. It knocks out the cat who opens the furniture and every cat standing close, for 8 seconds and 30 off the clock.</li>
+    <li><b>Beat traps.</b> Wall boxes hold tools, and you can carry one: pliers stop springs, the water pistol stops firecrackers, the extinguisher stops the bomb, the gas mask stops gas, the umbrella stops buckets, scissors stop zap wires, the hard hat stops anvils and the broom sweeps up mousetraps. Trapped furniture twitches now and then, and mousetraps can be seen if you look. Nothing stops the time bomb, so run.</li>
     <li><b>Bonk rivals.</b> Press Action next to another cat. Four bonks knock a cat out, and it drops what it was carrying.</li>
-    <li><b>Watch your clock.</b> Every knockout costs you 6 seconds on the floor and 20 seconds off your clock. At zero you are out.</li>
+    <li><b>Watch your clock.</b> A knockout puts you on the floor for 6 seconds and takes 15 seconds off your clock. Sleeping gas keeps you down for 10. At zero you are out.</li>
   </ol>
-  <p class="note" style="margin:0 0 12px">Keyboard: arrow keys or WASD to walk, Space for Action, 1 to 6 to pick from your kit. Phone: drag the left pad, tap Action.</p>
+  <p class="note" style="margin:0 0 12px">Keyboard: arrow keys or WASD to walk, Space for Action, 1 to 9 to pick a trap, 0 to stash what you carry. Phone: drag the left pad, tap Action.</p>
   <button type="button" class="big" id="howBack" style="width:100%">Got it</button>
 </div></section>
 
