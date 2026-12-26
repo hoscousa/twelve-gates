@@ -20,6 +20,7 @@ body.playing #hud{display:flex}
 #hpBox{min-width:150px;flex:0 1 240px}#hpBox b{display:block;font-size:11px;letter-spacing:.12em;font-weight:900;color:#9fd0ff}
 #hpBar{height:12px;border-radius:6px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden}#hpFill{height:100%;width:100%;background:linear-gradient(90deg,#4fd77a,#b7f08a);border-radius:6px;transition:width .15s}
 #hpFill.low{background:linear-gradient(90deg,#e0483c,#ff9a6a)}
+#hon{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:9.5px;font-weight:900;letter-spacing:.13em;color:var(--gold)}#hon i{width:10px;height:10px;transform:rotate(45deg);background:var(--gold);border-radius:2px;box-shadow:0 0 6px rgba(255,207,90,.6)}#hon i.off{background:rgba(255,255,255,.2);box-shadow:none}
 #info{text-align:right;font-weight:800;font-size:12px;line-height:1.35}#info b{display:block;font-size:14px;font-style:italic;font-weight:900;color:var(--gold)}
 #pauseBtn{pointer-events:auto;font:inherit;font-weight:900;font-size:11px;letter-spacing:.1em;color:var(--paper);background:rgba(8,12,26,.62);border:1px solid var(--line);border-radius:999px;padding:8px 13px;align-self:flex-start}
 #banner{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s;padding:0 12px}
@@ -47,7 +48,7 @@ h2{margin:0 0 8px;font-size:30px;font-style:italic;font-weight:900}p{margin:8px 
 .btn:active{transform:scale(.97)}.btn.alt{background:var(--card);color:var(--paper);border:1px solid var(--line);box-shadow:none}
 .row{display:flex;gap:9px}.row>*{flex:1}.hint{font-size:13px;opacity:.8}.link{background:none;border:0;color:#9fd0ff;font:900 13px var(--ui);letter-spacing:.1em;text-transform:uppercase;padding:8px 0;cursor:pointer}
 table.keys{width:100%;border-collapse:collapse;margin:6px 0}table.keys td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.12);font-size:14.5px;vertical-align:top;line-height:1.35}table.keys td:first-child{font-weight:900;color:var(--gold);white-space:nowrap;padding-right:12px}
-.stats{display:flex;gap:9px;margin:10px 0}.stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.stats b{display:block;font-size:24px;font-style:italic;color:var(--gold)}
+.stats{display:flex;gap:9px;margin:10px 0}.stats div{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.stats b{display:block;font-size:24px;font-style:italic;color:var(--gold)}
 .big{font-size:clamp(32px,9vw,52px);font-style:italic;font-weight:900;line-height:1;margin:4px 0}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ink);font-weight:900;letter-spacing:.14em;font-size:13px;color:#9fd0ff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -55,7 +56,7 @@ table.keys{width:100%;border-collapse:collapse;margin:6px 0}table.keys td{paddin
 </head>
 <body>
 <canvas id="game"></canvas><div id="vig"></div><div id="hurt"></div>
-<div id="hud"><div class="box" id="hpBox"><b>BLACK EARS</b><div id="hpBar"><div id="hpFill"></div></div></div><button id="pauseBtn">PAUSE</button><div class="box" id="info"><b id="iName"></b><span id="iWave"></span></div></div>
+<div id="hud"><div class="box" id="hpBox"><b>BLACK EARS</b><div id="hpBar"><div id="hpFill"></div></div><div id="hon"><span>HONOUR</span><i></i><i></i><i></i></div></div><button id="pauseBtn">PAUSE</button><div class="box" id="info"><b id="iName"></b><span id="iWave"></span></div></div>
 <div id="banner"><b id="bnHead"></b><span id="bnSub"></span></div><div id="arrow">▲ THE GATE IS OPEN</div>
 <div id="pad"><div id="stickZone"><div id="stick"><div id="nub"></div></div></div><button class="ab" id="bDash">DASH</button><button class="ab" id="bGuard">GUARD</button><button class="ab" id="bCut">CUT</button></div>
 <div id="fade"></div>
@@ -63,7 +64,7 @@ table.keys{width:100%;border-collapse:collapse;margin:6px 0}table.keys td{paddin
 <div class="screen" id="menu"><div class="wrap">
   <p class="tag">A hunted ronin · Five villages · Every blade for hire</p>
   <h1>Black Ears</h1>
-  <p>There is a price on your head, and every masterless sword on the road wants it. Cross five villages. Leave each one quiet behind you.</p>
+  <p>There is a price on your head, and every masterless sword on the road wants it. Cross five villages. Leave each one quiet behind you, and never let your blade touch the people who live there.</p>
   <button class="btn" id="bStart">Take the road</button>
   <button class="btn alt" id="bCont" style="display:none"></button>
   <div class="row"><button class="btn alt" id="bHow">How to play</button></div>
@@ -79,6 +80,7 @@ table.keys{width:100%;border-collapse:collapse;margin:6px 0}table.keys td{paddin
     <tr><td>Guard</td><td>Hold GUARD to block from the front. Press it just as a blow lands to turn the blade aside and stun the attacker. Keys: K or X.</td></tr>
     <tr><td>Dash</td><td>A quick dodge that no blade can touch. Keys: L, C or Space.</td></tr>
     <tr><td>Red blades</td><td>A sword glowing red is about to strike. The big ronin hit too hard to block fully: dash away or turn the blow aside.</td></tr>
+    <tr><td>Villagers</td><td>People go about their day in the square. Cut one and you lose a mark of honour and some health. Lose all three marks and the journey ends. Clear a village without harming anyone and you win a mark back.</td></tr>
     <tr><td>Rice cakes</td><td>Fallen ronin sometimes drop one. Walk over it to mend.</td></tr>
   </table>
   <button class="btn" data-go="menu">Back</button>
@@ -86,7 +88,7 @@ table.keys{width:100%;border-collapse:collapse;margin:6px 0}table.keys td{paddin
 
 <div class="screen" id="over"><div class="wrap">
   <p class="tag" id="oTag"></p><p class="big" id="oHead"></p><p id="oLine"></p>
-  <div class="stats"><div><b id="oFoes">0</b>Ronin beaten</div><div><b id="oVil">0</b>Villages</div><div><b id="oTime">0:00</b>Time</div></div>
+  <div class="stats"><div><b id="oFoes">0</b>Ronin beaten</div><div><b id="oVil">0</b>Villages</div><div><b id="oInn">0</b>Innocents struck</div><div><b id="oTime">0:00</b>Time</div></div>
   <button class="btn" id="oRetry">Try this village again</button><button class="btn alt" id="oMenu">Menu</button>
 </div></div>
 
