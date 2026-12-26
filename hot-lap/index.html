@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hot Lap Pizza: Delivery Dash</title>
+<meta name="description" content="Ride a 75-second delivery shift for Hot Lap Pizza. Keep the pies hot, dodge the traffic and earn a reward.">
+<meta name="theme-color" content="#14213d">
+<style>
+:root{--hot:#ff5a1f;--navy:#14213d;--cream:#fff3dc;--cheese:#ffc93c;--basil:#2f9e5b;--ui:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy);color:var(--cream);font-family:var(--ui);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* heads-up display */
+#hud{position:fixed;left:0;right:0;top:0;display:none;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+body.playing #hud{display:block}
+#top{display:flex;align-items:center;gap:9px}
+.chip{background:rgba(20,33,61,.86);border:2px solid rgba(255,243,220,.22);border-radius:14px;padding:6px 12px;font-weight:900}
+#tips{font-size:26px;font-style:italic;color:var(--cheese);min-width:84px;line-height:1}#tips small{display:block;font-size:9.5px;letter-spacing:.14em;font-style:normal;color:var(--cream);opacity:.8;margin-bottom:2px}
+#clock{flex:1;position:relative;height:38px;padding:0;overflow:hidden}#clockFill{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#ff7a3a,#ffc93c);transform-origin:left;border-radius:11px}
+#clock b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-style:italic;color:var(--navy);text-shadow:0 1px 0 rgba(255,255,255,.4)}
+#clock.low #clockFill{background:linear-gradient(90deg,#e0483c,#ff7a3a)}
+#pauseBtn{pointer-events:auto;font:900 11px var(--ui);letter-spacing:.08em;color:var(--cream);background:rgba(20,33,61,.86);border:2px solid rgba(255,243,220,.22);border-radius:14px;height:38px;padding:0 11px}
+#row2{display:flex;justify-content:space-between;align-items:flex-start;margin-top:8px}
+#pies{display:flex;gap:5px;align-items:center}#pies span{font-size:9.5px;font-weight:900;letter-spacing:.14em;margin-right:3px;opacity:.9;text-shadow:0 1px 2px #000}
+#pies i{width:26px;height:26px;border-radius:6px;background:rgba(20,33,61,.55);border:2px dashed rgba(255,243,220,.4);position:relative;display:block}
+#pies i.on{border:2px solid var(--navy);background:var(--cream);box-shadow:0 2px 0 rgba(0,0,0,.3)}#pies i.on::after{content:"";position:absolute;left:3px;right:3px;bottom:3px;height:5px;border-radius:3px;background:var(--heat,#ff5a1f)}
+#pies i.on::before{content:"";position:absolute;left:6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--hot);opacity:.9}
+#mult{font-size:15px;font-style:italic;color:var(--cream);background:var(--hot);border-color:var(--navy);opacity:0;transition:opacity .2s,transform .2s}#mult.on{opacity:1}#mult.pop{transform:scale(1.18)}
+#toast{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;font-size:clamp(30px,9vw,60px);font-style:italic;font-weight:900;color:var(--cream);text-shadow:0 4px 0 var(--navy),0 0 24px rgba(0,0,0,.5);opacity:0;transition:opacity .25s;padding:0 10px}
+#toast.on{opacity:1}#toast small{display:block;font-size:.36em;color:var(--cheese);margin-top:4px;letter-spacing:.04em}
+/* screens */
+.screen{position:fixed;inset:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:linear-gradient(180deg,rgba(20,33,61,.7),rgba(20,33,61,.94) 60%);padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+.screen.on{display:block}.wrap{max-width:430px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.logo{width:min(230px,56vw);height:auto;margin:0 auto 4px;display:block;filter:drop-shadow(0 6px 0 rgba(0,0,0,.28))}
+.tagline{margin:2px 0 12px;font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--cheese)}
+h2{margin:0 0 4px;font-size:34px;font-style:italic;font-weight:900;line-height:1}
+p{margin:8px 0;font-size:15.5px;line-height:1.45}
+.steps{display:flex;gap:8px;margin:10px 0 6px;text-align:center}.steps div{flex:1;background:rgba(255,243,220,.09);border:1.5px solid rgba(255,243,220,.2);border-radius:14px;padding:10px 6px 9px;font-size:12.5px;line-height:1.3}.steps b{display:block;font-size:22px;font-style:italic;color:var(--cheese);line-height:1;margin-bottom:4px}
+.btn{display:block;width:100%;padding:15px 12px;margin:9px 0;border:0;border-radius:16px;background:linear-gradient(180deg,#ff7a3a,#ff5a1f);color:#fff;font:italic 900 19px var(--ui);letter-spacing:.03em;text-transform:uppercase;box-shadow:0 6px 0 #b8360a,0 12px 24px rgba(255,90,31,.3);cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b8360a}.btn.alt{background:rgba(255,243,220,.1);color:var(--cream);border:1.5px solid rgba(255,243,220,.28);box-shadow:none;font-size:15px;padding:12px}
+.row{display:flex;gap:9px}.row>*{flex:1}.hint{font-size:12.5px;opacity:.8}.link{background:none;border:0;color:var(--cheese);font:900 12px var(--ui);letter-spacing:.1em;text-transform:uppercase;padding:8px 0;cursor:pointer}
+.big{font-size:clamp(54px,17vw,92px);font-style:italic;font-weight:900;line-height:.95;color:var(--cheese);text-shadow:0 5px 0 rgba(0,0,0,.3)}
+.stats{display:flex;gap:8px;margin:10px 0}.stats div{flex:1;min-width:0;background:rgba(255,243,220,.09);border:1.5px solid rgba(255,243,220,.2);border-radius:12px;padding:8px 4px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.stats b{display:block;font-size:22px;font-style:italic;color:var(--cream)}
+#reward{background:var(--cream);color:var(--navy);border-radius:18px;padding:14px 14px 12px;margin:8px 0;position:relative;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+#reward::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--navy) 0 10px,var(--cream) 10px 20px)}
+#rTier{margin:8px 0 0;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--hot)}#rPerk{margin:2px 0 8px;font-size:21px;font-style:italic;font-weight:900;line-height:1.1}
+#rCode{display:inline-block;font:900 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;border:2.5px dashed var(--navy);border-radius:10px;padding:7px 14px;background:#fff}
+#rNote{margin:8px 0 0;font-size:11.5px;opacity:.75}#reward.none #rCode{display:none}
+#load{position:fixed;inset:0;display:none}
+@media (min-aspect-ratio:1/1){.wrap{max-width:520px}.logo{width:min(170px,26vh)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="top"><div class="chip" id="tips"><small>TIPS</small><span id="tipN">$0</span></div><div class="chip" id="clock"><div id="clockFill"></div><b id="clockN">75</b></div><button id="pauseBtn">PAUSE</button></div>
+  <div id="row2"><div id="pies"><span>PIES</span><i></i><i></i><i></i><i></i></div><div class="chip" id="mult">x1</div></div>
+</div>
+<div id="toast"></div>
+
+<div class="screen" id="menu"><div class="wrap">
+  <svg class="logo" viewBox="0 0 240 170" role="img" aria-label="Hot Lap Pizza">
+    <defs><pattern id="chk" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff3dc"/><rect width="8" height="8" fill="#14213d"/><rect x="8" y="8" width="8" height="8" fill="#14213d"/></pattern><clipPath id="wedge"><path d="M120 66 L120 6 A60 60 0 0 1 172 36 Z"/></clipPath></defs>
+    <circle cx="120" cy="66" r="62" fill="#14213d"/><circle cx="120" cy="66" r="56" fill="#e9a13b"/><circle cx="120" cy="66" r="48" fill="#ffc93c"/>
+    <g fill="#ff5a1f"><circle cx="98" cy="48" r="8"/><circle cx="96" cy="84" r="8"/><circle cx="128" cy="98" r="8"/><circle cx="150" cy="72" r="8"/></g><g fill="#2f9e5b"><ellipse cx="116" cy="70" rx="6" ry="3" transform="rotate(-30 116 70)"/><ellipse cx="140" cy="94" rx="6" ry="3" transform="rotate(40 140 94)"/><ellipse cx="84" cy="66" rx="6" ry="3" transform="rotate(20 84 66)"/></g>
+    <circle cx="120" cy="66" r="62" fill="url(#chk)" clip-path="url(#wedge)"/><path d="M120 66 L120 6 M120 66 L172 36" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>
+    <g font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-style="italic" font-weight="900" text-anchor="middle"><text x="120" y="138" font-size="44" fill="#14213d" stroke="#14213d" stroke-width="9" stroke-linejoin="round">HOT LAP</text><text x="120" y="138" font-size="44" fill="#fff3dc">HOT LAP</text><text x="120" y="162" font-size="19" letter-spacing="9" fill="#ff5a1f" stroke="#14213d" stroke-width="5" stroke-linejoin="round" paint-order="stroke">PIZZA</text></g>
+  </svg>
+  <p class="tagline">Still steaming at your door</p>
+  <div class="steps"><div><b>1</b>Ride past the shop to load four pies</div><div><b>2</b>Hug the kerb to hand them over hot</div><div><b>3</b>Dodge traffic. Grab chillies to reheat</div></div>
+  <button class="btn" id="bStart">Start your shift</button>
+  <p class="hint" id="ctl">Drag left and right to steer. One shift lasts 75 seconds.</p>
+  <div class="row"><p class="hint" id="best" style="text-align:left"></p><button class="link" id="snd" style="text-align:right">Sound: on</button></div>
+</div></div>
+
+<div class="screen" id="over"><div class="wrap">
+  <p class="tagline" style="margin-bottom:0">Shift over</p>
+  <div class="big" id="oTips">$0</div><p class="hint" id="oBest" style="margin:0 0 4px"></p>
+  <div class="stats"><div><b id="oDel">0</b>Delivered</div><div><b id="oHot">0</b>Still hot</div><div><b id="oCrash">0</b>Crashes</div></div>
+  <div id="reward"><p id="rTier"></p><p id="rPerk"></p><div id="rCode"></div><p id="rNote"></p></div>
+  <button class="btn" id="oAgain">Ride again</button>
+  <div class="row"><button class="btn alt" id="oShare">Share score</button><button class="btn alt" id="oCopy">Copy code</button></div>
+</div></div>
+
+<div class="screen" id="pause"><div class="wrap">
+  <h2>Paused</h2><p>The pies are getting cold.</p>
+  <button class="btn" id="pResume">Back to it</button><button class="btn alt" id="pQuit">End shift</button>
+  <button class="link" id="snd2">Sound: on</button>
+</div></div>
+
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
