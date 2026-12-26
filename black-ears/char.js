@@ -1,6 +1,6 @@
 /* Black Ears: the fighters.
    A model arrives as a statue with its arms held straight out. This file gives it bones and moves them:
-   running, three sword cuts, a guard, a dash, a flinch and a fall. Nothing here knows the rules of the game. */
+   running, three sword cuts, three power moves, a guard, a dash, a flinch and a fall. Nothing here knows the rules of the game. */
 import * as T from './three.module.min.js';
 
 const dec=(s,C)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new C(u.buffer)};
@@ -31,7 +31,11 @@ function swordGeo(){if(SWORD)return SWORD;
 const CUTS={
  1:{w:{cy:-.75,cx:.05,dir:[-.85,.3,-.42],flex:.55,wy:0,roll:0},h:{cy:.8,cx:.16,dir:[.62,-.12,.78],flex:.12,wy:.1,roll:0},lean:.2},
  2:{w:{cy:.75,cx:.08,dir:[.55,.2,.78],flex:.95,wy:-1.5,roll:0},h:{cy:-.7,cx:.16,dir:[-.93,-.14,.34],flex:.08,wy:-1.7,roll:0},lean:.2},
- 3:{w:{cy:-.1,cx:-.3,dir:[-.3,.95,-.25],flex:.9,wy:0,roll:-1.2},h:{cy:.1,cx:.55,dir:[-.14,-.5,.86],flex:.1,wy:0,roll:-1.5},lean:.45}};
+ 3:{w:{cy:-.1,cx:-.3,dir:[-.3,.95,-.25],flex:.9,wy:0,roll:-1.2},h:{cy:.1,cx:.55,dir:[-.14,-.5,.86],flex:.1,wy:0,roll:-1.5},lean:.45},
+ /* the power moves: 4 a long thrust, 5 the sword held out for a spin, 6 a two-handed drop from overhead */
+ 4:{w:{cy:-.7,cx:.1,dir:[-.62,-.12,-.3],flex:1.5,wy:.8,roll:0},h:{cy:.5,cx:.34,dir:[-.2,.4,1],flex:0,wy:-.75,roll:0},lean:.6},
+ 5:{w:{cy:-.9,cx:.12,dir:[-.8,0,-.55],flex:.3,wy:0,roll:0},h:{cy:.25,cx:.2,dir:[-.97,-.2,.16],flex:.04,wy:.1,roll:0},lean:.3},
+ 6:{w:{cy:0,cx:-.5,dir:[-.18,1,-.22],flex:.7,wy:0,roll:-1.2},h:{cy:0,cx:.8,dir:[-.1,-.72,.68],flex:.04,wy:0,roll:-1.5},lean:.6}};
 
 export class Char{
  constructor(name,mat,o){o=o||{};const g=geo(name),list=[];this.name=name;this.b={};
@@ -65,7 +69,7 @@ export class Char{
    const mix=(k)=>lerp(C.w[k],C.h[k],h),d=[0,1,2].map(i=>lerp(C.w.dir[i],C.h.dir[i],h));
    aR=[lerp(aR[0],d[0],w),lerp(aR[1],d[1],w),lerp(aR[2],d[2],w)];flR=lerp(flR,mix('flex'),w);wy=lerp(wy,mix('wy'),w);rollR=lerp(0,mix('roll'),w);cy=lerp(cy,mix('cy'),w);cx=lerp(cx,mix('cx'),w);
    aL=[lerp(aL[0],.5,w),lerp(aL[1],-.6,w),lerp(aL[2],-.3-h*.3,w)];const st=C.lean*w;tL=lerp(tL,-.55*st/.3,w*.6);tR=lerp(tR,.35,w*.6);kL=lerp(kL,.5,w*.6);kR=lerp(kR,.25,w*.6);hipY-=.07*w;spread+=.08*w;snap=u>=a&&u<bb+.05?46:26}
-  if(s.dash>0){const g=s.dash;cx=lerp(cx,.75,g);hipY-=.16*g;tL=lerp(tL,-1.1,g);tR=lerp(tR,.5,g);kL=lerp(kL,1.5,g);kR=lerp(kR,1.1,g);aL=[.4,-.5,-.75];aR=[-.5,-.45,-.7];flR=.3;flL=.3;hx=-.4*g;snap=24}
+  if(s.dash>0){const g=s.dash;cx=lerp(cx,.75,g);hipY-=.16*g;tL=lerp(tL,-1.1,g);tR=lerp(tR,.5,g);kL=lerp(kL,1.5,g);kR=lerp(kR,1.1,g);if(!s.act){aL=[.4,-.5,-.75];aR=[-.5,-.45,-.7];flR=.3;flL=.3}hx=-.4*g;snap=24}
   if(s.hurt>0){const g=Math.min(1,s.hurt*5);cx=lerp(cx,-.38,g);hx=lerp(hx,-.3,g);aL=[.7,-.5,-.35];aR=[-.75,-.45,-.3];flR=.5;kL+=.25*g;kR+=.25*g;hipY-=.05*g;snap=30}
   if(s.dead>0){const g=ease(s.dead);tiltX=-Math.PI/2*g*.97;cx=-.2;hx=-.4;aL=[.9,-.1,-.3];aR=[-.9,.1,-.25];flR=.3;flL=.3;tL=-.2;tR=.25;kL=.3;kR=.5;snap=10}
   /* into bone turns */
