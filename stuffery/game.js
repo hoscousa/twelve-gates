@@ -63,7 +63,7 @@ const LEVELS=[
  ['fire',5030,700,470,60,7],['bridge',5030,5500,420,9,7],['p',5265,290,1,'hat_chef'],['bl',5090,370,5440,6,1],
  ['s',5500,420,300,380,7,'card'],['ramp',5800,420,6100,600,7,'wood'],['bug',5560,5760,420,1],['s',6100,600,700,200,7,'wood'],['bl',6160,560,6400,5,1],['end',6540,600]]}];
 
-function track(name,sub,kind,story){const R=[],H=[];let x=-200,y=600,nm=0,nr=0;const fl=w=>R.push(['s',x,y,w,800-y,7,y<600?'card':'wood']),arc=(cx,cy)=>R.push(['ba',cx,cy,85,5,1]);
+function track(name,sub,kind,story){const R=[],H=[],HZ=kind==='sewer'?'slime':'zap';let x=-200,y=600,nm=0,nr=0;const fl=w=>R.push(['s',x,y,w,800-y,7,y<600?'card':'wood']),arc=(cx,cy)=>R.push(['ba',cx,cy,85,5,1]);
  const T={
   run(w,o){o=o||{};fl(w);const x0=x,a=x0<0?260:0;if(o.cp)R.push(['cp',x0+a+70,y,1,o.cp>1?1:0]);if(o.txt)R.push(['txt',x0+a+w*.4,y-170,o.txt]);
    if(o.fire){const fx=x0+a+(w-a)*.3;R.push(['fire',fx,y-12,90,12,7]);arc(fx+45,y-100)}
@@ -71,15 +71,20 @@ function track(name,sub,kind,story){const R=[],H=[];let x=-200,y=600,nm=0,nr=0;c
    if(o.prize){H.push({k:'jump',x:x0+a+110});R.push(['p',x0+a+266,y-186,1,o.prize])}
    if(o.b!==0)R.push(['bl',x0+a+60,y-40,x0+w-60,Math.max(2,Math.floor((w-a-120)/120)),1]);
    if(o.baron)R.push(['baron',x0+a+(w-a)*.7,y,x0+a+(w-a)*.15,'taunt']);x+=w;return T},
-  gap(w,hz){w=w||170;R.push([hz||'zap',x,720,w,60,7]);arc(x+w/2,y-110);x+=w;return T},
+  gap(w,hz){w=w||170;R.push([hz||HZ,x,720,w,60,7]);arc(x+w/2,y-110);x+=w;return T},
   up(d,w){d=d||120;w=w||300;R.push(['ramp',x,y,x+w,y-d,7,'wood']);x+=w;y-=d;return T},
   down(d,w){d=d||120;w=w||300;R.push(['ramp',x,y,x+w,y+d,7,'wood']);x+=w;y+=d;return T},
-  swing(){R.push(['zap',x,720,520,60,7],['ball',x+140,y-160,26,2,x+140,y-430],['ball',x+370,y-160,26,2,x+370,y-430]);H.push({k:'swing',x});x+=520;return T},
+  swing(){R.push([HZ,x,720,520,60,7],['ball',x+140,y-160,26,2,x+140,y-430],['ball',x+370,y-160,26,2,x+370,y-430]);H.push({k:'swing',x});x+=520;return T},
   crumbs(){R.push(['s',x,y+40,630,760-y,7,'wood'],['fire',x,y+28,630,12,7],['crumb',x+60,y-40,110,7],['crumb',x+240,y-70,110,7],['crumb',x+420,y-40,110,7],['b',x+115,y-100,1],['b',x+295,y-130,1],['b',x+475,y-100,1]);H.push({k:'crumbs',x});x+=630;return T},
   movers(){R.push(['s',x,y+40,620,760-y,7,'wood'],['fire',x,y+28,620,12,7],['mov',x+30,y-60,130,22,7,170,0,3.2],['mov',x+380,y-80,130,22,7,-150,0,2.8],['bl',x+60,y-120,x+560,6,1]);H.push({k:'movers',x,i:nm});nm+=2;x+=620;return T},
-  cogs(){/* the two logs overlap, so there is a dip between them and no gap to fall into */R.push(['zap',x,720,470,60,7],['cog',x+140,y+50,112,7,.018],['cog',x+340,y+50,112,7,.018],['ba',x+140,y-130,80,5,1],['ba',x+340,y-130,80,5,1]);x+=470;return T},
-  bridge(w,hz){w=w||500;R.push([hz||'zap',x,720,w,60,7],['bridge',x,x+w,y,Math.round(w/55),7],['bl',x+60,y-50,x+w-60,Math.floor(w/90),1]);x+=w;return T},
-  ride(){R.push(['zap',x,720,1090,60,7],['ride',170,7,3.2,x+90,y,x+320,y,x+520,y-90,x+760,y-90,x+1000,y],['bl',x+180,y-50,x+300,3,1],['bl',x+560,y-140,x+740,4,1]);H.push({k:'ride',x,i:nr++});x+=1090;return T},
+  cogs(){/* the two logs overlap, so there is a dip between them and no gap to fall into */R.push([HZ,x,720,470,60,7],['cog',x+140,y+50,112,7,.018],['cog',x+340,y+50,112,7,.018],['ba',x+140,y-130,80,5,1],['ba',x+340,y-130,80,5,1]);x+=470;return T},
+  bridge(w,hz){w=w||500;R.push([hz||HZ,x,720,w,60,7],['bridge',x,x+w,y,Math.round(w/55),7],['bl',x+60,y-50,x+w-60,Math.floor(w/90),1]);x+=w;return T},
+  ride(){R.push([HZ,x,720,1090,60,7],['ride',170,7,3.2,x+90,y,x+320,y,x+520,y-90,x+760,y-90,x+1000,y],['bl',x+180,y-50,x+300,3,1],['bl',x+560,y-140,x+740,4,1]);H.push({k:'ride',x,i:nr++});x+=1090;return T},
+  /* the roof of a train: it sets off when you step on, and signals hang low over two of the three layers */
+  train(k){k=k||3;const len=560+k*420,obs=[];R.push(['zap',x,720,len+260,60,7],['ride',300,7,3.4,x+155,y,x+len+105,y]);for(let i=0;i<k;i++){const ox=x+640+i*420,lm=i%2?3:6;obs.push([ox,lm===6?0:2]);R.push(['s',ox,y-262,44,250,lm,'sign'],['bl',ox-170,y-60,ox-50,2,lm===6?0:2])}H.push({k:'train',x,i:nr++,obs});x+=len+260;return T},
+  /* things that bob in the slime, and fat pipes to cross on */
+  floats(){R.push([HZ,x,720,610,60,7],['mov',x+40,y-10,130,22,7,0,-60,2.6],['mov',x+240,y-60,130,22,7,0,60,3.1],['mov',x+440,y-10,130,22,7,0,-60,2.4],['bl',x+100,y-120,x+510,5,1]);H.push({k:'floats',x});nm+=3;x+=610;return T},
+  pipes(){R.push([HZ,x,720,560,60,7],['cog',x+100,y+72,92,7,0],['cog',x+280,y+40,92,7,0],['cog',x+460,y+72,92,7,0],['ba',x+280,y-150,90,5,1]);x+=560;return T},
   belt(w,sp){R.push(['belt',x,y,w,800-y,7,sp],['bl',x+50,y-40,x+w-50,Math.floor(w/110),1]);x+=w;return T},
   pad(){fl(300);R.push(['bounce',x+90,y,90,7],['ba',x+140,y-260,70,5,1]);x+=300;y-=270;return T},
   walls(){fl(640);R.push(['s',x+200,y-220,50,220,6,'card'],['s',x+440,y-220,50,220,3,'card'],['bl',x+250,y-40,x+400,3,0],['bl',x+510,y-40,x+600,2,2]);H.push({k:'walls',x});x+=640;return T},
@@ -91,6 +96,9 @@ LEVELS.push(
  track('Midnight Bedroom','The night the bears went missing','bedroom','A child sleeps beside an empty space where a bear should be. He was just here.').run(900,{cp:1,txt:'Baron Mothball was here',baron:1}).gap(160).run(700,{bug:1,cp:1}).up().run(500,{prize:'hat_nightcap'}).bridge(500).run(500,{cp:2,bug:1}).down().run(600,{fire:1}).pad().run(600,{cp:1}).crumbs().run(500,{cp:1}).down(270,500).run(600,{bug:2}).end(),
  track('The Long Library','He does not like visitors','library','The Baron hides his sacks among the books, and he will throw the whole shelf at you.').run(800,{cp:1,txt:'Look up. Books fall where he pushes them.'}).books(3).run(400,{cp:1,bug:1}).walls().books(4).run(500,{cp:2,prize:'face_monocle'}).swing().run(500,{cp:1}).up().bridge(500,'fire').run(400,{cp:1}).down().books(4).run(500,{bug:2,fire:1}).end(),
  track('Rooftop Run','From chimney to chimney','roof','He flutters from roof to roof with a sack of bears on his back.').run(800,{cp:1,baron:1}).gap(170).run(420,{bug:1}).gap(180).run(420).gap(190).run(500,{cp:2}).swing().run(500,{cp:1,prize:'top_kerchief'}).cogs().run(500,{cp:1}).movers().run(500,{cp:2,bug:1}).pad().run(300).bridge(500).run(400,{cp:1}).crumbs().run(400).down(270,500).run(600,{bug:2}).end(),
+ track('Lamplight Lane','Down among the lamp posts','street','He drops from the rooftops into the street below. Follow the tufts of stuffing between the lamp posts.').run(800,{cp:1,baron:1}).gap(170).run(450,{bug:1}).belt(450,-1.8).run(420,{cp:1}).ride().run(700,{cp:2,bug:2}).books(3,'crate').run(420,{prize:'hat_flatcap'}).swing().run(450,{cp:1}).crumbs().run(420,{bug:1}).bridge(500).run(400,{cp:1,fire:1}).down(180,420).run(600,{bug:2}).end(),
+ track('The Night Line','On the roof of the last train','subway','He rides the last train out of town. So will you: on its roof. Mind the signals.').run(800,{cp:1,txt:'Step BACK or FRONT to slip past the signals'}).train(2).run(700,{cp:2,bug:1}).movers().run(450,{cp:1,prize:'face_goggles'}).train(3).run(700,{cp:2,bug:2}).gap(180).run(420).crumbs().run(450,{cp:1,baron:1}).train(4).run(600,{bug:1}).end(),
+ track('Under the City','The quick way, and the sticky one','sewer','The tunnels under the city are the quickest way to the toy shop, and the stickiest. Do not fall in.').run(800,{cp:1}).pipes().run(450,{bug:1}).floats().run(450,{cp:1}).gap(180).run(400,{bug:1}).cogs().run(450,{cp:2,prize:'hat_duck'}).floats().run(380).swing().run(450,{cp:1,bug:2}).pipes().run(380).bridge(500).run(400,{cp:1}).crumbs().run(420).floats().run(600,{bug:2}).end(),
  track('Toy Shop Heist','Bare shelves after dark','toyshop','The toy shop shelves are bare. He has been here too, and he left things wound up.').run(800,{cp:1,baron:1}).belt(500,-1.7).run(400,{fire:1,cp:1}).ride().run(500,{cp:2,bug:2}).books(3,'block').run(400,{cp:1,prize:'hat_propeller'}).crumbs().run(450,{cp:1}).swing().run(700,{cp:1,bug:2}).movers().run(500,{bug:1}).end(),
  track('Parcel Depot','Follow the sacks','depot','Sacks of bears are being posted somewhere. Follow the parcels down the line.').run(800,{cp:1}).belt(450,-2).belt(400,2.3).run(450,{fire:1,cp:1}).cogs().run(700,{cp:1,bug:2}).ride().run(450,{cp:2,prize:'hat_postcap'}).movers().run(400).gap(190).run(400,{bug:1,cp:1}).up().bridge(550,'fire').run(400,{cp:1}).crumbs().run(400).down().run(500,{bug:2}).end(),
  track('Steam Laundry','A short cut, and a hot one','laundry','A short cut through the steam laundry, where everything spins, hisses or burns.').run(800,{cp:1}).pad().run(700,{bug:1}).swing().run(450,{cp:2}).crumbs().run(400).cogs().run(450,{cp:1,prize:'hat_shower'}).down(270,500).run(400,{fire:1}).swing().run(450,{cp:1}).movers().run(400).gap(190).run(450,{bug:2,fire:1}).end(),
@@ -106,7 +114,7 @@ function build(G){const L=G.L,W=G.engine.world,add=b=>{Composite.add(W,b);return
   else if(k==='mov'){const b=filt(Bodies.rectangle(r[1]+r[3]/2,r[2]+r[4]/2,r[3],r[4],{isStatic:true,friction:.8}),r[5]);b.kind='mov';b.w=r[3];b.h=r[4];b.base={x:b.position.x,y:b.position.y};b.d={x:r[6],y:r[7]};b.per=r[8];b.vel={x:0,y:0};G.movers.push(add(b))}
   else if(k==='door'){const b=filt(Bodies.rectangle(r[1]+r[3]/2,r[2]+r[4]/2,r[3],r[4],{isStatic:true}),r[5]);b.kind='door';b.w=r[3];b.h=r[4];b.id=r[6];b.base={x:b.position.x,y:b.position.y};b.open=0;b.vel={x:0,y:0};G.doors.push(add(b))}
   else if(k==='btn')G.btns.push({x:r[1],y:r[2],lm:r[3],id:r[4],down:0});
-  else if(k==='fire'||k==='zap'){const b=filt(Bodies.rectangle(r[1]+r[3]/2,r[2]+r[4]/2,r[3],r[4],{isStatic:true}),r[5]);b.kind=k;b.w=r[3];b.h=r[4];G.haz.push(add(b))}
+  else if(k==='fire'||k==='zap'||k==='slime'){const b=filt(Bodies.rectangle(r[1]+r[3]/2,r[2]+r[4]/2,r[3],r[4],{isStatic:true}),r[5]);b.kind=k;b.w=r[3];b.h=r[4];G.haz.push(add(b))}
   else if(k==='bounce')G.pads.push({x:r[1]+r[3]/2,y:r[2],w:r[3],lm:r[4],t:0});
   else if(k==='ramp'){const a=Math.atan2(r[4]-r[2],r[3]-r[1]),L=Math.hypot(r[3]-r[1],r[4]-r[2]),b=filt(Bodies.rectangle((r[1]+r[3])/2-Math.sin(a)*15,(r[2]+r[4])/2+Math.cos(a)*15,L,30,{isStatic:true,angle:a,friction:.6}),r[5]);b.kind='s';b.mat=r[6];b.w=L;b.h=30;G.solids.push(add(b))}
   else if(k==='bridge'){const n=r[4],pw=(r[2]-r[1])/n,grp=-(G.loose.length+2);let prev=null;for(let i=0;i<n;i++){const b=filt(Bodies.rectangle(r[1]+pw*(i+.5),r[3]+6,pw-4,12,{friction:.8,density:.0025,frictionAir:.03}),r[5]);b.collisionFilter.group=grp;b.kind='plank';b.w=pw-4;b.h=12;add(b);G.loose.push(b);
@@ -129,7 +137,9 @@ function build(G){const L=G.L,W=G.engine.world,add=b=>{Composite.add(W,b);return
   else if(k==='p')G.prizes.push({x:r[1],y:r[2],layer:r[3],id:r[4]});
   else if(k==='txt')G.signs.push({x:r[1],y:r[2],s:r[3]})}}
 
-function newGame(n){const L=LEVELS[n],G={n,L,engine:Engine.create({gravity:{x:0,y:1,scale:.0014}}),solids:[],loose:[],movers:[],doors:[],btns:[],haz:[],pads:[],cps:[],bubbles:[],prizes:[],signs:[],bugs:[],rides:[],cogs:[],belts:[],crumbs:[],posts:[],falls:[],ledges:[],barons:[],boss:null,end:null,ev:[],
+/* the room the bear lives in between adventures */
+const HUB={name:'Home',sub:'',kind:'hub',story:'',w:1500,h:760,start:[560,560,1],rows:[['s',-600,600,2800,200,7,'wood']],hints:[]};
+function newGame(n){const L=n<0?HUB:LEVELS[n],G={n,L,engine:Engine.create({gravity:{x:0,y:1,scale:.0014}}),solids:[],loose:[],movers:[],doors:[],btns:[],haz:[],pads:[],cps:[],bubbles:[],prizes:[],signs:[],bugs:[],rides:[],cogs:[],belts:[],crumbs:[],posts:[],falls:[],ledges:[],barons:[],boss:null,end:null,ev:[],
   t:0,score:0,got:0,found:[],deaths:0,chainN:0,chainT:0,mult:1,layer:L.start[2],ground:null,air:0,coy:0,face:1,walk:0,singed:0,inv:0,dead:0,grab:null,hang:false,layerT:0,cp:null,done:null,over:false,pj:0,pl:0,pg:0,bounceT:0};
  G.engine.positionIterations=8;G.engine.velocityIterations=6;build(G);G.probe=Bodies.rectangle(0,0,PW-12,7);
  const p=Bodies.rectangle(L.start[0],L.start[1],PW,PH,{chamfer:{radius:15},inertia:Infinity,friction:0,frictionStatic:0,frictionAir:0,restitution:0,density:.0022});p.kind='bear';G.p=p;setLayer(G,G.layer);Composite.add(G.engine.world,p);
@@ -185,7 +195,7 @@ function step(G,dt,IN){if(G.done||G.over){G.ev.length=G.ev.length;return}G.t+=dt
  /* springs */
  for(const b of G.pads)if((b.lm&bit)&&Math.abs(x-b.x)<b.w/2&&Math.abs(y+PH/2-b.y)<8&&p.velocity.y>=-1){Body.setVelocity(p,{x:p.velocity.x,y:-16});b.t=.3;G.bounceT=.9;G.ground=null;ev.push({k:'bounce'})}
  /* what hurts */
- if(G.inv<=0)for(const b of region(G,x-PW/2-2,y-PH/2-2,x+PW/2+2,y+PH/2+3,bit,G.haz)){if(b.kind==='zap'){die(G,'zap');break}if(G.singed>0&&G.singed<2.4){die(G,'fire');break}if(G.singed<=0){G.singed=3;drop(G);Body.setVelocity(p,{x:-G.face*1.5,y:-8.4});ev.push({k:'singe'})}}
+ if(G.inv<=0)for(const b of region(G,x-PW/2-2,y-PH/2-2,x+PW/2+2,y+PH/2+3,bit,G.haz)){if(b.kind==='zap'||b.kind==='slime'){die(G,b.kind);break}if(G.singed>0&&G.singed<2.4){die(G,'fire');break}if(G.singed<=0){G.singed=3;drop(G);Body.setVelocity(p,{x:-G.face*1.5,y:-8.4});ev.push({k:'singe'})}}
  for(const q of G.bugs){if(q.dead||q.layer!==G.layer||Math.abs(q.x-x)>PW/2+20||Math.abs(q.y-15-y)>PH/2+15)continue;if(p.velocity.y>.8&&y+PH/2<q.y-9){q.dead=.001;G.score+=30;Body.setVelocity(p,{x:p.velocity.x,y:IN.jump?-9.4:-6.5});G.ground=null;ev.push({k:'stomp',x:q.x,y:q.y-15})}else if(G.inv<=0){die(G,'bug');break}}
  for(const b of G.falls)if(b.st===2&&b.velocity.y>3&&G.inv<=0&&(b.lm&bit)&&Math.abs(b.position.x-x)<b.w/2+PW/2-4&&b.position.y<y&&y-b.position.y<PH/2+b.h/2+6){die(G,'crush');break}
  /* the last fight: his grabbing machine follows you and drops crates; stand on each lit button to shut it down */
@@ -200,6 +210,6 @@ function step(G,dt,IN){if(G.done||G.over){G.ev.length=G.ev.length;return}G.t+=dt
  for(const c of G.cps)if(!c.on&&Math.abs(c.x-x)<44&&Math.abs(c.y-(y+PH/2))<90){for(const o of G.cps)o.on=false;c.on=true;c.lives=c.max;G.cp=c;ev.push({k:'cp'})}
  if(G.end&&Math.abs(G.end.x-x)<50&&Math.abs(G.end.y-(y+PH/2))<60&&G.ground){drop(G);G.done={score:G.score,aced:G.deaths===0,bubbles:G.got,total:G.total,prizes:G.found.slice(),prizeTotal:G.prizes.length,time:G.t};ev.push({k:'end'})}}
 
-const api={LEVELS,newGame,step,setLayer,roomOn,region,PW,PH,BIT,SPEED,JUMP};
+const api={LEVELS,HUB,newGame,step,setLayer,roomOn,region,PW,PH,BIT,SPEED,JUMP};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.SF=api;
 })(typeof window!=='undefined'?window:globalThis);
