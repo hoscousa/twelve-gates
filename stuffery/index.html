@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2b6f77">
+<title>Stuffery: build a bear, then take it adventuring</title>
+<style>
+:root{--teal:#2b6f77;--deep:#173f45;--cream:#fff4dc;--honey:#f2a93b;--berry:#d9485a;--ink:#2a1f1a;--ui:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);font-family:var(--ui);color:var(--ink);touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#game,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+/* heads-up display */
+#hud{position:fixed;left:0;right:0;top:0;display:none;justify-content:space-between;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+body.playing #hud{display:flex}
+.chip{background:rgba(23,63,69,.86);color:var(--cream);border-radius:14px;padding:7px 12px;font-weight:800;font-size:13px;line-height:1.25;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#score{font-size:20px;font-variant-numeric:tabular-nums}#mult{display:inline-block;margin-left:6px;color:var(--honey);opacity:0;transition:opacity .15s}#mult.on{opacity:1}
+#lives{display:flex;gap:5px;align-items:center;margin-top:3px;font-size:10.5px;letter-spacing:.1em;color:#bfe3e6}#lives i{width:10px;height:10px;border-radius:50%;background:var(--honey);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}#lives i.off{background:rgba(255,255,255,.2)}
+#pauseBtn{pointer-events:auto;background:rgba(23,63,69,.86);color:var(--cream);border-radius:14px;padding:9px 14px;font-weight:900;font-size:12px;letter-spacing:.08em;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#right{text-align:right}#lvl{font-size:11px;color:#bfe3e6;font-weight:700}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-10px);background:var(--cream);color:var(--ink);border-radius:16px;padding:10px 18px;font-weight:900;font-size:16px;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25);max-width:86vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast small{display:block;font-size:11.5px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase}
+/* touch pad */
+#pad{display:none}body.touch.playing #pad{display:block}
+.tb{position:fixed;border-radius:50%;color:#fff;font-weight:900;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.3),inset 0 2px 6px rgba(255,255,255,.3);touch-action:none}
+.tb.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3),inset 0 2px 6px rgba(255,255,255,.3);filter:brightness(1.15)}
+#tL,#tR{width:74px;height:74px;bottom:max(24px,env(safe-area-inset-bottom));background:rgba(23,63,69,.82);font-size:26px}
+#tL{left:max(14px,env(safe-area-inset-left))}#tR{left:calc(max(14px,env(safe-area-inset-left)) + 86px)}
+#tU,#tD{width:56px;height:56px;left:calc(max(14px,env(safe-area-inset-left)) + 52px);background:rgba(43,111,119,.9);font-size:10px;flex-direction:column;line-height:1.1}
+#tU{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 150px)}#tD{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 86px)}#tU b,#tD b{font-size:17px}
+#tJ{width:92px;height:92px;right:max(14px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#ffc46a,#e8862a);font-size:15px}
+#tG{width:74px;height:74px;right:calc(max(14px,env(safe-area-inset-right)) + 104px);bottom:max(18px,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#7fd0d8,#2b8f9a);font-size:13px}
+/* screens */
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(23,63,69,.74);overflow:auto;touch-action:pan-y}
+.screen.on{display:flex}
+.card{background:var(--cream);border-radius:24px;padding:20px 20px 18px;width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.25);text-align:center;border:4px dashed rgba(42,31,26,.18)}
+h1{margin:0;font-size:clamp(34px,10vw,54px);line-height:1;font-weight:900;color:var(--teal);letter-spacing:-.02em}h1 span{color:var(--berry)}
+h2{margin:0 0 6px;font-size:24px;font-weight:900;color:var(--teal)}
+.tag{margin:6px 0 10px;font-weight:700;color:#6a5a4e;font-size:14.5px}
+.big{display:block;width:100%;margin-top:10px;padding:14px;border-radius:16px;background:var(--berry);color:#fff;font-weight:900;font-size:17px;box-shadow:0 5px 0 #a02f40}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a02f40}.big.alt{background:var(--teal);box-shadow:0 5px 0 var(--deep)}.big.soft{background:#e9dcc0;color:var(--ink);box-shadow:0 5px 0 #c9b995}
+.row{display:flex;gap:8px}.row .big{flex:1}
+canvas.prev{width:150px;height:170px;display:block;margin:2px auto 0}
+.opt{text-align:left;margin-top:9px}.opt>b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}.picks button{min-width:44px;min-height:40px;padding:6px 10px;border-radius:12px;background:#efe3c8;font-weight:800;font-size:13px;border:3px solid transparent}.picks button.sel{border-color:var(--berry);background:#fff}.picks button.sw{width:40px;padding:0}.picks button.lock{opacity:.5}
+input[type=range]{width:100%;accent-color:var(--berry)}input[type=text]{width:100%;padding:10px 12px;border-radius:12px;border:3px solid #e0d2b2;font:inherit;font-weight:800;font-size:16px;background:#fff;-webkit-user-select:text;user-select:text}
+.lv{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:11px 13px;border-radius:16px;background:#efe3c8;text-align:left;box-shadow:0 4px 0 #c9b995}.lv b{display:block;font-size:16px;font-weight:900}.lv small{display:block;font-size:12px;color:#6a5a4e;font-weight:700}.lv i{font-style:normal;flex:none;width:36px;height:36px;border-radius:50%;background:var(--teal);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}.lv.lock{opacity:.5}.lv .gold{margin-left:auto;font-size:11px;font-weight:900;color:#9a6a00;background:#ffd76a;border-radius:10px;padding:4px 8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 2px}.stats div{background:#efe3c8;border-radius:14px;padding:9px 4px;font-size:11px;font-weight:800;color:#6a5a4e}.stats b{display:block;font-size:21px;color:var(--ink)}
+#dAce{display:none;margin-top:8px;font-weight:900;color:#9a6a00;background:#ffd76a;border-radius:12px;padding:7px}#dAce.on{display:block}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margin-top:6px}td{padding:6px 4px;border-top:2px dashed rgba(42,31,26,.14);vertical-align:top}td:first-child{font-weight:900;color:var(--teal);white-space:nowrap;padding-right:10px}
+.fine{font-size:11px;color:#8a7a6c;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><canvas id="fx"></canvas>
+<div id="hud"><div class="chip"><span id="score">0</span><span id="mult">x2</span><div id="lives"><span>TRIES</span></div></div><button id="pauseBtn">PAUSE</button><div class="chip" id="right"><div id="prz">Prizes 0/0</div><div id="lvl"></div></div></div>
+<div id="toast"></div>
+<div id="pad"><button class="tb" id="tU"><b>▲</b>BACK</button><button class="tb" id="tD">FRONT<b>▼</b></button><button class="tb" id="tL">◀</button><button class="tb" id="tR">▶</button><button class="tb" id="tG">GRAB</button><button class="tb" id="tJ">JUMP</button></div>
+
+<div class="screen on" id="menu"><div class="card">
+ <h1>Stuff<span>ery</span></h1><p class="tag">Build a bear. Then take it adventuring.</p>
+ <canvas class="prev" id="pvMenu" width="300" height="340"></canvas><p class="tag" id="who"></p>
+ <button class="big" id="bPlay">Play</button>
+ <div class="row"><button class="big alt" id="bShop">Workshop</button><button class="big alt" id="bWard">Wardrobe</button></div>
+ <div class="row"><button class="big soft" id="bHow">How to play</button><button class="big soft" id="bSnd">Sound: on</button></div>
+</div></div>
+
+<div class="screen" id="shop"><div class="card">
+ <h2>The workshop</h2><canvas class="prev" id="pvShop" width="300" height="340"></canvas>
+ <div class="opt"><b>1 · Pick a pelt</b><div class="picks" id="oFur"></div></div>
+ <div class="opt"><b>2 · Stuff it: <span id="stuffW">just right</span></b><input type="range" id="oStuff" min="0" max="100" value="50"></div>
+ <div class="opt"><b>3 · Sew a lucky charm inside</b><div class="picks" id="oCharm"></div></div>
+ <div class="opt"><b>4 · Ears and eyes</b><div class="picks" id="oEars"></div><div class="picks" id="oEyes" style="margin-top:6px"></div></div>
+ <div class="opt"><b>5 · Name tag</b><input type="text" id="oName" maxlength="14" placeholder="Name your bear" autocomplete="off"></div>
+ <button class="big" id="bStitch">Stitch it up</button>
+</div></div>
+
+<div class="screen" id="ward"><div class="card">
+ <h2>Wardrobe</h2><canvas class="prev" id="pvWard" width="300" height="340"></canvas><p class="tag">Outfits come from prize bubbles hidden in the levels.</p>
+ <div class="opt"><b>Hat</b><div class="picks" id="wHat"></div></div><div class="opt"><b>Top</b><div class="picks" id="wTop"></div></div><div class="opt"><b>Face</b><div class="picks" id="wFace"></div></div>
+ <button class="big" id="bWardOk">Done</button>
+</div></div>
+
+<div class="screen" id="levels"><div class="card"><h2>Choose a level</h2><div id="lvList"></div><button class="big soft" id="bLvBack">Back</button></div></div>
+
+<div class="screen" id="done"><div class="card">
+ <h2 id="dTitle">Level complete</h2><p class="tag" id="dSub"></p>
+ <div class="stats"><div><b id="dScore">0</b>score</div><div><b id="dBub">0</b>bubbles</div><div><b id="dPrz">0</b>prizes</div></div>
+ <div id="dAce">Aced! Not one try lost.</div><p class="tag" id="dNew"></p>
+ <button class="big" id="bNext">Next level</button><div class="row"><button class="big alt" id="bAgain">Play again</button><button class="big soft" id="bDoneMenu">Menu</button></div>
+</div></div>
+
+<div class="screen" id="fail"><div class="card"><h2>Out of tries</h2><p class="tag">That checkpoint has no tries left. Start the level again?</p><button class="big" id="bRetry">Try again</button><button class="big soft" id="bFailMenu">Menu</button></div></div>
+
+<div class="screen" id="pause"><div class="card"><h2>Paused</h2><button class="big" id="bResume">Carry on</button><div class="row"><button class="big alt" id="bPWard">Wardrobe</button><button class="big alt" id="bPHow">How to play</button></div><div class="row"><button class="big soft" id="bRestart">Restart level</button><button class="big soft" id="bQuit">Menu</button></div></div></div>
+
+<div class="screen" id="how"><div class="card"><h2>How to play</h2>
+ <table>
+  <tr><td>Move</td><td>◀ ▶ buttons, or the arrow keys / A and D.</td></tr>
+  <tr><td>Jump</td><td>JUMP, or Space. Hold it for a higher, floatier jump.</td></tr>
+  <tr><td>Layers</td><td>The world is three layers deep. BACK and FRONT (or up and down) step between them, to get round things or behind them.</td></tr>
+  <tr><td>Grab</td><td>Hold GRAB (or Shift / G) to hold on to soft yellow sponge: drag blocks about, or hang from a swinging ball, swing, and let go to fly off it.</td></tr>
+  <tr><td>Bubbles</td><td>Small bubbles are points. Pop them quickly one after another and the multiplier climbs. Big bubbles hold outfits for the wardrobe.</td></tr>
+  <tr><td>Checkpoints</td><td>Each hoop gives three tries, or six for a double hoop. Run out and the level starts again.</td></tr>
+  <tr><td>Danger</td><td>Hot coals singe on the first touch and pop you on the second. Purple static pops you at once.</td></tr>
+  <tr><td>Aced</td><td>Finish a level without losing a try to ace it.</td></tr>
+ </table>
+ <button class="big" id="bHowOk">Got it</button>
+</div></div>
+<script src="matter.min.js"></script>
+<script src="game.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
