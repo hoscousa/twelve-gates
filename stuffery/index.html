@@ -9,7 +9,7 @@
 :root{--teal:#2b6f77;--deep:#173f45;--cream:#fff4dc;--honey:#f2a93b;--berry:#d9485a;--ink:#2a1f1a;--ui:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);font-family:var(--ui);color:var(--ink);touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
-#game,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}
+#game,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 52%,rgba(24,12,30,.34) 100%)}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 /* heads-up display */
 #hud{position:fixed;left:0;right:0;top:0;display:none;justify-content:space-between;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
@@ -53,7 +53,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
 </style>
 </head>
 <body>
-<canvas id="game"></canvas><canvas id="fx"></canvas>
+<canvas id="game"></canvas><div id="vig"></div><canvas id="fx"></canvas>
 <div id="hud"><div class="chip"><span id="score">0</span><span id="mult">x2</span><div id="lives"><span>TRIES</span></div></div><button id="pauseBtn">PAUSE</button><div class="chip" id="right"><div id="prz">Prizes 0/0</div><div id="lvl"></div></div></div>
 <div id="toast"></div>
 <div id="pad"><button class="tb" id="tU"><b>▲</b>BACK</button><button class="tb" id="tD">FRONT<b>▼</b></button><button class="tb" id="tL">◀</button><button class="tb" id="tR">▶</button><button class="tb" id="tG">GRAB</button><button class="tb" id="tJ">JUMP</button></div>
@@ -104,6 +104,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
   <tr><td>Bubbles</td><td>Small bubbles are points. Pop them quickly one after another and the multiplier climbs. Big bubbles hold outfits for the wardrobe.</td></tr>
   <tr><td>Checkpoints</td><td>Each hoop gives three tries, or six for a double hoop. Run out and the level starts again.</td></tr>
   <tr><td>Danger</td><td>Hot coals singe on the first touch and pop you on the second. Purple static pops you at once.</td></tr>
+  <tr><td>Contraptions</td><td>Land on a wind-up bug to stop it; walking into one pops you. Carts set off when you step aboard. Turning logs and conveyor belts carry you along, and biscuits give way soon after you land on them.</td></tr>
   <tr><td>Aced</td><td>Finish a level without losing a try to ace it.</td></tr>
  </table>
  <button class="big" id="bHowOk">Got it</button>
