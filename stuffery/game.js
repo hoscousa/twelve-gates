@@ -49,8 +49,8 @@ const LEVELS=[
  ['zap',1400,720,500,60,7],['bridge',1400,1900,480,9,7],['bl',1460,430,1840,7,1],
  ['s',1900,480,500,320,7,'card'],['cp',1980,480,1,1],['bug',2120,2340,480,1],
  ['ramp',2400,480,2700,600,7,'wood'],['bl',2440,460,2680,5,1],['s',2700,600,700,200,7,'wood'],['bug',2860,3140,600,1],['bl',2800,560,3300,8,1],['cp',3300,600,1],
- ['txt',3200,430,'Keep your feet moving on the logs'],['zap',3400,720,500,60,7],['cog',3530,650,112,7,.018],['cog',3770,650,112,7,.018],['ba',3530,470,90,5,1],['ba',3770,470,90,5,1],
- ['s',3900,600,600,200,7,'wood'],['cp',3980,600,1,1],['bl',4080,560,4380,5,1],
+ ['txt',3200,430,'Keep your feet moving on the logs'],['zap',3400,720,500,60,7],['cog',3540,650,112,7,.018],['cog',3740,650,112,7,.018],['ba',3540,470,80,5,1],['ba',3740,470,80,5,1],
+ ['s',3870,600,630,200,7,'wood'],['cp',3980,600,1,1],['bl',4080,560,4380,5,1],
  ['txt',4300,430,'Biscuits do not hold for long'],['s',4500,640,630,160,7,'wood'],['fire',4500,628,630,12,7],['crumb',4560,560,110,7],['crumb',4740,530,110,7],['crumb',4920,560,110,7],['b',4615,500,1],['b',4795,470,1],['b',4975,500,1],
  ['s',5130,600,1200,200,7,'wood'],['cp',5210,600,1],['bug',5420,5700,600,1],['bug',5500,5780,600,1],['p',5600,410,2,'top_bow'],['bl',5320,560,5800,8,1],['end',5980,600]]},
 {name:'Clockwork Kitchen',sub:'Conveyors, a cart on rails and a long way up',w:6900,h:760,start:[80,560,1],rows:[
@@ -63,6 +63,39 @@ const LEVELS=[
  ['fire',5030,700,470,60,7],['bridge',5030,5500,420,9,7],['p',5265,290,1,'hat_chef'],['bl',5090,370,5440,6,1],
  ['s',5500,420,300,380,7,'card'],['ramp',5800,420,6100,600,7,'wood'],['bug',5560,5760,420,1],['s',6100,600,700,200,7,'wood'],['bl',6160,560,6400,5,1],['end',6540,600]]}];
 
+function track(name,sub,kind,story){const R=[],H=[];let x=-200,y=600,nm=0,nr=0;const fl=w=>R.push(['s',x,y,w,800-y,7,y<600?'card':'wood']),arc=(cx,cy)=>R.push(['ba',cx,cy,85,5,1]);
+ const T={
+  run(w,o){o=o||{};fl(w);const x0=x,a=x0<0?260:0;if(o.cp)R.push(['cp',x0+a+70,y,1,o.cp>1?1:0]);if(o.txt)R.push(['txt',x0+a+w*.4,y-170,o.txt]);
+   if(o.fire){const fx=x0+a+(w-a)*.3;R.push(['fire',fx,y-12,90,12,7]);arc(fx+45,y-100)}
+   for(let i=0;i<(o.bug||0);i++){const p=x0+a+(w-a)*(.25+i*.2),q=p+(w-a)*.2;R.push(['bug',p,q,y,1])}
+   if(o.prize){H.push({k:'jump',x:x0+a+110});R.push(['p',x0+a+266,y-186,1,o.prize])}
+   if(o.b!==0)R.push(['bl',x0+a+60,y-40,x0+w-60,Math.max(2,Math.floor((w-a-120)/120)),1]);
+   if(o.baron)R.push(['baron',x0+a+(w-a)*.7,y,x0+a+(w-a)*.15,'taunt']);x+=w;return T},
+  gap(w,hz){w=w||170;R.push([hz||'zap',x,720,w,60,7]);arc(x+w/2,y-110);x+=w;return T},
+  up(d,w){d=d||120;w=w||300;R.push(['ramp',x,y,x+w,y-d,7,'wood']);x+=w;y-=d;return T},
+  down(d,w){d=d||120;w=w||300;R.push(['ramp',x,y,x+w,y+d,7,'wood']);x+=w;y+=d;return T},
+  swing(){R.push(['zap',x,720,520,60,7],['ball',x+140,y-160,26,2,x+140,y-430],['ball',x+370,y-160,26,2,x+370,y-430]);H.push({k:'swing',x});x+=520;return T},
+  crumbs(){R.push(['s',x,y+40,630,760-y,7,'wood'],['fire',x,y+28,630,12,7],['crumb',x+60,y-40,110,7],['crumb',x+240,y-70,110,7],['crumb',x+420,y-40,110,7],['b',x+115,y-100,1],['b',x+295,y-130,1],['b',x+475,y-100,1]);H.push({k:'crumbs',x});x+=630;return T},
+  movers(){R.push(['s',x,y+40,620,760-y,7,'wood'],['fire',x,y+28,620,12,7],['mov',x+30,y-60,130,22,7,170,0,3.2],['mov',x+380,y-80,130,22,7,-150,0,2.8],['bl',x+60,y-120,x+560,6,1]);H.push({k:'movers',x,i:nm});nm+=2;x+=620;return T},
+  cogs(){/* the two logs overlap, so there is a dip between them and no gap to fall into */R.push(['zap',x,720,470,60,7],['cog',x+140,y+50,112,7,.018],['cog',x+340,y+50,112,7,.018],['ba',x+140,y-130,80,5,1],['ba',x+340,y-130,80,5,1]);x+=470;return T},
+  bridge(w,hz){w=w||500;R.push([hz||'zap',x,720,w,60,7],['bridge',x,x+w,y,Math.round(w/55),7],['bl',x+60,y-50,x+w-60,Math.floor(w/90),1]);x+=w;return T},
+  ride(){R.push(['zap',x,720,1090,60,7],['ride',170,7,3.2,x+90,y,x+320,y,x+520,y-90,x+760,y-90,x+1000,y],['bl',x+180,y-50,x+300,3,1],['bl',x+560,y-140,x+740,4,1]);H.push({k:'ride',x,i:nr++});x+=1090;return T},
+  belt(w,sp){R.push(['belt',x,y,w,800-y,7,sp],['bl',x+50,y-40,x+w-50,Math.floor(w/110),1]);x+=w;return T},
+  pad(){fl(300);R.push(['bounce',x+90,y,90,7],['ba',x+140,y-260,70,5,1]);x+=300;y-=270;return T},
+  walls(){fl(640);R.push(['s',x+200,y-220,50,220,6,'card'],['s',x+440,y-220,50,220,3,'card'],['bl',x+250,y-40,x+400,3,0],['bl',x+510,y-40,x+600,2,2]);H.push({k:'walls',x});x+=640;return T},
+  books(n,mat){n=n||3;fl(760);H.push({k:'books',x});R.push(['ledge',x+290,y-200,n*95+60],['baron',x+270,y-200,x+110,'push']);for(let i=0;i<n;i++)R.push(['fall',x+110,x+330+i*95,y-264,70,64,7,mat||'book',.35+i*.28]);x+=760;return T},
+  boss(){fl(1300);const a=x+120;R.push(['boss',a+60,a+1000,y-310,y,a+820,a+240,a+560],['s',a-90,y-640,40,470,7,'card'],['door',a+1080,y-300,40,300,7,'boss'],['s',a+1080,y-640,40,340,7,'card']);H.push({k:'boss'});x+=1300;return T},
+  end(){fl(700);R.push(['end',x+420,y]);x+=700;return {name,sub,kind,story,w:x+100,h:760,start:[80,560,1],rows:R,hints:H}}};return T}
+[['table','Fresh off the needle. Before any adventure, learn what paws are for.'],['shelf','A note on the toy shelf: every bear in town has vanished in the night.'],['attic','The old toys whisper of a moth-eaten thief called Baron Mothball.'],['garden','A trail of loose stuffing leads out across the garden.'],['kitchen','Through the kitchen and out by the cat flap. The chase is on.']].forEach((q,i)=>{LEVELS[i].kind=q[0];LEVELS[i].story=q[1]});
+LEVELS.push(
+ track('Midnight Bedroom','The night the bears went missing','bedroom','A child sleeps beside an empty space where a bear should be. He was just here.').run(900,{cp:1,txt:'Baron Mothball was here',baron:1}).gap(160).run(700,{bug:1,cp:1}).up().run(500,{prize:'hat_nightcap'}).bridge(500).run(500,{cp:2,bug:1}).down().run(600,{fire:1}).pad().run(600,{cp:1}).crumbs().run(500,{cp:1}).down(270,500).run(600,{bug:2}).end(),
+ track('The Long Library','He does not like visitors','library','The Baron hides his sacks among the books, and he will throw the whole shelf at you.').run(800,{cp:1,txt:'Look up. Books fall where he pushes them.'}).books(3).run(400,{cp:1,bug:1}).walls().books(4).run(500,{cp:2,prize:'face_monocle'}).swing().run(500,{cp:1}).up().bridge(500,'fire').run(400,{cp:1}).down().books(4).run(500,{bug:2,fire:1}).end(),
+ track('Rooftop Run','From chimney to chimney','roof','He flutters from roof to roof with a sack of bears on his back.').run(800,{cp:1,baron:1}).gap(170).run(420,{bug:1}).gap(180).run(420).gap(190).run(500,{cp:2}).swing().run(500,{cp:1,prize:'top_kerchief'}).cogs().run(500,{cp:1}).movers().run(500,{cp:2,bug:1}).pad().run(300).bridge(500).run(400,{cp:1}).crumbs().run(400).down(270,500).run(600,{bug:2}).end(),
+ track('Toy Shop Heist','Bare shelves after dark','toyshop','The toy shop shelves are bare. He has been here too, and he left things wound up.').run(800,{cp:1,baron:1}).belt(500,-1.7).run(400,{fire:1,cp:1}).ride().run(500,{cp:2,bug:2}).books(3,'block').run(400,{cp:1,prize:'hat_propeller'}).crumbs().run(450,{cp:1}).swing().run(700,{cp:1,bug:2}).movers().run(500,{bug:1}).end(),
+ track('Parcel Depot','Follow the sacks','depot','Sacks of bears are being posted somewhere. Follow the parcels down the line.').run(800,{cp:1}).belt(450,-2).belt(400,2.3).run(450,{fire:1,cp:1}).cogs().run(700,{cp:1,bug:2}).ride().run(450,{cp:2,prize:'hat_postcap'}).movers().run(400).gap(190).run(400,{bug:1,cp:1}).up().bridge(550,'fire').run(400,{cp:1}).crumbs().run(400).down().run(500,{bug:2}).end(),
+ track('Steam Laundry','A short cut, and a hot one','laundry','A short cut through the steam laundry, where everything spins, hisses or burns.').run(800,{cp:1}).pad().run(700,{bug:1}).swing().run(450,{cp:2}).crumbs().run(400).cogs().run(450,{cp:1,prize:'hat_shower'}).down(270,500).run(400,{fire:1}).swing().run(450,{cp:1}).movers().run(400).gap(190).run(450,{bug:2,fire:1}).end(),
+ track('Factory Gates','Where all the parcels go','gates','Every parcel goes to one place: the gates of the Stuffery factory. He is taking it over.').run(800,{cp:1,baron:1}).belt(500,-2.1).run(380,{bug:1}).gap(190).run(420,{fire:1}).ride().run(700,{cp:2,bug:2}).swing().run(400).crumbs().run(420,{cp:1,prize:'hat_hard'}).books(4,'crate').run(380).movers().run(400,{cp:1}).cogs().run(400,{bug:2}).up().bridge(600,'fire').run(380).down().run(500,{bug:2,fire:1}).end(),
+ track('The Great Stuffery','Set the bears free','factory','Baron Mothball has seized the factory and its stuffing machines. Shut down his grabbing machine and set every bear free.').run(800,{cp:1}).belt(450,-2.2).belt(350,2.4).run(380,{fire:1}).crumbs().run(700,{cp:1,bug:2}).swing().run(380).ride().run(700,{cp:2,bug:1}).movers().run(380).cogs().run(420,{cp:1,bug:2}).books(4,'crate').run(380).gap(190).run(520,{cp:2,txt:'Stand on each lit button to shut his machine down'}).boss().end());
 function build(G){const L=G.L,W=G.engine.world,add=b=>{Composite.add(W,b);return b};
  const filt=(b,lm)=>{b.collisionFilter={group:0,category:lm,mask:lm};b.lm=lm;return b};
  for(const r of L.rows){const k=r[0];
@@ -84,6 +117,10 @@ function build(G){const L=G.L,W=G.engine.world,add=b=>{Composite.add(W,b);return
   else if(k==='cog'){const b=filt(Bodies.circle(r[1],r[2],r[3],{isStatic:true,friction:.8},40),r[4]);b.kind='cog';b.r=r[3];b.spin=r[5];G.cogs.push(add(b))}
   else if(k==='belt'){const b=filt(Bodies.rectangle(r[1]+r[3]/2,r[2]+r[4]/2,r[3],r[4],{isStatic:true,friction:.6}),r[5]);b.kind='belt';b.w=r[3];b.h=r[4];b.vel={x:r[6],y:0};G.belts.push(add(b))}
   else if(k==='crumb'){const b=filt(Bodies.rectangle(r[1]+r[3]/2,r[2]+9,r[3],18,{isStatic:true,friction:.6}),r[4]);b.kind='crumb';b.w=r[3];b.h=18;b.lm0=r[4];b.shake=0;b.gone=0;b.drop=0;G.crumbs.push(add(b))}
+  else if(k==='fall'){const b=filt(Bodies.rectangle(r[2]+r[4]/2,r[3]+r[5]/2,r[4],r[5],{friction:.7,frictionAir:.01,density:.004,chamfer:{radius:3}}),r[6]);Body.setStatic(b,true);b.kind='fall';b.mat=r[7];b.w=r[4];b.h=r[5];b.trig=r[1];b.delay=r[8]||0;b.st=0;b.t=0;G.falls.push(add(b))}
+  else if(k==='ledge')G.ledges.push({x:r[1],y:r[2],w:r[3]});
+  else if(k==='baron')G.barons.push({x:r[1],y:r[2],trig:r[3],act:r[4],t:0,on:false});
+  else if(k==='boss')G.boss={x:(r[1]+r[2])/2,x1:r[1],x2:r[2],y:r[3],fy:r[4],btn:[r[5],r[6],r[7]],hp:3,t:0,next:1.8,crates:[],on:false,done:false,hurt:0,hold:0,was:false};
   else if(k==='cp')G.cps.push({x:r[1],y:r[2],layer:r[3],max:r[4]?6:3,lives:0,on:false});
   else if(k==='end')G.end={x:r[1],y:r[2]};
   else if(k==='b')G.bubbles.push({x:r[1],y:r[2],layer:r[3]});
@@ -92,13 +129,13 @@ function build(G){const L=G.L,W=G.engine.world,add=b=>{Composite.add(W,b);return
   else if(k==='p')G.prizes.push({x:r[1],y:r[2],layer:r[3],id:r[4]});
   else if(k==='txt')G.signs.push({x:r[1],y:r[2],s:r[3]})}}
 
-function newGame(n){const L=LEVELS[n],G={n,L,engine:Engine.create({gravity:{x:0,y:1,scale:.0014}}),solids:[],loose:[],movers:[],doors:[],btns:[],haz:[],pads:[],cps:[],bubbles:[],prizes:[],signs:[],bugs:[],rides:[],cogs:[],belts:[],crumbs:[],posts:[],end:null,ev:[],
+function newGame(n){const L=LEVELS[n],G={n,L,engine:Engine.create({gravity:{x:0,y:1,scale:.0014}}),solids:[],loose:[],movers:[],doors:[],btns:[],haz:[],pads:[],cps:[],bubbles:[],prizes:[],signs:[],bugs:[],rides:[],cogs:[],belts:[],crumbs:[],posts:[],falls:[],ledges:[],barons:[],boss:null,end:null,ev:[],
   t:0,score:0,got:0,found:[],deaths:0,chainN:0,chainT:0,mult:1,layer:L.start[2],ground:null,air:0,coy:0,face:1,walk:0,singed:0,inv:0,dead:0,grab:null,hang:false,layerT:0,cp:null,done:null,over:false,pj:0,pl:0,pg:0,bounceT:0};
  G.engine.positionIterations=8;G.engine.velocityIterations=6;build(G);G.probe=Bodies.rectangle(0,0,PW-12,7);
  const p=Bodies.rectangle(L.start[0],L.start[1],PW,PH,{chamfer:{radius:15},inertia:Infinity,friction:0,frictionStatic:0,frictionAir:0,restitution:0,density:.0022});p.kind='bear';G.p=p;setLayer(G,G.layer);Composite.add(G.engine.world,p);
  G.total=G.bubbles.length;G.cp={x:L.start[0],y:L.start[1]+PH/2,layer:L.start[2],max:3,lives:3,on:true,start:true};return G}
 function setLayer(G,l){G.layer=l;G.p.collisionFilter={group:0,category:BIT[l],mask:BIT[l]};G.p.lm=BIT[l]}
-const world=G=>G.solids.concat(G.loose,G.movers,G.doors,G.haz,G.rides,G.cogs,G.belts,G.crumbs);
+const world=G=>G.solids.concat(G.loose,G.movers,G.doors,G.haz,G.rides,G.cogs,G.belts,G.crumbs,G.falls);
 function region(G,x0,y0,x1,y1,lm,list){return Query.region(list||world(G),{min:{x:x0,y:y0},max:{x:x1,y:y1}}).filter(b=>b.lm&lm)}
 /* is there room for the bear on another layer, here? */
 function roomOn(G,l){const p=G.p.position;return !region(G,p.x-PW/2+3,p.y-PH/2+3,p.x+PW/2-3,p.y+PH/2-4,BIT[l]).some(b=>M.Collision.collides(G.p,b))}
@@ -111,6 +148,9 @@ function step(G,dt,IN){if(G.done||G.over){G.ev.length=G.ev.length;return}G.t+=dt
  G.singed=Math.max(0,G.singed-dt);G.inv=Math.max(0,G.inv-dt);G.layerT=Math.max(0,G.layerT-dt);G.bounceT=Math.max(0,G.bounceT-dt);G.noT=Math.max(0,(G.noT||0)-dt);
  if(G.chainT>0){G.chainT-=dt;if(G.chainT<=0){if(G.mult>1)ev.push({k:'chain',mult:G.mult});G.chainN=0;G.mult=1}}
  /* things that move by themselves */
+ /* the Baron shoves things off high places as you come near; they are deadly only while they fall */
+ for(const b of G.falls){if(b.st===0&&p.position.x>b.trig){b.st=1;b.t=b.delay;ev.push({k:'push',x:b.position.x,y:b.position.y})}else if(b.st===1){b.t-=dt;if(b.t<=0){b.st=2;Body.setStatic(b,false);Body.setVelocity(b,{x:.6,y:0});Body.setAngularVelocity(b,.02)}}}
+ for(const q of G.barons){if(!q.on&&p.position.x>q.trig){q.on=true;ev.push({k:'baron',act:q.act})}if(q.on)q.t+=dt}
  for(const b of G.rides){/* a cart sets off when you step on it, and follows its rails */if(!b.go&&G.ground===b)b.go=true;if(b.go&&b.s<b.len){b.v=Math.min(b.sp,b.v+.05,Math.max(.4,(b.len-b.s)*.06));b.s=Math.min(b.len,b.s+b.v)}let d=b.s,i=1;while(i<b.pts.length-1&&d>Math.hypot(b.pts[i].x-b.pts[i-1].x,b.pts[i].y-b.pts[i-1].y)){d-=Math.hypot(b.pts[i].x-b.pts[i-1].x,b.pts[i].y-b.pts[i-1].y);i++}
   const A=b.pts[i-1],B=b.pts[i],L=Math.hypot(B.x-A.x,B.y-A.y)||1,nx=A.x+(B.x-A.x)*d/L,ny=A.y+(B.y-A.y)*d/L+11;b.vel.x=nx-b.position.x;b.vel.y=ny-b.position.y;Body.setPosition(b,{x:nx,y:ny});Body.setVelocity(b,b.vel)}
  for(const b of G.cogs){Body.setAngle(b,b.angle+b.spin);Body.setAngularVelocity(b,b.spin)}
@@ -118,7 +158,7 @@ function step(G,dt,IN){if(G.done||G.over){G.ev.length=G.ev.length;return}G.t+=dt
  for(const q of G.bugs){if(q.dead){q.dead+=dt;continue}q.x+=q.dir*1.15;if(q.x>q.x2){q.x=q.x2;q.dir=-1}else if(q.x<q.x1){q.x=q.x1;q.dir=1}}
  for(const b of G.movers){const u=.5-.5*Math.cos(G.t/b.per*Math.PI*2),nx=b.base.x+b.d.x*u,ny=b.base.y+b.d.y*u;b.vel.x=nx-b.position.x;b.vel.y=ny-b.position.y;Body.setPosition(b,{x:nx,y:ny});Body.setVelocity(b,b.vel)}
  for(const t of G.btns){const was=t.down;t.down=region(G,t.x-26,t.y-26,t.x+26,t.y-2,t.lm,G.loose).some(b=>b.kind==='d')||(!G.dead&&(BIT[G.layer]&t.lm)&&Math.abs(p.position.x-t.x)<30&&Math.abs(p.position.y+PH/2-t.y)<10)?1:0;if(t.down&&!was)ev.push({k:'btn'})}
- for(const b of G.doors){const want=G.btns.some(t=>t.id===b.id&&t.down)?1:0,o=clamp(b.open+(want?dt*1.6:-dt*.9),0,1);if(want&&b.open===0)ev.push({k:'door'});b.open=o;const ny=b.base.y-o*(b.h-8);b.vel.y=ny-b.position.y;Body.setPosition(b,{x:b.base.x,y:ny});Body.setVelocity(b,b.vel)}
+ for(const b of G.doors){const want=G.btns.some(t=>t.id===b.id&&t.down)||(b.id==='boss'&&G.boss&&G.boss.done)?1:0,o=clamp(b.open+(want?dt*1.6:-dt*.9),0,1);if(want&&b.open===0)ev.push({k:'door'});b.open=o;const ny=b.base.y-o*(b.h-8);b.vel.y=ny-b.position.y;Body.setPosition(b,{x:b.base.x,y:ny});Body.setVelocity(b,b.vel)}
  for(const b of G.pads)b.t=Math.max(0,b.t-dt);
  if(G.dead){G.dead+=dt;p.collisionFilter.mask=0;if(G.dead>1.1)respawn(G);Engine.update(G.engine,1000/60);return}
  /* feet */
@@ -147,6 +187,12 @@ function step(G,dt,IN){if(G.done||G.over){G.ev.length=G.ev.length;return}G.t+=dt
  /* what hurts */
  if(G.inv<=0)for(const b of region(G,x-PW/2-2,y-PH/2-2,x+PW/2+2,y+PH/2+3,bit,G.haz)){if(b.kind==='zap'){die(G,'zap');break}if(G.singed>0&&G.singed<2.4){die(G,'fire');break}if(G.singed<=0){G.singed=3;drop(G);Body.setVelocity(p,{x:-G.face*1.5,y:-8.4});ev.push({k:'singe'})}}
  for(const q of G.bugs){if(q.dead||q.layer!==G.layer||Math.abs(q.x-x)>PW/2+20||Math.abs(q.y-15-y)>PH/2+15)continue;if(p.velocity.y>.8&&y+PH/2<q.y-9){q.dead=.001;G.score+=30;Body.setVelocity(p,{x:p.velocity.x,y:IN.jump?-9.4:-6.5});G.ground=null;ev.push({k:'stomp',x:q.x,y:q.y-15})}else if(G.inv<=0){die(G,'bug');break}}
+ for(const b of G.falls)if(b.st===2&&b.velocity.y>3&&G.inv<=0&&(b.lm&bit)&&Math.abs(b.position.x-x)<b.w/2+PW/2-4&&b.position.y<y&&y-b.position.y<PH/2+b.h/2+6){die(G,'crush');break}
+ /* the last fight: his grabbing machine follows you and drops crates; stand on each lit button to shut it down */
+ {const B=G.boss;if(B&&!B.done){if(!B.on&&x>B.x1-70){B.on=true;ev.push({k:'bossin'})}if(B.on){B.t+=dt;B.hurt=Math.max(0,B.hurt-dt);const sp=4.4+(3-B.hp)*.4;if(B.hurt<=0)B.x+=clamp(clamp(x,B.x1,B.x2)-B.x,-sp,sp);B.next-=dt;
+   if(B.next<=0&&B.hurt<=0){B.next=[0,1.15,1.4,1.7][B.hp];B.crates.push({x:B.x,y:B.y+50,vy:0});ev.push({k:'crate'})}
+   for(const c of B.crates){c.vy+=.3;c.y+=c.vy;if(c.y>B.fy-24){c.dead=1;ev.push({k:'smash',x:c.x,y:B.fy})}else if(!G.dead&&G.inv<=0&&Math.abs(c.x-x)<PW/2+18&&Math.abs(c.y-y)<PH/2+18)die(G,'crate')}B.crates=B.crates.filter(c=>!c.dead);
+   /* a stop-button has to be stood on for a moment, which is long enough for the machine to come over */const bx=B.btn[3-B.hp],onb=!G.dead&&!!G.ground&&B.hurt<=0&&Math.abs(x-bx)<34&&Math.abs(y+PH/2-B.fy)<14;if(onb&&!B.was)ev.push({k:'btn'});B.was=onb;if(G.dead)B.hold=0;B.hold=clamp(B.hold+(onb?dt:-dt*.3),0,1.5);if(B.hold>=1.5){B.hold=0;B.hp--;B.hurt=.8;B.next=.5;B.crates.length=0;ev.push({k:'bosshit',hp:B.hp,x:bx});if(B.hp<=0){B.done=true;ev.push({k:'bossdown'})}}}}}
  if(y>G.L.h+160)die(G,'fall');
  /* what you collect */
  for(const q of G.bubbles)if(!q.got&&q.layer===G.layer&&Math.abs(q.x-x)<PW/2+13&&Math.abs(q.y-y)<PH/2+13){q.got=1;G.got++;G.chainN++;G.chainT=1.7;G.mult=Math.min(5,1+Math.floor(G.chainN/5));G.score+=10*G.mult;ev.push({k:'bubble',x:q.x,y:q.y,mult:G.mult})}

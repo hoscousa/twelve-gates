@@ -20,7 +20,9 @@ body.playing #hud{display:flex}
 #pauseBtn{pointer-events:auto;background:rgba(23,63,69,.86);color:var(--cream);border-radius:14px;padding:9px 14px;font-weight:900;font-size:12px;letter-spacing:.08em;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 #right{text-align:right}#lvl{font-size:11px;color:#bfe3e6;font-weight:700}
 #toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-10px);background:var(--cream);color:var(--ink);border-radius:16px;padding:10px 18px;font-weight:900;font-size:16px;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25);max-width:86vw}
-#toast.on{opacity:1;transform:translate(-50%,0)}#toast small{display:block;font-size:11.5px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#tale{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 58px);transform:translate(-50%,-8px);width:min(520px,90vw);background:rgba(23,63,69,.88);color:var(--cream);border-radius:14px;padding:9px 14px;font-weight:700;font-size:13.5px;line-height:1.35;text-align:center;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;font-style:italic}#tale.on{opacity:1;transform:translate(-50%,0)}
+.part{margin:14px 0 0;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);text-align:left}.story p{text-align:left;font-weight:700;color:#4a3d34;font-size:15px;line-height:1.45;margin:9px 0}.story p b{color:var(--berry)}#toast small{display:block;font-size:11.5px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase}
 /* touch pad */
 #pad{display:none}body.touch.playing #pad{display:block}
 .tb{position:fixed;border-radius:50%;color:#fff;font-weight:900;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.3),inset 0 2px 6px rgba(255,255,255,.3);touch-action:none}
@@ -55,7 +57,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
 <body>
 <canvas id="game"></canvas><div id="vig"></div><canvas id="fx"></canvas>
 <div id="hud"><div class="chip"><span id="score">0</span><span id="mult">x2</span><div id="lives"><span>TRIES</span></div></div><button id="pauseBtn">PAUSE</button><div class="chip" id="right"><div id="prz">Prizes 0/0</div><div id="lvl"></div></div></div>
-<div id="toast"></div>
+<div id="toast"></div><div id="tale"></div>
 <div id="pad"><button class="tb" id="tU"><b>▲</b>BACK</button><button class="tb" id="tD">FRONT<b>▼</b></button><button class="tb" id="tL">◀</button><button class="tb" id="tR">▶</button><button class="tb" id="tG">GRAB</button><button class="tb" id="tJ">JUMP</button></div>
 
 <div class="screen on" id="menu"><div class="card">
@@ -63,24 +65,34 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
  <canvas class="prev" id="pvMenu" width="300" height="340"></canvas><p class="tag" id="who"></p>
  <button class="big" id="bPlay">Play</button>
  <div class="row"><button class="big alt" id="bShop">Workshop</button><button class="big alt" id="bWard">Wardrobe</button></div>
- <div class="row"><button class="big soft" id="bHow">How to play</button><button class="big soft" id="bSnd">Sound: on</button></div>
+ <div class="row"><button class="big soft" id="bStory">The story</button><button class="big soft" id="bHow">How to play</button></div><button class="big soft" id="bSnd">Sound: on</button>
 </div></div>
 
 <div class="screen" id="shop"><div class="card">
  <h2>The workshop</h2><canvas class="prev" id="pvShop" width="300" height="340"></canvas>
+ <div class="opt"><b>Which bear</b><div class="picks" id="oKind"></div></div>
+ <p class="tag" id="oRonin" style="display:none">The Ronin Bear comes ready made: straw hat, travelling coat and a sword at his side. Give him a name and he is ready.</p>
+ <div id="oOwn">
  <div class="opt"><b>1 · Pick a pelt</b><div class="picks" id="oFur"></div></div>
  <div class="opt"><b>2 · Stuff it: <span id="stuffW">just right</span></b><input type="range" id="oStuff" min="0" max="100" value="50"></div>
  <div class="opt"><b>3 · Sew a lucky charm inside</b><div class="picks" id="oCharm"></div></div>
  <div class="opt"><b>4 · Ears and eyes</b><div class="picks" id="oEars"></div><div class="picks" id="oEyes" style="margin-top:6px"></div></div>
- <div class="opt"><b>5 · Name tag</b><input type="text" id="oName" maxlength="14" placeholder="Name your bear" autocomplete="off"></div>
+ </div>
+ <div class="opt"><b>Name tag</b><input type="text" id="oName" maxlength="14" placeholder="Name your bear" autocomplete="off"></div>
  <button class="big" id="bStitch">Stitch it up</button>
 </div></div>
 
 <div class="screen" id="ward"><div class="card">
- <h2>Wardrobe</h2><canvas class="prev" id="pvWard" width="300" height="340"></canvas><p class="tag">Outfits come from prize bubbles hidden in the levels.</p>
+ <h2>Wardrobe</h2><canvas class="prev" id="pvWard" width="300" height="340"></canvas><p class="tag" id="wTag">Outfits come from prize bubbles hidden in the levels.</p>
  <div class="opt"><b>Hat</b><div class="picks" id="wHat"></div></div><div class="opt"><b>Top</b><div class="picks" id="wTop"></div></div><div class="opt"><b>Face</b><div class="picks" id="wFace"></div></div>
  <button class="big" id="bWardOk">Done</button>
 </div></div>
+
+<div class="screen" id="story"><div class="card story"><h2>The night the bears went missing</h2>
+ <p>One night, every bear in town vanishes. Beds are left with a bear-shaped dent in the pillow and nothing else.</p>
+ <p>The thief is <b>Baron Mothball</b>: a moth-eaten old bear in a crumpled top hat, who was never chosen and never taken home. Now he stuffs other bears into sacks and carries them off to the <b>Stuffery factory</b>, to keep them all for himself.</p>
+ <p>One bear is left. It was only finished today, and it is yours. Follow the trail of loose stuffing, dodge whatever he throws, and bring every bear home.</p>
+ <button class="big" id="bStoryOk">Begin</button></div></div>
 
 <div class="screen" id="levels"><div class="card"><h2>Choose a level</h2><div id="lvList"></div><button class="big soft" id="bLvBack">Back</button></div></div>
 
