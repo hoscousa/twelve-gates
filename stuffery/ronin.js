@@ -24,13 +24,13 @@ const spring=(a,i,target,dt,K,D)=>{a[i+1]+=((target-a[i])*K-a[i+1]*D)*dt;a[i]+=a
 export function poseRonin(g,P,dt){if(!E){E=new T.Euler();Q=new T.Quaternion();V1=new T.Vector3();V2=new T.Vector3()}
  const u=g.userData,b=u.b,q=u.q,s=u.st,t=P.t||0;dt=clamp(dt||1/60,0,.05);const snap=s.first;s.first=false;
  const ease=r=>snap?1:1-Math.exp(-dt*r),set=(nm,x,y,z)=>{q[nm].setFromEuler(E.set(x,y,z));b[nm].quaternion.slerp(q[nm],ease(16))};
- s.run+=((P.moving&&!P.air?1:0)-s.run)*ease(9);s.air+=((P.air?1:0)-s.air)*ease(13);s.grab+=((P.grab&&!P.hang?1:0)-s.grab)*ease(10);s.hang+=((P.hang?1:0)-s.hang)*ease(10);
+ s.run+=((P.moving&&!P.air?1:0)-s.run)*ease(9);s.air+=((P.air?1:0)-s.air)*ease(13);s.grab+=(((P.grab||P.pull)&&!P.hang?1:0)-s.grab)*ease(10);s.hang+=((P.hang||P.climb!=null?1:0)-s.hang)*ease(10);s.pl=(s.pl||0)+((P.pull?P.pull.lean:0)-(s.pl||0))*ease(10);const cw=P.climb!=null?Math.sin(P.climb*9):0;
  const air=s.air,run=s.run*(1-air),idle=(1-s.run)*(1-air),rise=clamp(-(P.vy||0)/7,-1,1),up=Math.max(0,rise),dn=Math.max(0,-rise);
  const ph=(P.walk||0)*1.5,sn=Math.sin(ph),cs=Math.cos(ph),br=Math.sin(t*2.2),sway=Math.sin(t*.9);
  /* the body: a bob and a twist on every step, a lean into the run, a stretch on the way up and a tuck on the way down */
  b.hips.position.y=lerp(b.hips.position.y,u.hip0.y-Math.abs(sn)*.04*run+br*.006*idle+air*up*.02,ease(18));
- set('hips',.15*run-.1*air*rise+.05*s.grab,sn*.2*run,cs*.06*run+sway*.02*idle);set('spine',.07*run+br*.014,-sn*.12*run,-cs*.035*run-sway*.012*idle);set('chest',.05*run+br*.02+.12*s.grab-.12*s.hang,-sn*.17*run,-sway*.01*idle);
- set('head',-.07*run-air*rise*.24+Math.sin(t*.6)*.03*idle-.1*s.grab-.25*s.hang,sn*.07*run+Math.sin(t*.45)*.24*idle,Math.sin(t*.7+1)*.04*idle);
+ set('hips',.15*run-.1*air*rise+.05*s.grab,sn*.2*run,cs*.06*run+sway*.02*idle);set('spine',.07*run+br*.014+s.pl*.55,-sn*.12*run,-cs*.035*run-sway*.012*idle);set('chest',.05*run+br*.02+.12*s.grab-.12*s.hang+s.pl*.5,-sn*.17*run,-sway*.01*idle);
+ set('head',-.07*run-air*rise*.24+Math.sin(t*.6)*.03*idle-.1*s.grab-.25*s.hang+s.pl*.6,sn*.07*run+Math.sin(t*.45)*.24*idle,Math.sin(t*.7+1)*.04*idle);
  /* legs: short quick steps; one knee up on the way up, both feet reaching for the ground on the way down */
  const tL=-sn*.9*run+air*(up*.45-dn*.4),tR=sn*.9*run+air*(-up*.6-dn*.2),kL=(Math.max(0,cs)*1.05+.08)*run+air*(up*.3+dn*.25),kR=(Math.max(0,-cs)*1.05+.08)*run+air*(up*.75+dn*.2);
  set('thighL',tL,0,.03);set('thighR',tR,0,-.03);set('shinL',kL,0,0);set('shinR',kR,0,0);set('footL',-(tL+kL)*.6+air*.3,0,0);set('footR',-(tR+kR)*.6+air*.3,0,0);
