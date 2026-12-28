@@ -1,0 +1,87 @@
+{
+  "title": "Stuffery",
+  "hosts": {
+    "hoscousa.github.io": "free"
+  },
+  "fallback": "closed",
+  "storeUrl": "",
+  "currency": "usd",
+  "freeLevels": 5,
+  "products": [
+    {
+      "id": "full",
+      "kind": "levels",
+      "name": "The Full Adventure",
+      "blurb": "All of part two: eleven more levels, Baron Mothball and the Great Stuffery. Turns adverts off.",
+      "price": 299,
+      "levels": [
+        5,
+        15
+      ],
+      "noAds": true
+    },
+    {
+      "id": "pack_street",
+      "kind": "outfits",
+      "name": "Street pack",
+      "blurb": "Aviators, a varsity jacket and a leather jacket.",
+      "price": 99,
+      "items": [
+        "face_aviators",
+        "top_varsity",
+        "top_leather"
+      ]
+    },
+    {
+      "id": "pack_outdoors",
+      "kind": "outfits",
+      "name": "Outdoors pack",
+      "blurb": "Ski goggles, denim overalls, hiking boots and rain boots.",
+      "price": 99,
+      "items": [
+        "face_ski",
+        "top_denim",
+        "feet_hiking",
+        "feet_rain"
+      ]
+    },
+    {
+      "id": "pack_royal",
+      "kind": "outfits",
+      "name": "Royal pack",
+      "blurb": "A royal crown and a super cape.",
+      "price": 99,
+      "items": [
+        "hat_royal",
+        "back_cape"
+      ]
+    },
+    {
+      "id": "all",
+      "kind": "bundle",
+      "name": "Everything",
+      "blurb": "The Full Adventure and every outfit pack, for less than buying them one by one.",
+      "price": 449,
+      "includes": [
+        "full",
+        "pack_street",
+        "pack_outdoors",
+        "pack_royal"
+      ]
+    }
+  ],
+  "soon": [
+    {
+      "name": "New adventures",
+      "blurb": "More level packs are on the way."
+    }
+  ],
+  "ads": {
+    "provider": "",
+    "client": "",
+    "test": true,
+    "everyLevels": 2,
+    "rewardTries": 3,
+    "childDirected": true
+  }
+}

@@ -265,6 +265,8 @@ function step(G,dt,IN){if(G.done||G.over){G.ev.length=G.ev.length;return}G.t+=dt
  for(const c of G.cps)if(!c.on&&Math.abs(c.x-x)<44&&Math.abs(c.y-(y+PH/2))<90){for(const o of G.cps)o.on=false;c.on=true;c.lives=c.max;G.cp=c;ev.push({k:'cp'})}
  if(G.end&&Math.abs(G.end.x-x)<50&&Math.abs(G.end.y-(y+PH/2))<60&&G.ground){drop(G);G.done={score:G.score,aced:G.deaths===0,bubbles:G.got,total:G.total,prizes:G.found.slice(),prizeTotal:G.prizes.length,time:G.t};ev.push({k:'end'})}}
 
-const api={LEVELS,HUB,newGame,step,setLayer,roomOn,region,PW,PH,BIT,SPEED,JUMP,CLIMB,ROLLT};
+/* more tries at the checkpoint that ran out */
+function revive(G,n){if(!G.over)return;G.over=false;G.cp.lives=Math.max(1,n);respawn(G)}
+const api={LEVELS,HUB,newGame,step,revive,setLayer,roomOn,region,PW,PH,BIT,SPEED,JUMP,CLIMB,ROLLT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.SF=api;
 })(typeof window!=='undefined'?window:globalThis);

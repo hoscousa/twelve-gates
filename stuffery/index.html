@@ -52,6 +52,15 @@ h2{margin:0 0 6px;font-size:24px;font-weight:900;color:var(--teal)}
 .big{display:block;width:100%;margin-top:10px;padding:14px;border-radius:16px;background:var(--berry);color:#fff;font-weight:900;font-size:17px;box-shadow:0 5px 0 #a02f40}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #a02f40}.big.alt{background:var(--teal);box-shadow:0 5px 0 var(--deep)}.big.soft{background:#e9dcc0;color:var(--ink);box-shadow:0 5px 0 #c9b995}
 .row{display:flex;gap:8px}.row .big{flex:1}
+.big.gold{background:var(--honey,#f2a23a);color:#2a1f1a;box-shadow:0 5px 0 #b9741c}
+.prod{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border-radius:16px;padding:12px;margin-top:8px;border:3px solid transparent}.prod.focus{border-color:#f2a23a}.prod.own{background:#eef6ea}.prod.soon{opacity:.7}
+.prod>div{flex:1;min-width:0}.prod b{display:block;font-size:16px}.prod span{display:block;font-size:13px;font-weight:700;color:#6a5a4e;margin-top:2px}.prod .pics{display:flex;gap:5px;margin-top:7px}.prod .pics img{width:46px;height:46px;border-radius:9px}
+.buy{flex:none;min-width:84px;min-height:46px;padding:10px 12px;border-radius:14px;background:#f2a23a;color:#2a1f1a;font-weight:900;font-size:16px;box-shadow:0 4px 0 #b9741c}.buy:disabled{background:#d8e6d0;color:#3f6a3a;box-shadow:none}.prod.soon .buy:disabled{background:#e9dcc0;color:#6a5a4e}
+.till{background:#fff;border-radius:16px;padding:12px;margin-top:10px;border:3px dashed #f2a23a;text-align:center}.till p{font-size:13.5px;font-weight:700;color:#6a5a4e;margin:6px 0 0}
+#store input[type=text]{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:2px solid #d8c9a8;font:inherit;font-size:14px;background:#fff}#sRestore{margin-top:12px;text-align:left;font-weight:800}#sRestore summary{cursor:pointer;padding:6px 0}#sMsg:empty,#sTag:empty{display:none}
+.sp{display:block;margin-top:9px;padding:8px 12px;border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;text-align:left;border:2px dashed rgba(42,31,26,.2)}.sp small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#8a7a6e}.sp b{font-size:14.5px}.sp span{font-size:13px;font-weight:700;color:#6a5a4e;margin-left:6px}
+.picks button.pack{opacity:1}.picks button.pack img{filter:saturate(.55) brightness(.92)}.picks button.pack small{display:block;font-size:10px;font-weight:900;color:#b9741c}
+.lv.sell small{color:#b9741c;font-weight:900}#gPlay.buyit{background:#f2a23a}
 canvas.prev{width:150px;height:170px;display:block;margin:2px auto 0}
 .opt{text-align:left;margin-top:9px}.opt>b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
 .picks{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}.pvw{position:sticky;top:-20px;z-index:2;background:var(--cream);margin:0 -20px;padding:2px 0 6px;box-shadow:0 8px 8px -8px rgba(42,31,26,.3)}.picks button{min-width:44px;min-height:40px;padding:6px 10px;border-radius:12px;background:#efe3c8;font-weight:800;font-size:13px;border:3px solid transparent}.picks button.sel{border-color:var(--berry);background:#fff}.picks button.sw{width:40px;padding:0}.picks button.lock{opacity:.5}.picks button.pic{display:flex;flex-direction:column;align-items:center;gap:2px;width:86px;padding:5px 4px 6px;font-size:11px;line-height:1.15;background:#fff}.picks button.pic img{width:70px;height:70px;border-radius:10px;display:block}
@@ -74,7 +83,9 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
  <canvas class="prev" id="pvMenu" width="300" height="340"></canvas><p class="tag" id="who"></p>
  <button class="big" id="bPlay">Play</button>
  <div class="row"><button class="big alt" id="bShop">Workshop</button><button class="big alt" id="bWard">Wardrobe</button></div>
+ <button class="big gold" id="bStore" style="display:none">Shop</button>
  <div class="row"><button class="big soft" id="bStory">The story</button><button class="big soft" id="bHow">How to play</button></div><button class="big soft" id="bSnd">Sound: on</button>
+ <a class="sp" id="mSp" style="display:none"></a>
 </div></div>
 
 <div class="screen" id="shop"><div class="card">
@@ -97,6 +108,16 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
  <button class="big" id="bWardOk">Done</button>
 </div></div>
 
+<div class="screen" id="store"><div class="card">
+ <h2>Shop</h2><p class="tag" id="sTag"></p>
+ <div id="sList"></div>
+ <div class="till" id="sTill" style="display:none"><b id="tName"></b><p id="tNote"></p><div class="row"><button class="big gold" id="bPay"></button><button class="big soft" id="bNoPay">Cancel</button></div></div>
+ <div class="till" id="sCode" style="display:none"><b>Your purchase code</b><p>Keep this safe. Pasting it into the shop brings your purchase back on another phone or browser.</p><input type="text" id="sCodeBox" readonly><button class="big alt" id="bCopy">Copy the code</button></div>
+ <details id="sRestore"><summary>Bought before? Bring it back</summary><input type="text" id="sIn" placeholder="Paste your purchase code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="big alt" id="bRestore">Restore</button></details>
+ <p class="tag" id="sMsg"></p><p class="tag" id="sFoot"></p>
+ <button class="big soft" id="bStoreBack">Back</button>
+</div></div>
+
 <div class="screen" id="story"><div class="card story"><h2>The night the bears went missing</h2>
  <p>One night, every bear in town vanishes. Beds are left with a bear-shaped dent in the pillow and nothing else.</p>
  <p>The thief is <b>Baron Mothball</b>: a moth-eaten old bear in a crumpled top hat, who was never chosen and never taken home. Now he stuffs other bears into sacks and carries them off to the <b>Stuffery factory</b>, to keep them all for himself.</p>
@@ -111,10 +132,11 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
  <h2 id="dTitle">Level complete</h2><p class="tag" id="dSub"></p>
  <div class="stats"><div><b id="dScore">0</b>score</div><div><b id="dBub">0</b>bubbles</div><div><b id="dPrz">0</b>prizes</div></div>
  <div id="dAce">Aced! Not one try lost.</div><p class="tag" id="dNew"></p>
+ <a class="sp" id="dSp" style="display:none"></a>
  <button class="big" id="bNext">Next level</button><div class="row"><button class="big alt" id="bAgain">Play again</button><button class="big soft" id="bDoneMenu">Menu</button></div>
 </div></div>
 
-<div class="screen" id="fail"><div class="card"><h2>Out of tries</h2><p class="tag">That checkpoint has no tries left. Start the level again?</p><button class="big" id="bRetry">Try again</button><button class="big soft" id="bFailMenu">Menu</button></div></div>
+<div class="screen" id="fail"><div class="card"><h2>Out of tries</h2><p class="tag">That checkpoint has no tries left. Start the level again?</p><button class="big gold" id="bMore" style="display:none"></button><button class="big" id="bRetry">Try again</button><button class="big soft" id="bFailMenu">Menu</button></div></div>
 
 <div class="screen" id="pause"><div class="card"><h2>Paused</h2><button class="big" id="bResume">Carry on</button><div class="row"><button class="big alt" id="bPWard">Wardrobe</button><button class="big alt" id="bPHow">How to play</button></div><div class="row"><button class="big soft" id="bRestart">Restart level</button><button class="big soft" id="bQuit">Menu</button></div></div></div>
 

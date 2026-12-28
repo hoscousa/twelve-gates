@@ -1,0 +1,13 @@
+{
+  "sponsors": [
+    {
+      "id": "house-arcade",
+      "advertiser": "Twelve Gates Arcade",
+      "line": "More games to play in your browser",
+      "image": "",
+      "link": "https://hoscousa.github.io/twelve-gates/",
+      "spots": ["banner", "card"],
+      "active": true
+    }
+  ]
+}
