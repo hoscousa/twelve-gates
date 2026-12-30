@@ -70,6 +70,33 @@ input[type=range]{width:100%;accent-color:var(--berry)}input[type=text]{width:10
 #dAce{display:none;margin-top:8px;font-weight:900;color:#9a6a00;background:#ffd76a;border-radius:12px;padding:7px}#dAce.on{display:block}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margin-top:6px}td{padding:6px 4px;border-top:2px dashed rgba(42,31,26,.14);vertical-align:top}td:first-child{font-weight:900;color:var(--teal);white-space:nowrap;padding-right:10px}
 .fine{font-size:11px;color:#8a7a6c;margin-top:10px}
+
+/* the level maker: a grid you draw a level on, with the stitched models to dress it */
+#maker{padding:0;align-items:stretch;justify-content:flex-start;flex-direction:column;background:#2a1f1a;overflow:hidden;touch-action:none}
+#mkTop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+#mkTop input,#mkTop select{min-height:40px;min-width:0;border-radius:10px;border:2px solid #17100d;background:var(--cream);color:#2a1f1a;font:800 14px var(--ui);padding:6px 9px}
+#mkName{flex:1 1 110px}
+.mkb{min-height:40px;padding:7px 12px;border-radius:10px;border:2px solid #17100d;background:var(--cream);color:#2a1f1a;font:800 13px var(--ui);cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 #17100d;flex:none}
+.mkb.on{background:#ffd04a}.mkb.go{background:#6cbf52}.mkb:disabled{opacity:.4}
+#mkCv{flex:1 1 auto;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair}
+#mkMsg{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);max-width:92%;padding:6px 12px;border-radius:999px;background:rgba(23,16,13,.84);color:var(--cream);font:800 12px var(--ui);opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#mkMsg.on{opacity:1}
+#mkBar{display:flex;gap:6px;align-items:center;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#mkTools{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px 2px 6px;touch-action:pan-x}
+#mkPick{position:absolute;inset:0;display:none;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));background:rgba(23,16,13,.94);touch-action:pan-y}
+#mkPick.on{display:flex}#mkPick h2{margin:0;color:var(--cream);font:800 17px var(--ui)}
+#mkGrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start}
+.mkm{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:10px;border:2px solid #17100d;background:#3a2c24;color:var(--cream);font:700 11px/1.15 var(--ui);cursor:pointer;text-align:center}
+.mkm.on{border-color:#ffd04a;background:#4a382c}.mkp{width:72px;height:72px;border-radius:6px;background-repeat:no-repeat;display:block}
+#mkWhere{display:flex;gap:6px;flex-wrap:wrap}#mkPickRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#mkSizes{display:flex;gap:6px;flex:1}
+/* story scenes: a short film played full-screen, with a Skip button */
+#cut{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#000;touch-action:none}
+#cut.on{display:flex;animation:cutIn .3s both}#cut.out{animation:cutOut .26s both}
+@keyframes cutIn{from{opacity:0}to{opacity:1}}@keyframes cutOut{from{opacity:1}to{opacity:0}}
+#cutVid{width:100%;height:100%;object-fit:contain;display:block;background:#000;opacity:0;transition:opacity .35s;pointer-events:none}
+#cut.film #cutVid{opacity:1}
+#cutSkip{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:3;min-height:42px;padding:9px 18px;border-radius:999px;border:2px solid rgba(255,244,220,.5);background:rgba(23,16,13,.6);color:var(--cream);font:800 14px var(--ui);cursor:pointer}
+@media (prefers-reduced-motion:reduce){#cut.on,#cut.out{animation:none}}
 </style>
 </head>
 <body>
@@ -81,7 +108,9 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
 <div class="screen on" id="menu"><div class="card">
  <h1>Stuff<span>ery</span></h1><p class="tag">Build a bear. Then take it adventuring.</p>
  <canvas class="prev" id="pvMenu" width="300" height="340"></canvas><p class="tag" id="who"></p>
+ <p class="tag" id="adminNote" style="display:none;color:#2f8a6a;font-weight:800">Admin mode on · every level open · progress not saved · tap the title 5 times to turn off</p>
  <button class="big" id="bPlay">Play</button>
+ <button class="big alt" id="bMake">Make your own level</button>
  <div class="row"><button class="big alt" id="bShop">Workshop</button><button class="big alt" id="bWard">Wardrobe</button></div>
  <button class="big gold" id="bStore" style="display:none">Shop</button>
  <div class="row"><button class="big soft" id="bStory">The story</button><button class="big soft" id="bHow">How to play</button></div><button class="big soft" id="bSnd">Sound: on</button>
@@ -157,6 +186,11 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
  </table>
  <button class="big" id="bHowOk">Got it</button>
 </div></div>
+<div class="screen" id="maker" role="dialog" aria-label="Level maker"><div id="mkTop"><button type="button" class="mkb" id="mkBack">Back</button><select id="mkSlot" aria-label="Which of your levels"></select><input id="mkName" maxlength="24" aria-label="Level name" autocomplete="off"><select id="mkKind" aria-label="Where it is set"></select><button type="button" class="mkb go" id="mkPlay">Play it</button></div>
+<canvas id="mkCv"></canvas><div id="mkMsg" aria-live="polite"></div>
+<div id="mkBar"><button type="button" class="mkb" id="mkL" aria-label="Slide left">&#9664;</button><div id="mkTools"></div><button type="button" class="mkb" id="mkR" aria-label="Slide right">&#9654;</button></div>
+<div id="mkPick"><h2>Pick a model to place</h2><div id="mkGrid"></div><div id="mkWhere"></div><div id="mkPickRow"><div id="mkSizes"></div><button type="button" class="mkb" id="mkPickX">Close</button></div></div></div>
+<div id="cut" role="dialog" aria-label="Story scene"><video id="cutVid" playsinline preload="auto" disablepictureinpicture></video><button id="cutSkip" type="button">Skip</button></div>
 <script src="matter.min.js"></script>
 <script src="game.js"></script>
 <script type="module" src="app.js"></script>

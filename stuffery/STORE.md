@@ -88,3 +88,12 @@ Before taking real money you also need, on the site: a privacy policy, terms of 
 - Sales reports (use the Stripe dashboard).
 - Counts of sponsor views and clicks.
 - Anything for the iPhone app: Apple requires its own in-app purchases there, which will read this same price list.
+
+## Admin mode
+
+Tap the game's title five times on the menu (or open the page with `?admin=1`) to open every level. Finishing a level in admin mode does not change saved progress. Tap the title five more times to turn it off.
+
+- On a free copy such as the arcade there is no passcode.
+- On any copy that sells levels it asks for the admin passcode. Only the passcode's SHA-256 fingerprint is kept, as `adminHash` in `store.json`. To change the passcode, replace `adminHash` with the fingerprint of the new one. With no `adminHash`, admin mode cannot be turned on there.
+- The iPhone app has no admin mode.
+- This keeps ordinary players out. It is checked in the browser, so it is not proof against someone who edits the page's code.

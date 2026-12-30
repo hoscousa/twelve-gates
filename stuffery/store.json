@@ -12,11 +12,11 @@
       "id": "full",
       "kind": "levels",
       "name": "The Full Adventure",
-      "blurb": "All of part two: eleven more levels, Baron Mothball and the Great Stuffery. Turns adverts off.",
+      "blurb": "The rest of the story: thirty-one more levels, from the city to Baron Mothball's tower and home again. Turns adverts off.",
       "price": 299,
       "levels": [
         5,
-        15
+        35
       ],
       "noAds": true
     },
@@ -83,5 +83,6 @@
     "everyLevels": 2,
     "rewardTries": 3,
     "childDirected": true
-  }
+  },
+  "adminHash": "f5427efbe82f433e664072aff8a5f5e760da2d09b64f1a4d0ec82034525b37c5"
 }
