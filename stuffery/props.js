@@ -1,5 +1,6 @@
 /* Set pieces that were made as 3D models (toy chests, street lamps, the stuffing machine...). Each level's list says
    which ones stand in the room behind the play strip. A model is fetched the first time a level needs it. */
+import IDS0,{DIM} from './props/thumbs.js';
 let T,gen=0,TIER=2,serial=0;const cache=new Map(),stamp=new Map();
 /* how sharp the models' pictures are: 2 loads the large colour picture with its relief and shine maps, 1 the small picture with relief, 0 the small picture alone */
 export function setTier(n){TIER=n}
@@ -101,12 +102,18 @@ const SET={
 export function propLoad(T_,id){T=T_;return load(id)}
 /* characters that stand about as scenery are the rigged figures, breathing on the spot, not a still model with its arms out */
 const CHAR={'henchman-windup-lite':'windup','henchman-windup':'windup','henchman-sneak':'sneak','patchwork-teddy-lite':'teddy','patchwork-rabbit-lite':'rabbit','henchman-grunt-lite':'grunt','henchman-grunt':'grunt'};
-export function setDress(T_,{L,add,U,gh,WZ,seed,figure}){T=T_;const my=++gen,list=SET[L.dress]||SET[L.kind],W=L.w*U,out={n:0,ready:0,want:0,tri:0,anim:[]};
+export function setDress(T_,{L,add,U,gh,WZ,seed,figure,clear}){T=T_;const my=++gen,list=SET[L.dress]||SET[L.kind],W=L.w*U,out={n:0,ready:0,want:0,tri:0,anim:[]};
  /* a level the player made: only the models they placed, each standing behind the path where they put it */
  if(L.decor){for(const [id,x,h,z,y] of L.decor){if(CHAR[id]&&figure&&z<=-2.3){const g=figure(CHAR[id],h,false);g.position.set(x,gh?gh(x):0,Math.min(z,-3.1));add(g);out.n++;out.anim.push((t,dt,px)=>g.userData.tick&&Math.abs(px-x)<20&&g.userData.tick(dt));continue}out.want++;load(id).then(m=>{if(my!==gen)return;const lane=z>-2.3,s=h/Math.max(m.size[0],m.size[1]),deep=m.size[2]*s,q=new T.Mesh(m.geo,m.mat),zz=lane?0:Math.min(z,-2.5-deep/2);q.userData.keep=true;q.castShadow=true;q.receiveShadow=true;q.scale.set(s,s,lane?Math.min(s,4.3/m.size[2]):s);q.position.set(x,lane?y:(gh?gh(x):0),zz);if(zz<-6.2)q.layers.set(1);add(q);out.n++;out.ready++;out.tri+=m.tri||0}).catch(()=>{})}return out}
  if(!list||!gh)return out;
  let sd=(seed+11)*48271%2147483647||7;const r=()=>{sd=sd*16807%2147483647;return sd/2147483647};
- for(const [id,h,z,gap,first,o={}] of list){const spots=[];for(let x=first;x<W-4;x+=o.fx?gap:gap*(.85+r()*.3))spots.push([o.fx?x:x+(r()-.5)*3,r()]);if(!spots.length)continue;
+ /* nothing stands inside anything else: each piece claims its patch of floor, and a later piece that would overlap it, or a place the game
+    needs clear, is nudged along or left out. Rows that must keep their spacing (lamp posts, the cars of a train) and things hung in the air claim no floor. */
+ const taken=(clear||[]).map(c=>c.slice());
+ for(const [id,h,z,gap,first,o={}] of list){const spots=[];for(let x=first;x<W-4;x+=o.fx?gap:gap*(.85+r()*.3))spots.push([o.fx?x:x+(r()-.5)*3,r()]);
+  {const d=DIM[id.replace(/-lite$/,'')],air=o.wall||(o.y||0)>=2.5;if(d&&!air){const s=o.w?h/d[0]:h/d[1],hw=d[0]*s/2+.12,dp=d[2]*s,zz=CHAR[id]&&figure?Math.min(z,-2.9):Math.min(z,-2.7-dp/2),z0=zz-dp/2-.12,z1=zz+dp/2+.12,hit=x=>taken.some(t=>x+hw>t[0]&&x-hw<t[1]&&z1>t[2]&&z0<t[3]);
+   for(let i=0;i<spots.length;i++){let at=null;if(o.fx)at=spots[i][0];else for(const dx of[0,1.5,-1.5,3,-3,4.5,-4.5])if(!hit(spots[i][0]+dx)){at=spots[i][0]+dx;break}if(at==null){spots.splice(i--,1);continue}spots[i][0]=at;taken.push([at-hw,at+hw,z0,z1])}}}
+  if(!spots.length)continue;
   if(CHAR[id]&&figure){for(const [x,k] of spots){const zz=Math.min(z,-2.9),g=figure(CHAR[id],h,zz<-6.2);g.position.set(x,gh(x)+(o.y||0),zz);g.rotation.y=(o.ry||0)+(k-.5)*.9;add(g);out.n++;out.anim.push((t,dt,px)=>g.userData.tick&&Math.abs(px-x)<20&&g.userData.tick(dt))}continue}
   out.want++;
   load(id).then(m=>{if(my!==gen)return;const s=o.w?h/m.size[0]:h/m.size[1],deep=m.size[2]*s;
