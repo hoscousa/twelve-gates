@@ -1,6 +1,6 @@
 /* Set pieces that were made as 3D models (toy chests, street lamps, the stuffing machine...). Each level's list says
    which ones stand in the room behind the play strip. A model is fetched the first time a level needs it. */
-import IDS0,{DIM} from './props/thumbs.js';
+import IDS0,{DIM,RGH} from './props/thumbs.js';
 let T,gen=0,TIER=2,serial=0;const cache=new Map(),stamp=new Map();
 /* how sharp the models' pictures are: 2 loads the large colour picture with its relief and shine maps, 1 the small picture with relief, 0 the small picture alone */
 export function setTier(n){TIER=n}
@@ -20,8 +20,8 @@ function load(id){if(FACING[id])id+='_facing';stamp.set(id,serial);let p=cache.g
   /* a lighter copy of a model shares the full one's picture */
   /* ground blocks: the far, simplified copy borrows the near copy's pictures, so it fetches none of its own extras */
   const b='props/'+id.replace(/-lite$/,''),gr=/-(lo|xl)$/.exec(id),tier=gr&&gr[1]==='xl'?0:TIER;
-  Promise.all([tier>1?pic(b+'-hd.webp',1):null,tier>0?pic(b+(gr&&tier<2?'-n.jpg':'-n.webp')):null,tier>1?pic(b+'-r.webp'):null]).then(([c,n,r])=>c?[c,n,r]:pic(b+'.jpg',1).then(c=>[c,n,r])).then(([c,n,r])=>{if(!c)return no(new Error('no picture'));if(gr)c.wrapS=c.wrapT=T.RepeatWrapping;
-   const mat=new T.MeshStandardMaterial({map:c,roughness:r?1:.86,metalness:r?.6:0});if(n){mat.normalMap=n;mat.normalScale=new T.Vector2(1,-1)}if(r){mat.roughnessMap=r;mat.metalnessMap=r}ok({geo:g,mat,size:e,tri:h.t})})}));
+  Promise.all([tier>1?pic(b+'-hd.webp',1):null,tier>0?pic(b+(gr&&tier<2?'-n.jpg':'-n.webp')):null,tier>1&&RGH[b.slice(6)]==null?pic(b+'-r.webp'):null]).then(([c,n,r])=>c?[c,n,r]:pic(b+'.jpg',1).then(c=>[c,n,r])).then(([c,n,r])=>{if(!c)return no(new Error('no picture'));if(gr)c.wrapS=c.wrapT=T.RepeatWrapping;
+   const mat=new T.MeshStandardMaterial({map:c,roughness:r?1:(RGH[b.slice(6)]||.86),metalness:r?.6:0});if(n){mat.normalMap=n;mat.normalScale=new T.Vector2(1,-1)}if(r){mat.roughnessMap=r;mat.metalnessMap=r}ok({geo:g,mat,size:e,tri:h.t})})}));
  p.catch(()=>cache.delete(id));cache.set(id,p)}return p}
 /* what stands where: [model, how tall, how far back, how far apart, where the first one goes, extras]
    extras: y lifts it off the floor, w sizes it by width instead of height, wall puts it on the far wall, ry turns it, bob makes it float,
@@ -38,13 +38,13 @@ const SET={
  /* 5 the kitchen: belts, crates, pantry racks, and a wall of cogs and pipes */
  kitchen:[['wall-panel',4.4,0,30,7,{y:2.8,wall:1}],['upper-ledge',5,0,38,22,{y:6.4,wall:1,w:1}],['book-stack-platform',1.4,-3.9,29,5],['stuffing-puff',.6,-3.5,19,14],['falling-crate',1.5,-4.6,23,12],['universal-conveyor-belt',5,-6.6,33,20,{w:1}],['factory-shelving-rack',5.4,-9.4,21,8]],
  /* 6 the bedroom: the child's bed, the toy chest, toys on the floor, and a sack the Baron left by the window */
- bedroom:[['childs-bed',2.6,-6.2,44,10],['book-stack-platform',1.5,-4.2,23,5],['toy-obstacle-props',1.8,-4.4,29,17],['toy-chest',2.4,-4.8,31,26],['crooked-toy-tower',3.2,-7.4,37,33],['baron-sack',1.5,-4,96,62],['paper-moon',2.6,-11,70,36,{y:7.5}]],
+ bedroom:[['teddy-bedroom',11,-8.4,900,26,{w:1}],['childs-bed',2.6,-6.2,44,10],['book-stack-platform',1.5,-4.2,23,5],['toy-obstacle-props',1.8,-4.4,29,17],['toy-chest',2.4,-4.8,31,26],['crooked-toy-tower',3.2,-7.4,37,33],['baron-sack',1.5,-4,96,62],['paper-moon',2.6,-11,70,36,{y:7.5}]],
  /* 7 the library: piles of books with their spines out, ladders against the shelves, and his sacks hidden among them */
  library:[['book-stack-platform',1.5,-3.8,11,4],['book-stack-platform',2.3,-4.6,13,9],['book-stack-platform',3.2,-6.8,17,2],['falling-crate',1.4,-5.6,37,16],['toy-chest',2.2,-5.6,47,30],['baron-sack',1.6,-4.9,44,25],['pencil-ladder',6.4,-11.2,19,7,{rz:.07}],['upper-ledge',5,0,32,20,{y:6,wall:1,w:1}]],
  /* 8 the rooftops: chimneys, more roofs, the far town, and his balloon waiting in the distance */
  roof:[['factory-chimney',4.6,-4.4,29,18],['rooftop-ground',2.4,-4.6,34,26],['factory-chimney',6.5,-6.4,36,10],['rooftop-ground',3.6,-8,21,12],['friendly-cloud',3,-18,40,8,{y:10,bob:1}],['getaway-balloon',5,-14,120,70,{y:8,bob:1}],['far-skyline',30,-34,60,20,{w:1,y:-6}],['paper-moon',4.4,-30,400,44,{y:12}]],
  /* 9 Lamplight Lane: lamp posts, the row of houses, crates on the kerb, and a sack dropped at a corner */
- street:[['street-lamp',5.2,-3.8,22,4,{fx:1}],['falling-crate',1.4,-4.3,37,14],['baron-sack',1.5,-4.2,88,50],['craft-tree',4.6,-6.8,23,20],['cardboard-townhouses',13,-12.5,15,8,{w:1,fx:1}],['friendly-cloud',3,-20,48,16,{y:12,bob:1}],['getaway-balloon',4,-26,170,96,{y:12,bob:1}]],
+ street:[['village-rooftops',15,-7.4,96,40,{w:1}],['street-lamp',5.2,-3.8,22,4,{fx:1}],['falling-crate',1.4,-4.3,37,14],['baron-sack',1.5,-4.2,88,50],['craft-tree',4.6,-6.8,23,20],['cardboard-townhouses',13,-12.5,15,8,{w:1,fx:1}],['friendly-cloud',3,-20,48,16,{y:12,bob:1}],['getaway-balloon',4,-26,170,96,{y:12,bob:1}]],
  /* 10 the Night Line: lamps and luggage on the platforms, and a train standing on the far track */
  subway:[['street-lamp',4.6,-4.2,30,8],['falling-crate',1.5,-4.4,21,18],['toy-chest',2,-4.7,58,30],['baron-sack',1.7,-4.8,66,34],['flatbed-train-car',5.6,-9,120,40,{w:1,fx:1}],['open-wagon-train-car',5.6,-9,120,46.2,{w:1,fx:1}],['passenger-train-car',5.6,-9,120,52.4,{w:1,fx:1}]],
  /* 11 under the city: earth, boulders whole and broken, and a way up */
@@ -52,13 +52,13 @@ const SET={
  /* 12 the toy shop: bare shelves, the few toys he missed, a toy train on the floor, and the grabbing hook overhead */
  toyshop:[['upper-ledge',5,0,22,8,{y:4.6,wall:1,w:1}],['upper-ledge',5,0,26,19,{y:7.4,wall:1,w:1}],['book-stack-platform',1.4,-3.9,31,6],['toy-obstacle-props',1.9,-4.2,21,12],['toy-chest',2.4,-4.8,29,10],['crooked-toy-tower',3.6,-6.8,27,17],['flatbed-train-car',3.2,-8.4,76,40,{w:1,fx:1}],['train-engine',2.2,-8.4,76,43.6,{fx:1}],['grabbing-claw',2.6,-7,80,34,{y:6.2,bob:1}]],
  /* 13 the parcel depot: sacks riding the belts like parcels, crates, racks, and wagons at the dock */
- depot:[['falling-crate',1.6,-4.2,17,20],['universal-conveyor-belt',5.4,-5,26,10,{w:1,fx:1}],['baron-sack',1.5,-5,26,10,{y:.9,fx:1}],['bear-cage',3,-7,80,52],['open-wagon-train-car',5.4,-8.6,70,30,{w:1,fx:1}],['flatbed-train-car',5.4,-8.6,70,36,{w:1,fx:1}],['factory-shelving-rack',5.6,-10.2,23,14]],
+ depot:[['teddy-warehouse',12,-8.2,900,40,{w:1}],['falling-crate',1.6,-4.2,17,20],['universal-conveyor-belt',5.4,-5,26,10,{w:1,fx:1}],['baron-sack',1.5,-5,26,10,{y:.9,fx:1}],['bear-cage',3,-7,80,52],['open-wagon-train-car',5.4,-8.6,70,30,{w:1,fx:1}],['flatbed-train-car',5.4,-8.6,70,36,{w:1,fx:1}],['factory-shelving-rack',5.6,-10.2,23,14]],
  /* 14 the steam laundry: rails of tiny bear clothes, heaps of stuffing, crates, and pipes on the wall */
  laundry:[['stuffing-puff',.7,-3.6,19,30],['clothes-rail-on-wheels',3.4,-4.8,26,8],['falling-crate',1.5,-5.4,33,16],['clothes-rail-on-wheels',3.8,-7.6,23,19],['factory-shelving-rack',5.2,-9.8,37,24],['wall-panel',4.2,0,40,14,{y:3.2,wall:1}]],
  /* 15 the factory gates: chimneys, lamps, crates of sacks, cages, and far off the crooked tower */
  gates:[['street-lamp',5,-3.8,26,4,{fx:1}],['falling-crate',1.7,-4.4,23,18],['baron-sack',1.6,-4.6,31,30],['bear-cage',3,-5.8,70,44],['papier-mache-boulder',1.5,-5.2,41,12],['factory-chimney',9,-12.5,34,12],['far-skyline',34,-36,70,30,{w:1,y:-7}],['tower-of-bearbal-whole',26,-30,900,74]],
  /* 16 the Great Stuffery: the machines, the belts, shelves of unfinished bears, and cages of stolen ones overhead */
- factory:[['stuffing-puff',.5,-3.4,17,9],['falling-crate',1.5,-4.4,43,22],['clothes-rail-on-wheels',3,-5.2,42,38],['bear-stuffing-machine',5.2,-6.8,37,14],['universal-conveyor-belt',5,-5.8,51,30,{w:1}],['factory-shelving-rack',5.6,-8.8,24,26],['bear-cage',2.6,-6,44,20,{y:6.6,bob:1}],['grabbing-claw',2.6,-7.2,96,48,{y:6.4,bob:1}],['wall-panel',4.4,0,60,34,{y:3.4,wall:1}],['giant-stuffing-machine',8.4,-10.8,150,56]],
+ factory:[['stuffing-station',12,-8,900,44,{w:1}],['stuffing-puff',.5,-3.4,17,9],['falling-crate',1.5,-4.4,43,22],['clothes-rail-on-wheels',3,-5.2,42,38],['bear-stuffing-machine',5.2,-6.8,37,14],['universal-conveyor-belt',5,-5.8,51,30,{w:1}],['factory-shelving-rack',5.6,-8.8,24,26],['bear-cage',2.6,-6,44,20,{y:6.6,bob:1}],['grabbing-claw',2.6,-7.2,96,48,{y:6.4,bob:1}],['wall-panel',4.4,0,60,34,{y:3.4,wall:1}],['giant-stuffing-machine',8.4,-10.8,150,56]],
  /* ---- chapters four to six. A level names its list with "dress"; without one it takes the list for its kind of place ---- */
  /* 17 the factory roofs: chimneys, drones circling, his balloon tied up and the tower on the horizon */
  stacks:[['factory-chimney',5.4,-4.6,23,12],['factory-chimney',8,-7.4,29,6],['rooftop-ground',2.6,-5.2,37,22],['boulder-drone-lite',2.4,-9,47,30,{y:8,bob:1}],['getaway-balloon',6,-13,150,90,{y:8,bob:1}],['far-skyline',30,-34,60,20,{w:1,y:-6}],['tower-of-bearbal-whole',22,-32,900,140],['paper-moon',4.4,-30,400,44,{y:12}]],
@@ -69,7 +69,7 @@ const SET={
  /* 20 the pass: boulders whole and broken, earth banks, drones waiting */
  pass:[['papier-mache-boulder-lite',2.2,-4.6,17,8],['broken-boulder-lite',1.6,-4,23,14],['underground-earth',3.4,-7,19,10],['papier-mache-boulder-lite',3.6,-9.6,31,20],['boulder-drone-lite',2.4,-10,41,24,{y:8,bob:1}],['craft-tree',6,-12,37,30],['tower-of-bearbal-whole',26,-30,900,110],['far-skyline',34,-36,70,30,{w:1,y:-7}]],
  /* 21 the piano bridge: pianos and books in the grass, and one cloud waiting */
- piano:[['wide-piano-platform',4.4,-5.2,27,12,{w:1}],['book-stack-platform',1.6,-4.2,31,20],['craft-tree',5,-7.4,29,6],['friendly-cloud',2.8,-10,26,14,{y:8,bob:1}],['lightning-cloud-lite',3.6,-14,90,60,{y:10,bob:1}],['tower-of-bearbal-whole',28,-30,900,100],['far-skyline',34,-36,70,30,{w:1,y:-7}]],
+ piano:[['piano-bridge-diorama',18,-12,900,70,{w:1}],['wide-piano-platform',4.4,-5.2,27,12,{w:1}],['book-stack-platform',1.6,-4.2,31,20],['craft-tree',5,-7.4,29,6],['friendly-cloud',2.8,-10,26,14,{y:8,bob:1}],['lightning-cloud-lite',3.6,-14,90,60,{y:10,bob:1}],['tower-of-bearbal-whole',28,-30,900,100],['far-skyline',34,-36,70,30,{w:1,y:-7}]],
  /* 22 the lost toy yard: heaps of forgotten toys and a rusting toy train */
  yard:[['toy-obstacle-props',2,-4.2,15,6],['cotton-reel-platform',1.5,-4,33,28],['falling-crate',1.6,-4.6,27,18],['toy-chest',2.4,-5,23,12],['book-stack-platform',1.6,-5.6,31,24],['crooked-toy-tower',3.8,-6.6,19,9],['flatbed-train-car',3.4,-8.4,64,30,{w:1,fx:1}],['train-engine',2.3,-8.4,64,33.8,{fx:1}],['street-lamp',5,-9.6,37,16],['craft-tree',6.4,-12,41,22],['tower-of-bearbal-whole',30,-30,900,90]],
  /* 23 the henchmen's camp: lanterns, crates and sacks, cages, the Sneak, and a club left lying */
@@ -104,12 +104,12 @@ export function propLoad(T_,id){T=T_;return load(id)}
 const CHAR={'henchman-windup-lite':'windup','henchman-windup':'windup','henchman-sneak':'sneak','patchwork-teddy-lite':'teddy','patchwork-rabbit-lite':'rabbit','henchman-grunt-lite':'grunt','henchman-grunt':'grunt'};
 export function setDress(T_,{L,add,U,gh,WZ,seed,figure,clear}){T=T_;const my=++gen,list=SET[L.dress]||SET[L.kind],W=L.w*U,out={n:0,ready:0,want:0,tri:0,anim:[]};
  /* a level the player made: only the models they placed, each standing behind the path where they put it */
- if(L.decor){for(const [id,x,h,z,y] of L.decor){if(CHAR[id]&&figure&&z<=-2.3){const g=figure(CHAR[id],h,false);g.position.set(x,gh?gh(x):0,Math.min(z,-3.1));add(g);out.n++;out.anim.push((t,dt,px)=>g.userData.tick&&Math.abs(px-x)<20&&g.userData.tick(dt));continue}out.want++;load(id).then(m=>{if(my!==gen)return;const lane=z>-2.3,s=h/Math.max(m.size[0],m.size[1]),deep=m.size[2]*s,q=new T.Mesh(m.geo,m.mat),zz=lane?0:Math.min(z,-2.5-deep/2);q.userData.keep=true;q.castShadow=true;q.receiveShadow=true;q.scale.set(s,s,lane?Math.min(s,4.3/m.size[2]):s);q.position.set(x,lane?y:(gh?gh(x):0),zz);if(zz<-6.2)q.layers.set(1);add(q);out.n++;out.ready++;out.tri+=m.tri||0}).catch(()=>{})}return out}
+ if(L.decor){for(const [id,x,h,z,y,sink] of L.decor){if(CHAR[id]&&figure&&z<=-2.3){const g=figure(CHAR[id],h,false);g.position.set(x,gh?gh(x):0,Math.min(z,-3.1));add(g);out.n++;out.anim.push((t,dt,px)=>g.userData.tick&&Math.abs(px-x)<20&&g.userData.tick(dt));continue}out.want++;load(id).then(m=>{if(my!==gen)return;const lane=z>-2.3,s=h/Math.max(m.size[0],m.size[1]),deep=m.size[2]*s,q=new T.Mesh(m.geo,m.mat),zz=lane?0:Math.min(z,-2.5-deep/2);q.userData.keep=true;q.castShadow=true;q.receiveShadow=true;q.scale.set(s,s,lane?Math.min(s,4.3/m.size[2]):s);q.position.set(x,lane?y:(gh?gh(x):0)-(sink||0),zz);if(zz<-6.2)q.layers.set(1);add(q);out.n++;out.ready++;out.tri+=m.tri||0}).catch(()=>{})}if(L.custom)return out}
  if(!list||!gh)return out;
  let sd=(seed+11)*48271%2147483647||7;const r=()=>{sd=sd*16807%2147483647;return sd/2147483647};
  /* nothing stands inside anything else: each piece claims its patch of floor, and a later piece that would overlap it, or a place the game
     needs clear, is nudged along or left out. Rows that must keep their spacing (lamp posts, the cars of a train) and things hung in the air claim no floor. */
- const taken=(clear||[]).map(c=>c.slice());
+ const taken=(clear||[]).map(c=>c.slice());for(const [id,x,h,z] of L.decor||[]){const d=DIM[id];if(d){const sc=h/Math.max(d[0],d[1]),hw=d[0]*sc/2+.3,dp=d[2]*sc;taken.push(z>-2.3?[x-hw,x+hw,-2.4-Math.max(0,dp/2-2.2),3]:[x-hw,x+hw,Math.min(z,-2.5-dp/2)-dp/2-.2,-2.3])}}
  for(const [id,h,z,gap,first,o={}] of list){const spots=[];for(let x=first;x<W-4;x+=o.fx?gap:gap*(.85+r()*.3))spots.push([o.fx?x:x+(r()-.5)*3,r()]);
   {const d=DIM[id.replace(/-lite$/,'')],air=o.wall||(o.y||0)>=2.5;if(d&&!air){const s=o.w?h/d[0]:h/d[1],hw=d[0]*s/2+.12,dp=d[2]*s,zz=CHAR[id]&&figure?Math.min(z,-2.9):Math.min(z,-2.7-dp/2),z0=zz-dp/2-.12,z1=zz+dp/2+.12,hit=x=>taken.some(t=>x+hw>t[0]&&x-hw<t[1]&&z1>t[2]&&z0<t[3]);
    for(let i=0;i<spots.length;i++){let at=null;if(o.fx)at=spots[i][0];else for(const dx of[0,1.5,-1.5,3,-3,4.5,-4.5])if(!hit(spots[i][0]+dx)){at=spots[i][0]+dx;break}if(at==null){spots.splice(i--,1);continue}spots[i][0]=at;taken.push([at-hw,at+hw,z0,z1])}}}
