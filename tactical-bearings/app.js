@@ -18,7 +18,17 @@ $('oSnd').onclick=()=>{SV.snd=!SV.snd;Snd.setOn(SV.snd,SV.mus);save();opts();Snd
 /* ---------- buttons: keyboard, game pad, touch ---------- */
 const keys=new Set(),taps=new Set(),tb=[0,0],tl=[0,0];/* taps and tl remember a press until the fight has read it once, so a quick tap is never lost between two frames */
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.repeat)return;keys.add(e.code);taps.add(e.code);Snd.unlock();if(e.code==='Escape'||e.code==='KeyP')pause();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());addEventListener('pointerdown',()=>Snd.unlock(),{passive:true});
+addEventListener('keyup',e=>keys.delete(e.code));
+/* a phone must never zoom or scroll the page, however fast the taps come: during a fight every touch outside a button is ours alone, a pinch does nothing, and a second tap right after the first cannot count as a double-tap */
+const VP=document.querySelector('meta[name=viewport]'),VPC='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no';let lastTap=0;
+const ours=e=>run&&!paused&&!(e.target&&e.target.closest&&e.target.closest('button,input'));
+for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{if(ours(e)&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('touchend',e=>{const t=e.target,inp=t&&t.tagName==='INPUT',now=performance.now(),quick=now-lastTap<420;lastTap=now;if(e.cancelable&&!inp&&(ours(e)||quick&&!(t&&t.closest&&t.closest('button,.face,.chip'))))e.preventDefault()},{passive:false});
+for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+/* if the page was already zoomed when a fight starts, setting the page scale again puts it back */
+function unzoom(){if(!VP)return;VP.setAttribute('content',VPC+',shrink-to-fit=no');requestAnimationFrame(()=>VP.setAttribute('content',VPC))}
+addEventListener('blur',()=>keys.clear());addEventListener('pointerdown',()=>Snd.unlock(),{passive:true});
 const KA={KeyA:L,KeyD:R,KeyW:U,KeyS:D,KeyF:A,KeyG:B,KeyH:C,KeyT:S},KB={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyK:A,KeyL:B,Semicolon:C,KeyO:S,Numpad1:A,Numpad2:B,Numpad3:C,Numpad5:S},KS={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyJ:A,KeyK:B,KeyL:C,KeyI:S,KeyZ:A,KeyX:B,KeyC:C,KeyV:S};
 const kb=m=>{let b=0;for(const k of keys)if(m[k])b|=m[k];for(const k of taps)if(m[k])b|=m[k];return b};
 function gp(i){const p=navigator.getGamepads?navigator.getGamepads()[i]:null;if(!p||!p.connected)return 0;let b=0;const ax=p.axes,pr=n=>p.buttons[n]&&p.buttons[n].pressed;if(ax[0]<-.45||pr(14))b|=L;if(ax[0]>.45||pr(15))b|=R;if(ax[1]<-.55||pr(12))b|=U;if(ax[1]>.55||pr(13))b|=D;if(pr(2))b|=A;if(pr(0))b|=B;if(pr(3)||pr(1))b|=C;if(pr(4)||pr(5)||pr(7))b|=S;return b}
@@ -60,7 +70,7 @@ function after(){V.events(G.ev,G,(n,e)=>Snd.sfx(n,e));
 /* ---------- starting and ending fights ---------- */
 function fight(bs,th,seed,rounds){picks=bs;arena=th;run=false;paused=false;endAt=0;show('load');$('loadMsg').textContent=BEARS[bs[0]].name+' against '+BEARS[bs[1]].name+' in '+V.ARENAS[th].name;$('hud').classList.add('hide');
  G=F.newMatch({bears:bs,rounds:mode==='practice'?99:(rounds||SV.rounds),seed:seed||((Math.random()*1e9)|0)+1,time:mode==='practice'?0:60});V.setArena(th);const my=G;V.setFighters(bs,()=>{if(G===my)begin()})}
-function begin(){show('');$('hud').classList.remove('hide');$('bPause').textContent=mode==='online'?'Leave':'Pause';run=true;buildPad(mode==='versus');hudNames();acc=0;last=performance.now();Snd.music('fight',arena);layout();after();V.frame(G,0,{snap:1})}
+function begin(){unzoom();show('');$('hud').classList.remove('hide');$('bPause').textContent=mode==='online'?'Leave':'Pause';run=true;buildPad(mode==='versus');hudNames();acc=0;last=performance.now();Snd.music('fight',arena);layout();after();V.frame(G,0,{snap:1})}
 function toTitle(){run=false;mode='';G=null;if(net)netClose();$('hud').classList.add('hide');$('pad').classList.add('hide');show('title');Snd.music('menu');layout()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pickArena=()=>arenaSel<0?(Math.random()*3)|0:arenaSel;

@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0c0c0e">
 <title>Tactical Bearings</title>
 <link rel="icon" href="data:,">
 <style>
 :root{--y:#f2b90f;--r:#e5412d;--ink:#0c0c0e;--steel:#2a2c30;--bone:#f3ead6;--f:Impact,Haettenschweiler,"HelveticaNeue-CondensedBlack","AvenirNextCondensed-Heavy","DIN Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Arial Black",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--ink);color:var(--bone);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--bone);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;position:fixed;width:100%}
+#stage,#pad,#pad *,#hud,#cv{touch-action:none}
 #stage{position:absolute;left:0;top:0;width:100%;overflow:hidden}
 #cv{display:block;width:100%;height:100%}
 .hide{display:none!important}
