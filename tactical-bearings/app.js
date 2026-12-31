@@ -22,10 +22,13 @@ addEventListener('keyup',e=>keys.delete(e.code));
 /* a phone must never zoom or scroll the page, however fast the taps come: during a fight every touch outside a button is ours alone, a pinch does nothing, and a second tap right after the first cannot count as a double-tap */
 const VP=document.querySelector('meta[name=viewport]'),VPC='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no';let lastTap=0;
 const ours=e=>run&&!paused&&!(e.target&&e.target.closest&&e.target.closest('button,input'));
-for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{if(ours(e)&&e.cancelable)e.preventDefault()},{passive:false});
+for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{if(e.cancelable&&(ours(e)||ev==='touchmove'&&e.touches.length>1))e.preventDefault()},{passive:false});
 document.addEventListener('touchend',e=>{const t=e.target,inp=t&&t.tagName==='INPUT',now=performance.now(),quick=now-lastTap<420;lastTap=now;if(e.cancelable&&!inp&&(ours(e)||quick&&!(t&&t.closest&&t.closest('button,.face,.chip'))))e.preventDefault()},{passive:false});
 for(const ev of['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+/* and if the browser zooms the page anyway, the game shrinks itself by the same amount and moves to the part of the page on show, so the whole screen stays in view */
+const vv=window.visualViewport;function fit(){if(!vv)return;const z=vv.scale||1,b=document.body.style;if(z>1.01){b.transformOrigin='0 0';b.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/z)+')';if(!fit.t){fit.t=1;unzoom()}}else{b.transform='';fit.t=0}}
+if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 /* if the page was already zoomed when a fight starts, setting the page scale again puts it back */
 function unzoom(){if(!VP)return;VP.setAttribute('content',VPC+',shrink-to-fit=no');requestAnimationFrame(()=>VP.setAttribute('content',VPC))}
 addEventListener('blur',()=>keys.clear());addEventListener('pointerdown',()=>Snd.unlock(),{passive:true});
