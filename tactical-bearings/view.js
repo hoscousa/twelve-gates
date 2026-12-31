@@ -212,3 +212,5 @@ export const tips=()=>FV;
 export function shot(i,kind){const v=FV[i],g=v.g;scene.fog=null;arena.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine)o.visible=false});for(const w of FV)w.g.visible=w===v;scene.background=new T.Color(kind==='face'?0x2b2724:0x1b1a1c);
  plushSet(g,'idle',.6,1,.01);g.position.set(0,0,0);g.rotation.y=kind==='face'?-.25:.35;g.updateMatrixWorld(true);const h=plushBone(g,'Head').getWorldPosition(new T.Vector3());
  if(kind==='face'){cam.position.set(h.x-.3,h.y+.1,h.z+1.5);cam.lookAt(h.x+.04,h.y+.02,h.z)}else{cam.position.set(.9,1.2,3.55);cam.lookAt(.22,.86,0)}R.render(scene,cam)}
+/* one picture from wherever you like: the bears keep the poses the last frame() gave them. pos and look are [x,y,z]. */
+export function still(pos,look,fov){cam.fov=fov||36;cam.near=.1;cam.position.set(pos[0],pos[1],pos[2]);cam.updateProjectionMatrix();cam.lookAt(look[0],look[1],look[2]);CUT.constant=1e4;CUT.normal.set(0,0,-1);R.render(scene,cam)}

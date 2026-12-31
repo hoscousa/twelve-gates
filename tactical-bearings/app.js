@@ -1,5 +1,5 @@
 /* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
-import * as V from './view.js?v=4';
+import * as V from './view.js?v=5';
 import * as F from './fight.js';
 import * as Snd from './sound.js?v=4';
 const {L,R,U,D,A,B,C,S,BEARS,MOVES,FPS}=F;
@@ -9,7 +9,7 @@ const save=()=>{try{localStorage.setItem('tacbear',JSON.stringify(SV))}catch(e){
 V.init($('cv'));Snd.setOn(SV.snd,SV.mus);
 const menuG={F:[{x:-1.6,z:0,y:0},{x:1.6,z:0,y:0}],cx:1,cz:0,phase:'menu',shots:[],pt:0,rw:-1,ev:[]};
 let mode='',G=null,picks=[0,1],arena=0,arenaSel=-1,ladder=[],stage=0,lvl=1,paused=false,net=null,run=false,acc=0,last=performance.now(),endAt=0,dummy=0,coT=[0,0],wasMoves=false;
-const SCR=['title','pick','lobby','how','pause','end','load'];
+const SCR=['cover','title','pick','lobby','how','pause','end','load'];
 function show(id){for(const s of SCR)$(s).classList.toggle('hide',s!==id)}
 const LV=['Easy','Normal','Hard'];
 function opts(){$('oLvl').textContent='Computer: '+LV[SV.lvl];$('oRounds').textContent='First to '+SV.rounds;$('oSnd').textContent='Sound '+(SV.snd?'on':'off');$('oMus').textContent='Music '+(SV.mus?'on':'off')}
@@ -165,5 +165,7 @@ function tick(now){requestAnimationFrame(tick);let dt=Math.min(.1,(now-last)/100
  if(run&&G&&!paused){acc+=dt;let n=0;while(acc>=1/FPS&&n<4){stepOnce();if(!G)break;acc-=1/FPS;n++}if(acc>.2)acc=0;if(G){hud();V.frame(G,dt);if(endAt&&now>endAt&&G.phase==='over')showEnd()}}
  else if(G&&paused)V.frame(G,0);
  else if(!G||!run)V.frame(menuG,dt,{menu:1})}
-V.setArena((Math.random()*3)|0);V.setFighters([],null);layout();show('title');Snd.music('menu');requestAnimationFrame(tick);
+V.setArena((Math.random()*3)|0);V.setFighters([],null);layout();show('cover');requestAnimationFrame(tick);
+/* the cover: one tap or key opens the menu, and that first touch is also what lets the phone play sound */
+{const go=e=>{if($('cover').classList.contains('hide'))return;if(e)e.preventDefault();Snd.unlock();Snd.sfx('ok');show('title');Snd.music('menu')};$('cover').addEventListener('pointerup',go);addEventListener('keydown',e=>{if(!$('cover').classList.contains('hide')&&!e.repeat){keys.clear();taps.clear();go()}})}
 if(TEST)window.__tb={get G(){return G},V,F,Snd,BEARS,fight(a,b,th,m){mode=m||'arcade';lvl=1;ladder=[b];stage=0;fight([a,b],th||0)},set fake(v){fake=v},set frozen(v){frozen=v},draw(dt,snap){hud();V.frame(G,dt||0,{snap})},get run(){return run},step(n){for(let k=0;k<n;k++)stepOnce()},setMode(m){mode=m},toTitle,start,get net(){return net},set dummy(v){dummy=v}};
