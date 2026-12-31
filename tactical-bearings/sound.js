@@ -1,11 +1,27 @@
 /* Tactical Bearings: every sound is made here from tones and hiss; there are no sound files. */
 let AC=null,out=null,mus=null,NB=null,sOn=true,mOn=true,seq=null,step=0,nextT=0,root=55,kind='';
 export function unlock(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();out=AC.createGain();out.gain.value=.9;const c=AC.createDynamicsCompressor();out.connect(c);c.connect(AC.destination);mus=AC.createGain();mus.gain.value=.16;mus.connect(out);
-  NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}
+  NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;loadAll()}catch(e){AC=null}}
+/* recorded sounds, when their files are there: weapons, impacts. Anything missing falls back to the made-up tone below. */
+const SMP={},NAMES=['saw','sawcut','hammer','blade','harpoon','reel','rocket','boom','flame','shotgun','cannon','ram','flail','swing','whack','punch','clang'];let asked=false;
+function loadAll(){if(asked||!AC)return;asked=true;for(const n of NAMES)fetch('snd/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b?new Promise((ok,no)=>AC.decodeAudioData(b,ok,no)):null).then(buf=>{if(buf)SMP[n]=buf}).catch(()=>{})}
+function play(n,v,o){const b=SMP[n];if(!b)return false;o=o||{};const t=AC.currentTime+(o.at||0),s=AC.createBufferSource(),g=AC.createGain(),from=o.from||0,d=Math.min(o.dur||9,b.duration-from);s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.vary==null?.08:o.vary));
+ g.gain.setValueAtTime(v,t);if(o.dur&&o.dur<b.duration-from){g.gain.setValueAtTime(v,t+d*.7);g.gain.exponentialRampToValueAtTime(.001,t+d)}s.connect(g);g.connect(out);s.start(t,from);s.stop(t+d+.05);return true}
+export const samples=()=>Object.keys(SMP);
 export function setOn(s,m){sOn=s;mOn=m;if(mus)mus.gain.value=m?.16:0;if(!s&&window.speechSynthesis)speechSynthesis.cancel()}
 function tone(f0,f1,d,ty,v,at,dst){if(!AC)return;const t=AC.currentTime+(at||0),o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(dst||out);o.start(t);o.stop(t+d+.03)}
 function hiss(d,f0,f1,v,ty,at,q,dst){if(!AC)return;const t=AC.currentTime+(at||0),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;s.loop=true;f.type=ty||'lowpass';f.Q.value=q||1;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f);f.connect(g);g.connect(dst||out);s.start(t,Math.random()*.5);s.stop(t+d+.03)}
-export function sfx(n,e){if(!AC||!sOn)return;e=e||{};
+export function sfx(n,e,w){if(!AC||!sOn)return;e=e||{};const mv=e.mv||'',saw=w==='chainsaw'||w==='buzzsaw';
+ /* w is the weapon of the bear making the sound. A recorded sound plays if there is one. */
+ switch(n){
+ case 'swing':if(/slash|smash|slam|thrust|ender/.test(mv)){if(saw?play('sawcut',.5):w==='flail'?play('flail',.5,{dur:.7,from:.15}):play('swing',.6))return}break;
+ case 'special':if(mv==='rush'&&play('saw',.85,{dur:1.5,vary:0}))return;if(mv==='whirl'&&play('flail',.85,{dur:1.9,vary:0}))return;if(mv==='ram'&&play('ram',.95,{vary:0,at:.46})){hiss(.3,300,2600,.1,'bandpass');return}break;
+ case 'hit':if(e.wp?play('whack',.75):play('punch',.75)){hiss(.05,1500,500,.16);return}break;
+ case 'hitH':if(e.wp){if(saw)play('sawcut',.45);if(play('whack',1,{rate:.85})){hiss(.1,2400,500,.26);return}}else if(play('punch',1,{rate:.8})){hiss(.1,2000,400,.26);return}break;
+ case 'block':if(play('clang',e.heavy?.6:.4,{rate:e.heavy?.85:1.1}))return;break;
+ case 'fire_blast':if(play('shotgun',1,{vary:.03}))return;break;case 'fire_ball':if(play('cannon',1,{vary:.03})){hiss(.3,1900,300,.4);return}break;case 'fire_rocket':if(play('rocket',.9,{vary:.03}))return;break;
+ case 'fire_hook':if(play('harpoon',.9))return;break;case 'fire_blade':if(play('blade',.8))return;break;case 'fire_wave':if(play('hammer',1,{vary:.03})){hiss(.25,1400,300,.3);return}break;
+ case 'fire_flame':if(play('flame',.85,{dur:1.45,vary:0}))return;break;case 'boom':if(play('boom',1,{vary:.05})){hiss(.5,1600,200,.4);return}break;case 'hook':if(play('reel',.7,{dur:1}))return;break}
  switch(n){
  case 'swing':{const m=e.mv||'',w=/slash|smash|slam|thrust|ender|rush|ram|whirl/.test(m);hiss(w?.2:.11,w?350:700,w?1500:2200,w?.16:.1,'bandpass',0,1.2);break}
  case 'hit':tone(170,55,.12,'sine',.55);hiss(.06,1400,500,.3);break;

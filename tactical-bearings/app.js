@@ -1,7 +1,7 @@
 /* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
-import * as V from './view.js';
+import * as V from './view.js?v=4';
 import * as F from './fight.js';
-import * as Snd from './sound.js';
+import * as Snd from './sound.js?v=4';
 const {L,R,U,D,A,B,C,S,BEARS,MOVES,FPS}=F;
 const $=id=>document.getElementById(id),TOUCH=matchMedia('(pointer:coarse)').matches,TEST=location.search.includes('tbtest');
 let SV={snd:true,mus:true,lvl:1,rounds:2,best:-1};try{Object.assign(SV,JSON.parse(localStorage.getItem('tacbear')||'{}'))}catch(e){}
@@ -60,7 +60,7 @@ function hud(){const pad=$('pad');for(const i of[0,1]){const f=G.F[i];$('hp'+i).
   if(pad.sets&&pad.sets[i])pad.sets[i].sp.classList.toggle('full',full)}
  $('clk').textContent=G.time?Math.max(0,Math.ceil(G.clock/FPS)):'∞'}
 const ORD=['ONE','TWO','THREE','FOUR','FIVE'];
-function after(){V.events(G.ev,G,(n,e)=>Snd.sfx(n,e));
+function after(){V.events(G.ev,G,(n,e)=>{const who=e?(e.by!=null?e.by:e.i):null;if(e&&e.mv&&MOVES[e.mv])e.wp=!!MOVES[e.mv].w;Snd.sfx(n,e,who!=null&&G.F[who]?BEARS[G.F[who].bear].id:null)});
  for(const e of G.ev)switch(e.k){
   case 'ready':{const fin=G.F[0].wins===G.need-1&&G.F[1].wins===G.need-1&&G.need>1;big(fin?'FINAL ROUND':'ROUND '+(ORD[e.n-1]||e.n),'',1.5);Snd.say(fin?'Final round':'Round '+e.n);break}
   case 'fight':big('FIGHT!','y',.9);Snd.sfx('bell');Snd.say('Fight!');break;

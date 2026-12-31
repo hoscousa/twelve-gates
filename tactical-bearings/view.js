@@ -119,7 +119,7 @@ export function events(ev,G,snd){for(const e of ev){const y=e.y||1;
   case 'wall':burst(e.x,1.1,e.z,'spark',14,3.5);burst(e.x,1,e.z,'dust',8,2);shake=.4;snd('wall');break;
   case 'launch':ring(G.F[e.i].x,.1,G.F[e.i].z,0xffffff,2.4,.3,true);snd('launch');break;
   case 'swing':snd('swing',e);break;
-  case 'special':snd('special');break;
+  case 'special':snd('special',e);break;
   case 'fire':{const v=FV[e.i],p=G.F[e.i],t=v.tip;if(e.mv==='blast'){for(let k=0;k<12;k++)spawn(TX.spark,t.x,t.y,t.z,{add:1,life:.16,vx:p.fx*26+rr()*9,vy:rr()*5,vz:p.fz*26+rr()*9,s0:.16,s1:.05});spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.12,s0:1.6,s1:2.6});burst(t.x,t.y,t.z,'smoke',4,1.5);shake=.35;flashL.intensity=16;flashL.position.copy(t)}else if(e.mv==='ball'||e.mv==='rocket'){spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.14,s0:1.2,s1:2});burst(t.x,t.y,t.z,'smoke',5,1.5);shake=.25}snd('fire_'+e.mv);break}
   case 'shothit':case 'shotend':if(e.kind==='rocket'||e.kind==='ball'&&e.k==='shothit'){burst(e.x,e.y,e.z,'fire',e.kind==='rocket'?14:6,3);burst(e.x,e.y,e.z,'smoke',8,2);ring(e.x,e.y,e.z,0xffb060,3.4,.35,false);shake=.5;flashL.intensity=22;flashL.position.set(e.x,e.y+.5,e.z);snd('boom')}else if(e.kind==='wave'){burst(e.x,.2,e.z,'dust',8,3)}break;
   case 'grab':snd('grab');break;case 'break':burst((G.F[0].x+G.F[1].x)/2,1.2,(G.F[0].z+G.F[1].z)/2,'blue',10,3);snd('block',{heavy:1});break;
