@@ -17,12 +17,14 @@ function parse(buf){const dv=new DataView(buf),jl=dv.getUint32(12,true),J=JSON.p
   const ibm=acc(skin.inverseBindMatrices).a,inv=skin.joints.map((_,k)=>new T.Matrix4().fromArray(ibm,k*16)),sk=new T.Skeleton(skin.joints.map(i=>nodes[i]),inv);scene.traverse(o=>{if(o.isSkinnedMesh)o.bind(sk,o.matrixWorld)});
   const animations=(J.animations||[]).map(A=>new T.AnimationClip(A.name,-1,A.channels.map(ch=>{const sm=A.samplers[ch.sampler],t=acc(sm.input).a,v=acc(sm.output).a,nm='n'+ch.target.node,pa=ch.target.path;return pa==='rotation'?new T.QuaternionKeyframeTrack(nm+'.quaternion',t,v):new T.VectorKeyframeTrack(nm+(pa==='scale'?'.scale':'.position'),t,v)})));
   ok({scene,animations})},undefined,no))}
+/* the scrap bears are kept two to a file; and how shiny each character is, as one number for roughness and one for metal */
+const AP={'apoc-chainsaw':1,'apoc-hammer':1,'apoc-buzzsaw':2,'apoc-harpoon':2,'apoc-rocket':3,'apoc-flamethrower':3,'apoc-shotgun':4,'apoc-cannon':4,'apoc-piledriver':5,'apoc-flail':5},SHINE={robot:[.5,.55],windup:[.55,.45],baron:[.8,.1],brute:[.8,.1]};
 const cache=new Map();
-function load(id){let p=cache.get(id);if(!p){p=import('./chars/'+id+'.js').then(m=>{const s=atob(m.default),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return parse(u.buffer)})
+function load(id){let p=cache.get(id);if(!p){p=import('./chars/'+(AP[id]?'apoc-'+AP[id]:id)+'.js').then(m=>{const s=atob(AP[id]?m.default[id.slice(5)]:m.default),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return parse(u.buffer)})
   .then(g=>{g.scene.updateMatrixWorld(true);const box=new T.Box3().setFromObject(g.scene);g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material.map)o.material.map.anisotropy=8}});
    /* the stitching's relief and shine, if the character has them */
-   {const ms=new Set(),tl=new T.TextureLoader();g.scene.traverse(o=>{if(o.isMesh)ms.add(o.material)});tl.load('chars/'+id+'-n.webp',t=>{t.flipY=false;t.anisotropy=4;for(const m of ms){m.normalMap=t;m.normalScale=new T.Vector2(1,-1);m.needsUpdate=true}},undefined,()=>{});
-    tl.load('chars/'+id+'-r.webp',t=>{t.flipY=false;for(const m of ms){m.roughnessMap=t;m.metalnessMap=t;m.roughness=1;m.metalness=.6;m.needsUpdate=true}},undefined,()=>{})}
+   if(AP[id]){g.scene.traverse(o=>{if(o.isMesh){o.material.roughness=.74;o.material.metalness=.2}})}else{const ms=new Set(),tl=new T.TextureLoader();g.scene.traverse(o=>{if(o.isMesh)ms.add(o.material)});tl.load('chars/'+id+'-n.webp',t=>{t.flipY=false;t.anisotropy=4;for(const m of ms){m.normalMap=t;m.normalScale=new T.Vector2(1,-1);m.needsUpdate=true}},undefined,()=>{});
+    {const sh=SHINE[id];if(sh)for(const m of ms){m.roughness=sh[0];m.metalness=sh[1]}}}
    return {scene:g.scene,clips:g.animations,h:box.max.y-box.min.y,y0:box.min.y}});
  p.catch(()=>cache.delete(id));cache.set(id,p)}return p}
 /* swap a hand-built figure for the stitched one, keeping its place, size and facing. Call it before the figure is moved or resized. */
