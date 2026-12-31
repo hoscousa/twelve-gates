@@ -37,6 +37,7 @@ body.playing #hud{display:flex}
 #tU,#tD{width:56px;height:56px;left:calc(max(14px,env(safe-area-inset-left)) + 52px);background:rgba(43,111,119,.9);font-size:10px;flex-direction:column;line-height:1.1}
 #tU{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 150px)}#tD{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 86px)}#tU b,#tD b{font-size:17px}
 #tJ{width:92px;height:92px;right:max(14px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#ffc46a,#e8862a);font-size:15px}
+#tA{width:66px;height:66px;right:calc(max(14px,env(safe-area-inset-right)) + 96px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 88px);background:radial-gradient(circle at 35% 30%,#ff9a8a,#c8452f);font-size:11px}
 #tG{width:74px;height:74px;right:calc(max(14px,env(safe-area-inset-right)) + 104px);bottom:max(18px,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#7fd0d8,#2b8f9a);font-size:13px}
 /* screens */
 .screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(23,63,69,.74);overflow:auto;touch-action:pan-y}
@@ -105,7 +106,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
 <canvas id="game"></canvas><div id="vig"></div><canvas id="fx"></canvas>
 <div id="hud"><div id="me"><i id="face"></i><div class="sc"><small id="who2"></small><span id="score">0</span><span id="mult">x2</span><div id="lives"><span>TRIES</span></div></div></div><div id="hr"><button id="pauseBtn" aria-label="Pause">II</button><div class="chip" id="right"><div id="lvl"></div><div id="prz">Prizes 0/0</div></div></div></div>
 <div id="toast"></div><div id="tale"></div>
-<div id="pad"><button class="tb" id="tU"><b>▲</b>BACK</button><button class="tb" id="tD">FRONT<b>▼</b></button><button class="tb" id="tL">◀</button><button class="tb" id="tR">▶</button><button class="tb" id="tG">GRAB</button><button class="tb" id="tJ">JUMP</button></div>
+<div id="pad"><button class="tb" id="tU"><b>▲</b>BACK</button><button class="tb" id="tD">FRONT<b>▼</b></button><button class="tb" id="tL">◀</button><button class="tb" id="tR">▶</button><button class="tb" id="tG">GRAB</button><button class="tb" id="tA">THROW</button><button class="tb" id="tJ">JUMP</button></div>
 
 <div class="screen on" id="menu"><div class="card">
  <h1>Stuff<span>ery</span></h1><p class="tag">Build a bear. Then take it adventuring.</p>
@@ -177,6 +178,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13.5px;margi
   <tr><td>Move</td><td>◀ ▶ buttons, or the arrow keys / A and D.</td></tr>
   <tr><td>Jump</td><td>JUMP, or Space. Hold it for a higher, floatier jump.</td></tr>
   <tr><td>Layers</td><td>The world is three layers deep. BACK and FRONT (or up and down) step between them, to get round things or behind them.</td></tr>
+  <tr><td>Throw</td><td>Walk over a cotton spool to pick it up (three at most). Press THROW (or F) to throw one: at the Baron if he is overhead, otherwise straight ahead. The Ronin Bear, with no spool in his paws, draws his sword instead.</td></tr>
   <tr><td>Grab</td><td>Hold GRAB (or Shift / G) to hold on to soft yellow sponge: drag blocks about, or hang from a swinging ball, swing, and let go to fly off it.</td></tr>
   <tr><td>Climb</td><td>Beside a ladder or a rope, BACK and FRONT turn into UP and DOWN (the up and down keys). Climb to lofts overhead, or down through a trapdoor. JUMP hops off.</td></tr>
   <tr><td>Haul</td><td>A trunk is too heavy to shove. Hold GRAB and walk backwards to haul it, a heave at a time. One of them is usually standing on a trapdoor.</td></tr>

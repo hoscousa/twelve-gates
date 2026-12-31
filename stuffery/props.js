@@ -1,6 +1,6 @@
 /* Set pieces that were made as 3D models (toy chests, street lamps, the stuffing machine...). Each level's list says
    which ones stand in the room behind the play strip. A model is fetched the first time a level needs it. */
-import IDS0,{DIM,RGH} from './props/thumbs.js';
+import IDS0,{DIM,RGH,MTL} from './props/thumbs.js';
 let T,gen=0,TIER=2,serial=0;const cache=new Map(),stamp=new Map();
 /* how sharp the models' pictures are: 2 loads the large colour picture with its relief and shine maps, 1 the small picture with relief, 0 the small picture alone */
 export function setTier(n){TIER=n}
@@ -21,7 +21,7 @@ function load(id){if(FACING[id])id+='_facing';stamp.set(id,serial);let p=cache.g
   /* ground blocks: the far, simplified copy borrows the near copy's pictures, so it fetches none of its own extras */
   const b='props/'+id.replace(/-lite$/,''),gr=/-(lo|xl)$/.exec(id),tier=gr&&gr[1]==='xl'?0:TIER;
   Promise.all([tier>1?pic(b+'-hd.webp',1):null,tier>0?pic(b+(gr&&tier<2?'-n.jpg':'-n.webp')):null,tier>1&&RGH[b.slice(6)]==null?pic(b+'-r.webp'):null]).then(([c,n,r])=>c?[c,n,r]:pic(b+'.jpg',1).then(c=>[c,n,r])).then(([c,n,r])=>{if(!c)return no(new Error('no picture'));if(gr)c.wrapS=c.wrapT=T.RepeatWrapping;
-   const mat=new T.MeshStandardMaterial({map:c,roughness:r?1:(RGH[b.slice(6)]||.86),metalness:r?.6:0});if(n){mat.normalMap=n;mat.normalScale=new T.Vector2(1,-1)}if(r){mat.roughnessMap=r;mat.metalnessMap=r}ok({geo:g,mat,size:e,tri:h.t})})}));
+   const mat=new T.MeshStandardMaterial({map:c,roughness:r?1:(RGH[b.slice(6)]||.86),metalness:r?.6:(MTL[b.slice(6)]||0)});if(n){mat.normalMap=n;mat.normalScale=new T.Vector2(1,-1)}if(r){mat.roughnessMap=r;mat.metalnessMap=r}ok({geo:g,mat,size:e,tri:h.t})})}));
  p.catch(()=>cache.delete(id));cache.set(id,p)}return p}
 /* what stands where: [model, how tall, how far back, how far apart, where the first one goes, extras]
    extras: y lifts it off the floor, w sizes it by width instead of height, wall puts it on the far wall, ry turns it, bob makes it float,

@@ -15,8 +15,8 @@ export function loadRonin(T_){T=T_;if(!busy)busy=import('./ronin-data.js').then(
 export function makeRonin(U){const g=new T.Group(),inner=new T.Group(),S=37,list=[],b={};
  BONES.forEach(([nm,par,p])=>{const o=new T.Bone();o.name=nm;list.push(o);b[nm]=o;if(par<0)o.position.set(p[0],p[1],p[2]);else{const pp=BONES[par][2];o.position.set(p[0]-pp[0],p[1]-pp[1],p[2]-pp[2]);list[par].add(o)}});
  const mat=new T.MeshStandardMaterial({map:TEX,color:TEX?0xffffff:0xc98a4b,roughness:.92,metalness:0}),mesh=new T.SkinnedMesh(GEOM,mat);mesh.add(list[0]);mesh.bind(new T.Skeleton(list));mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.keep=true;
- inner.scale.setScalar(S);inner.position.y=-27+.95*S;inner.add(mesh);g.add(inner);const q={};for(const k in b)q[k]=new T.Quaternion();
- g.userData={ronin:true,b,q,mat,hip0:list[0].position.clone(),hat0:b.hat.position.clone(),st:{run:0,air:0,grab:0,hang:0,turn:0,hat:[0,0,0,0,0,0],slv:[0,0,0,0,0,0],swd:[0,0],first:true}};g.scale.setScalar(U);return g}
+ const blade=new T.Mesh(new T.BoxGeometry(1,.07,.016),new T.MeshStandardMaterial({color:0xe2e8ef,metalness:.85,roughness:.22}));blade.position.set(-.58,0,0);blade.visible=false;b.handR.add(blade);inner.scale.setScalar(S);inner.position.y=-27+.95*S;inner.add(mesh);g.add(inner);const q={};for(const k in b)q[k]=new T.Quaternion();
+ g.userData={ronin:true,blade,b,q,mat,hip0:list[0].position.clone(),hat0:b.hat.position.clone(),st:{run:0,air:0,grab:0,hang:0,turn:0,hat:[0,0,0,0,0,0],slv:[0,0,0,0,0,0],swd:[0,0],first:true}};g.scale.setScalar(U);return g}
 
 let E=null,Q=null,V1=null,V2=null;
 const spring=(a,i,target,dt,K,D)=>{a[i+1]+=((target-a[i])*K-a[i+1]*D)*dt;a[i]+=a[i+1]*dt};
@@ -38,6 +38,8 @@ export function poseRonin(g,P,dt){if(!E){E=new T.Euler();Q=new T.Quaternion();V1
  for(const sd of[1,-1]){const L=sd>0,sw=(L?-sn:sn),fl=Math.sin(t*19+(L?0:2))*.1*air*dn;
   let x=.6*idle+.5*run+air*(up*.74+dn*.6),y=-.8*idle-.78*run+air*(up*.62+dn*.8+fl),z=.08*idle+sw*.78*run+air*.08;
   x=lerp(lerp(x,.28,s.grab),.26,s.hang);y=lerp(lerp(y,.02,s.grab),1,s.hang);z=lerp(lerp(z,1,s.grab),.12,s.hang);
+  /* the sword arm: up and back, then down through whatever stands in front */
+  if(!L&&P.slash>0){const k=clamp(1-P.slash/.3,0,1),e=k*k*(3-2*k);x=.15;y=lerp(.95,-.45,e);z=lerp(-.3,.95,e)}
   const A=L?'armL':'armR',F=L?'foreL':'foreR',H=L?'handL':'handR',SL=L?'sleeveL':'sleeveR',n=Math.hypot(x,y,z)||1;
   V1.set(sd,0,0);V2.set(sd*x/n,y/n,z/n);q[A].setFromUnitVectors(V1,V2);b[A].quaternion.slerp(q[A],ease(15));
   const flex=.28*idle+(.5+.4*Math.max(0,sw))*run+.3*air+.12*s.grab+.2*s.hang;set(F,0,-sd*flex,0);set(H,0,-sd*.2,sd*-.15*idle);
@@ -47,6 +49,7 @@ export function poseRonin(g,P,dt){if(!E){E=new T.Euler();Q=new T.Quaternion();V1
  /* the hat sits loose: it rocks with each step, tips back when he drops and settles after he lands */
  spring(s.hat,0,air*(up*.1-dn*.3)+cs*.05*run+.05*s.grab,dt,170,8);spring(s.hat,2,-sn*.07*run+sway*.015*idle,dt,170,8);s.hat[4]=lerp(s.hat[4],air*dn*.035,ease(10));
  b.hat.quaternion.setFromEuler(E.set(clamp(s.hat[0],-.5,.4),0,clamp(s.hat[2],-.3,.3)));b.hat.position.y=u.hat0.y+s.hat[4];
+ u.blade.visible=P.slash>0;
  /* the sword swings from the belt */
  spring(s.swd,0,-sn*.2*run+air*(up*.25-dn*.2),dt,120,7);b.sword.quaternion.setFromEuler(E.set(clamp(s.swd[0],-.6,.6),0,clamp(-s.swd[0]*.25,-.2,.2)));
  u.mat.color.setScalar(P.singed?.42:1)}
