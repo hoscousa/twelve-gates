@@ -1,0 +1,156 @@
+/* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
+import * as V from './view.js';
+import * as F from './fight.js';
+import * as Snd from './sound.js';
+const {L,R,U,D,A,B,C,S,BEARS,MOVES,FPS}=F;
+const $=id=>document.getElementById(id),TOUCH=matchMedia('(pointer:coarse)').matches,TEST=location.search.includes('tbtest');
+let SV={snd:true,mus:true,lvl:1,rounds:2,best:-1};try{Object.assign(SV,JSON.parse(localStorage.getItem('tacbear')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('tacbear',JSON.stringify(SV))}catch(e){}};
+V.init($('cv'));Snd.setOn(SV.snd,SV.mus);
+const menuG={F:[{x:-1.6,z:0,y:0},{x:1.6,z:0,y:0}],cx:1,cz:0,phase:'menu',shots:[],pt:0,rw:-1,ev:[]};
+let mode='',G=null,picks=[0,1],arena=0,arenaSel=-1,ladder=[],stage=0,lvl=1,paused=false,net=null,run=false,acc=0,last=performance.now(),endAt=0,dummy=0,coT=[0,0],wasMoves=false;
+const SCR=['title','pick','lobby','how','pause','end','load'];
+function show(id){for(const s of SCR)$(s).classList.toggle('hide',s!==id)}
+const LV=['Easy','Normal','Hard'];
+function opts(){$('oLvl').textContent='Computer: '+LV[SV.lvl];$('oRounds').textContent='First to '+SV.rounds;$('oSnd').textContent='Sound '+(SV.snd?'on':'off');$('oMus').textContent='Music '+(SV.mus?'on':'off')}
+$('oLvl').onclick=()=>{SV.lvl=(SV.lvl+1)%3;save();opts();Snd.sfx('ui')};$('oRounds').onclick=()=>{SV.rounds=SV.rounds%3+1;save();opts();Snd.sfx('ui')};
+$('oSnd').onclick=()=>{SV.snd=!SV.snd;Snd.setOn(SV.snd,SV.mus);save();opts();Snd.sfx('ui')};$('oMus').onclick=()=>{SV.mus=!SV.mus;Snd.setOn(SV.snd,SV.mus);save();opts()};opts();
+/* ---------- buttons: keyboard, game pad, touch ---------- */
+const keys=new Set(),taps=new Set(),tb=[0,0],tl=[0,0];/* taps and tl remember a press until the fight has read it once, so a quick tap is never lost between two frames */
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.repeat)return;keys.add(e.code);taps.add(e.code);Snd.unlock();if(e.code==='Escape'||e.code==='KeyP')pause();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());addEventListener('pointerdown',()=>Snd.unlock(),{passive:true});
+const KA={KeyA:L,KeyD:R,KeyW:U,KeyS:D,KeyF:A,KeyG:B,KeyH:C,KeyT:S},KB={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyK:A,KeyL:B,Semicolon:C,KeyO:S,Numpad1:A,Numpad2:B,Numpad3:C,Numpad5:S},KS={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyJ:A,KeyK:B,KeyL:C,KeyI:S,KeyZ:A,KeyX:B,KeyC:C,KeyV:S};
+const kb=m=>{let b=0;for(const k of keys)if(m[k])b|=m[k];for(const k of taps)if(m[k])b|=m[k];return b};
+function gp(i){const p=navigator.getGamepads?navigator.getGamepads()[i]:null;if(!p||!p.connected)return 0;let b=0;const ax=p.axes,pr=n=>p.buttons[n]&&p.buttons[n].pressed;if(ax[0]<-.45||pr(14))b|=L;if(ax[0]>.45||pr(15))b|=R;if(ax[1]<-.55||pr(12))b|=U;if(ax[1]>.55||pr(13))b|=D;if(pr(2))b|=A;if(pr(0))b|=B;if(pr(3)||pr(1))b|=C;if(pr(4)||pr(5)||pr(7))b|=S;return b}
+let fake=null,frozen=false;
+function input(i){if(fake)return fake[i]|0;const two=mode==='versus';let b=tb[i]|tl[i]|gp(i);if(i===0)b|=kb(KA)|(two?0:kb(KS));else b|=kb(KB);if((b&L)&&(b&R))b&=~(L|R);if((b&U)&&(b&D))b&=~(U|D);return b}
+function buildPad(two){const pad=$('pad');pad.innerHTML='';tb[0]=tb[1]=0;if(!TOUCH){pad.classList.add('hide');return}pad.classList.remove('hide');
+ const mk=(i,cls)=>{const set=document.createElement('div');set.className='set '+cls;set.innerHTML=`<div class="stick"><b></b></div><div class="keys"><div class="key sp" data-b="${S}">SPCL</div><div class="key pa" data-b="${A}">PAW</div><div class="key we" data-b="${C}">WEAPON</div><div class="key ki" data-b="${B}">KICK</div></div>`;pad.appendChild(set);
+  const st=set.querySelector('.stick'),nub=st.firstChild;let pid=null;
+  const mv=e=>{const r=st.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),m=r.width*.3,k=d>m?m/d:1;nub.style.transform=`translate(${dx*k}px,${dy*k}px)`;let b=0;
+   if(d>r.width*.13){const o=((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8;if(o===0||o===1||o===7)b|=R;if(o>=3&&o<=5)b|=L;if(o>=1&&o<=3)b|=D;if(o>=5&&o<=7)b|=U}tb[i]=(tb[i]&~15)|b};
+  st.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;try{st.setPointerCapture(pid)}catch(x){}mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
+  const up=e=>{if(e.pointerId===pid){pid=null;nub.style.transform='';tb[i]&=~15}};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  for(const k of set.querySelectorAll('.key')){const bit=+k.dataset.b;k.addEventListener('pointerdown',e=>{e.preventDefault();try{k.setPointerCapture(e.pointerId)}catch(x){}tb[i]|=bit;tl[i]|=bit;k.classList.add('dn')});const u=()=>{tb[i]&=~bit;k.classList.remove('dn')};k.addEventListener('pointerup',u);k.addEventListener('pointercancel',u)}
+  set.sp=set.querySelector('.sp');return set};
+ pad.sets=two?[mk(0,'a'),mk(1,'b')]:[mk(0,'solo')];const sm=two||Math.min(innerWidth,innerHeight)<380;pad.style.setProperty('--s',sm?'104px':'132px');pad.style.setProperty('--k',sm?'46px':'58px')}
+function layout(){const w=innerWidth,h=innerHeight,port=h>w,below=TOUCH&&port&&run,ch=below?Math.round(h*.56):h;$('stage').style.height=ch+'px';V.resize(w,ch);const pad=$('pad');pad.classList.toggle('below',below);pad.style.height=(below?h-ch:Math.min(h*.6,250))+'px';
+ $('turn').classList.toggle('hide',!(TOUCH&&port&&mode==='versus'&&run))}
+addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,200));
+/* ---------- the words on screen during a fight ---------- */
+function big(t,cls,d){const e=$('big');e.className='';void e.offsetWidth;e.textContent=t;e.style.setProperty('--d',(d||1.3)+'s');e.className='on '+(cls||'')}
+function sub(t){const e=$('sub');e.className='';void e.offsetWidth;e.textContent=t;e.className='on'}
+function note(i,t){const e=$('no'+i);e.classList.remove('on');void e.offsetWidth;e.textContent=t;e.classList.add('on')}
+function hudNames(){for(const i of[0,1]){const b=BEARS[G.F[i].bear];$('n'+i).textContent=b.name;$('sl'+i).textContent=b.spn.toUpperCase()+' READY';$('w'+i).innerHTML=G.need>5?'':'<b></b>'.repeat(G.need);$('co'+i).className='combo '+(i?'r':'l')}$('wait').classList.add('hide')}
+function hud(){const pad=$('pad');for(const i of[0,1]){const f=G.F[i];$('hp'+i).style.width=Math.max(0,f.hp/f.max*100)+'%';$('hr'+i).style.width=Math.max(0,f.red/f.max*100)+'%';$('hb'+i).classList.toggle('rage',f.rage);$('sp'+i).style.width=f.sp+'%';const full=f.sp>=100;$('sb'+i).classList.toggle('full',full);$('sl'+i).classList.toggle('on',full);
+  const ps=$('w'+i).children;for(let k=0;k<ps.length;k++)ps[k].classList.toggle('on',k<f.wins);if(coT[i]&&G.f>coT[i]){$('co'+i).classList.remove('on');coT[i]=0}
+  if(pad.sets&&pad.sets[i])pad.sets[i].sp.classList.toggle('full',full)}
+ $('clk').textContent=G.time?Math.max(0,Math.ceil(G.clock/FPS)):'∞'}
+const ORD=['ONE','TWO','THREE','FOUR','FIVE'];
+function after(){V.events(G.ev,G,(n,e)=>Snd.sfx(n,e));
+ for(const e of G.ev)switch(e.k){
+  case 'ready':{const fin=G.F[0].wins===G.need-1&&G.F[1].wins===G.need-1&&G.need>1;big(fin?'FINAL ROUND':'ROUND '+(ORD[e.n-1]||e.n),'',1.5);Snd.say(fin?'Final round':'Round '+e.n);break}
+  case 'fight':big('FIGHT!','y',.9);Snd.sfx('bell');Snd.say('Fight!');break;
+  case 'ko':big(e.w<0?'DOUBLE K.O.':'K.O.','rd',2.2);Snd.say(e.w<0?'Double K O':'K O');if(e.perfect)setTimeout(()=>{if(run){big('PERFECT','y',1.6);Snd.say('Perfect')}},1500);break;
+  case 'timeup':big('TIME UP','',2);Snd.say('Time up');break;
+  case 'special':{const b=BEARS[G.F[e.i].bear],fl=$('flash');fl.className='';void fl.offsetWidth;fl.className='on';note(e.i,b.spn.toUpperCase());break}
+  case 'hit':{const v=G.F[e.i];if(e.ch)note(e.by,'COUNTER');if(v.cn>=2){const c=$('co'+e.by);c.innerHTML=v.cn+' HITS<small>'+v.cd+' DAMAGE</small>';c.classList.add('on');coT[e.by]=G.f+80}break}
+  case 'rage':note(e.i,'RAGE');break;case 'break':sub('THROW BROKEN');break;case 'wall':note(1-e.i,'WALL SPLAT');break;case 'launch':note(1-e.i,'LAUNCH');break;case 'hooked':note(1-e.i,'HOOKED');break;
+  case 'match':endAt=performance.now()+2600;break}}
+/* ---------- starting and ending fights ---------- */
+function fight(bs,th,seed,rounds){picks=bs;arena=th;run=false;paused=false;endAt=0;show('load');$('loadMsg').textContent=BEARS[bs[0]].name+' against '+BEARS[bs[1]].name+' in '+V.ARENAS[th].name;$('hud').classList.add('hide');
+ G=F.newMatch({bears:bs,rounds:mode==='practice'?99:(rounds||SV.rounds),seed:seed||((Math.random()*1e9)|0)+1,time:mode==='practice'?0:60});V.setArena(th);const my=G;V.setFighters(bs,()=>{if(G===my)begin()})}
+function begin(){show('');$('hud').classList.remove('hide');$('bPause').textContent=mode==='online'?'Leave':'Pause';run=true;buildPad(mode==='versus');hudNames();acc=0;last=performance.now();Snd.music('fight',arena);layout();after();V.frame(G,0,{snap:1})}
+function toTitle(){run=false;mode='';G=null;if(net)netClose();$('hud').classList.add('hide');$('pad').classList.add('hide');show('title');Snd.music('menu');layout()}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pickArena=()=>arenaSel<0?(Math.random()*3)|0:arenaSel;
+function nextArcade(){const opp=ladder[stage];lvl=Math.max(0,Math.min(2,SV.lvl+(stage>=6?1:0)-(stage<2?1:0)));fight([picks[0],opp],arenaSel<0?stage%3:arenaSel)}
+function showEnd(){endAt=0;const w=G.winner,T=$('endT'),Su=$('endSub'),a=$('eA'),b=$('eB');b.textContent='Menu';b.onclick=()=>{Snd.sfx('ui');toTitle()};a.disabled=false;
+ if(mode==='arcade'){if(w===0){stage++;if(stage>=ladder.length){T.textContent='CHAMPION';Su.textContent=BEARS[picks[0]].name+' beat all nine on '+LV[SV.lvl]+'.';a.textContent='Play again';a.onclick=()=>start('arcade');if(SV.lvl>SV.best){SV.best=SV.lvl;save()}Snd.say('Champion')}
+   else{const o=BEARS[ladder[stage]];T.textContent='YOU WIN';Su.textContent='Next, fight '+(stage+1)+' of '+ladder.length+': '+o.name+' with the '+o.wn.toLowerCase()+'.';a.textContent='Next fight';a.onclick=()=>{Snd.sfx('ok');nextArcade()};Snd.say('You win')}}
+  else{T.textContent=w<0?'DRAW':'YOU LOSE';Su.textContent=BEARS[picks[1]].name+' holds the ring. Fight '+(stage+1)+' of '+ladder.length+'.';a.textContent='Try again';a.onclick=()=>{Snd.sfx('ok');nextArcade()};Snd.say(w<0?'Draw':'You lose')}}
+ else if(mode==='versus'){T.textContent=w<0?'DRAW':'PLAYER '+(w+1)+' WINS';Su.textContent=w<0?'Nobody gave way.':BEARS[picks[w]].name+' takes it.';a.textContent='Rematch';a.onclick=()=>{Snd.sfx('ok');fight(picks,pickArena())};Snd.say(w<0?'Draw':'Player '+(w+1)+' wins')}
+ else if(mode==='online'){const me=net?net.seat:0;T.textContent=w<0?'DRAW':w===me?'YOU WIN':'YOU LOSE';Su.textContent='';a.textContent='Rematch';a.onclick=()=>{Snd.sfx('ok');a.disabled=true;Su.textContent='Waiting for the other player…';net.again=true;net.send({t:'again'});netAgain()};Snd.say(w<0?'Draw':w===me?'You win':'You lose')}
+ show('end')}
+function pause(){if(!run||!G||G.phase==='over')return;if(mode==='online'){if(confirm('Leave this duel?'))toTitle();return}paused=!paused;$('uDummy').classList.toggle('hide',mode!=='practice');dumLabel();show(paused?'pause':'');if(!paused)last=performance.now()}
+const DUM=['Partner: stands still','Partner: crouches','Partner: guards','Partner: fights back'];function dumLabel(){$('uDummy').textContent=DUM[dummy]}
+$('bPause').onclick=pause;$('uResume').onclick=pause;$('uQuit').onclick=toTitle;$('uDummy').onclick=()=>{dummy=(dummy+1)%4;dumLabel()};$('uMoves').onclick=()=>{wasMoves=true;how()};
+/* ---------- how to fight ---------- */
+function how(){const k=(a,b)=>`<span class="k">${TOUCH?a:b}</span>`,P=k('PAW','F'),K=k('KICK','G'),W=k('WEAPON','H'),X=k('SPCL','T'),fw=k('→','toward'),bk=k('←','away'),dn=k('↓','down'),up=k('↑','up');
+ const rows=[['Move',TOUCH?'The stick. Toward him walks in, away walks back.':'<b>W A S D</b> to move, <b>F G H T</b> for paw, kick, weapon, special. (Arrow keys with <b>J K L I</b> also work for one player. Player two: arrows with <b>K L ; O</b>. Game pads work too.)'],
+  ['Guard','Stand still or hold '+bk+' to block high and middle blows. Hold '+dn+' to duck high blows and block low ones. Nothing blocks a throw.'],
+  ['Sidestep','Tap '+up+' or '+dn+' to step round a straight attack. Hold '+up+' to jump. Double-tap '+fw+' or '+bk+' to dash.'],
+  ['Paw',P+' jab · '+fw+P+' elbow · '+dn+P+' uppercut, which launches him for an air combo · '+P+P+W+' three-hit string'],
+  ['Kick',K+' front kick · '+fw+K+' high kick · '+bk+K+' roundhouse, which follows a sidestep · '+dn+K+' sweep, which is low · '+K+K+' kick then knee'],
+  ['Weapon',W+' slash · '+fw+W+' long thrust · '+bk+W+' overhead smash · '+dn+W+' ground slam, which bounces him up and hits a bear lying down'],
+  ['Throw',P+'+'+K+' together, up close. Press '+P+' or '+K+' quickly to break out of one.'],
+  ['Special',X+' when the blue bar is full. Every bear has its own: '+BEARS.map(b=>b.spn).join(', ')+'.'],
+  ['Rage','Below a quarter health you hit harder and your special fills at once.'],
+  ['Getting up','On the floor, hold '+up+' or '+dn+' to roll aside, or press '+K+' for a rising kick.'],
+  ['Walls','Knock a bear into the edge of the ring while he is in the air and he sticks there for a free hit.']];
+ $('howT').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');show('how')}
+$('bHow').onclick=()=>{wasMoves=false;Snd.sfx('ui');how()};$('hBack').onclick=()=>{Snd.sfx('ui');show(wasMoves?'pause':'title')};
+/* ---------- choosing a bear ---------- */
+let pk={sel:0,cb:null,taken:-1,p2:false};
+const grid=$('grid');BEARS.forEach((b,i)=>{const d=document.createElement('div');d.className='face';d.style.backgroundPosition=(i*100/9)+'% 0';d.innerHTML='<span>'+b.name+'</span>';d.onclick=()=>{pk.sel=i;card();Snd.sfx('ui')};d.ondblclick=()=>$('pGo').click();grid.appendChild(d)});
+const ar=$('arenas');[...V.ARENAS.map(a=>a.name),'Any arena'].forEach((n,i)=>{const c=document.createElement('span');c.className='chip';c.textContent=n;c.onclick=()=>{arenaSel=i===3?-1:i;chips();Snd.sfx('ui')};ar.appendChild(c)});
+function chips(){[...ar.children].forEach((c,i)=>c.classList.toggle('on',(i===3?-1:i)===arenaSel))}
+function card(){const b=BEARS[pk.sel];[...grid.children].forEach((d,i)=>{d.classList.toggle('on',i===pk.sel&&!pk.p2);d.classList.toggle('p2',i===pk.sel&&pk.p2);d.classList.toggle('taken',i===pk.taken)});
+ $('body').style.backgroundPosition=(pk.sel*100/9)+'% 0';$('cName').textContent=b.name;$('cWeap').textContent=b.wn.toUpperCase();$('cTag').textContent=b.tag+'.';
+ $('sReach').style.width=(30+(b.reach-1.8)/.7*70)+'%';$('sPow').style.width=(30+(b.pow-.9)/.4*70)+'%';$('sSpd').style.width=(30+(b.spd-2.6)/.55*70)+'%';$('sHp').style.width=(40+(b.hp-164)/18*60)+'%';
+ $('cSp').innerHTML='<b>SPECIAL: '+b.spn.toUpperCase()+'</b><br>'+SPT[b.sp]}
+const SPT={rush:'Charges forward with the saw running, cutting all the way.',wave:'Slams the floor and sends a shockwave along it. Jump it or step round it.',blade:'Throws a spinning sawblade across the ring.',hook:'Fires the harpoon. If it lands, he reels you in for a free hit.',rocket:'A slow rocket that turns to follow you. Block it or get hit into the air.',flame:'A long burst of fire in front of him.',blast:'A wide blast that hits hardest close up.',ball:'One heavy cannonball that carries you toward the wall.',ram:'A slow ram that cannot be blocked. Step aside.',whirl:'Whirls the ball in a full circle, then launches you.'};
+function openPick(title,cb,o){o=o||{};pk.cb=cb;pk.taken=o.taken==null?-1:o.taken;pk.p2=!!o.p2;$('pickT').textContent=title;$('arenas').classList.toggle('hide',!!o.noArena);$('pGo').textContent=o.go||'Fight';chips();card();show('pick')}
+$('pGo').onclick=()=>{Snd.sfx('ok');const cb=pk.cb;if(cb)cb(pk.sel)};$('pBack').onclick=()=>{Snd.sfx('ui');toTitle()};
+function start(m){mode=m;Snd.unlock();Snd.sfx('ok');
+ if(m==='arcade')openPick('Choose your bear',me=>{picks=[me,0];ladder=shuffle(BEARS.map((_,i)=>i).filter(i=>i!==me));stage=0;nextArcade()});
+ else if(m==='versus')openPick('Player one, choose',a=>openPick('Player two, choose',b=>fight([a,b],pickArena()),{taken:a,p2:true}),{go:'Next'});
+ else if(m==='practice')openPick('Choose your bear',a=>openPick('Choose a sparring partner',b=>{dummy=0;fight([a,b],pickArena())},{taken:a,p2:true}),{go:'Next'});
+ else if(m==='online'){$('lobA').classList.remove('hide');$('lobH').classList.add('hide');$('lobJ').classList.add('hide');lobMsg(typeof Peer==='undefined'?'Online play could not load on this device.':'');show('lobby')}}
+$('bArcade').onclick=()=>start('arcade');$('bVersus').onclick=()=>start('versus');$('bPractice').onclick=()=>start('practice');$('bOnline').onclick=()=>start('online');
+/* ---------- online: both machines run the same fight and swap buttons, a few frames ahead ---------- */
+const lobMsg=t=>{$('lobMsg').textContent=t};const CH='ABCDEFGHJKLMNPQRSTUVWXYZ';
+function netClose(){const n=net;net=null;if(!n)return;try{n.send({t:'bye'})}catch(e){}setTimeout(()=>{try{n.peer.destroy()}catch(e){}},300)}
+function mkNet(host,peer,code){return net={host,seat:host?0:1,peer,code,conn:null,mine:null,theirs:null,delay:3,rtt:[],again:false,againThem:false,li:new Map(),ri:new Map(),hs:new Map(),rh:new Map(),sim:0,sent:0,stall:0,live:false,send(m){try{if(this.conn&&this.conn.open)this.conn.send(m)}catch(e){}}}}
+function wire(c){const n=net;n.conn=c;c.on('open',()=>{if(net!==n)return;lobMsg('Connected.');if(n.host)for(let k=0;k<5;k++)setTimeout(()=>n.send({t:'p',at:performance.now()}),k*120);
+  openPick('Choose your bear',b=>{n.mine=b;n.send({t:'pick',b});lobMsg(n.theirs==null?'Waiting for the other player to choose…':'Starting…');$('lobA').classList.add('hide');$('lobH').classList.add('hide');$('lobJ').classList.add('hide');show('lobby');netGo()},{noArena:!n.host,go:'Ready'})});
+ c.on('data',m=>{if(net===n)netGot(m)});c.on('close',()=>{if(net===n)netLost('The other player left.')});c.on('error',()=>{if(net===n)netLost('The connection dropped.')})}
+function netLost(why){const was=run;netClose();run=false;mode='';G=null;$('hud').classList.add('hide');$('pad').classList.add('hide');$('lobA').classList.remove('hide');$('lobH').classList.add('hide');$('lobJ').classList.add('hide');lobMsg(why);show('lobby');Snd.music('menu');layout()}
+$('lHost').onclick=()=>{Snd.sfx('ok');if(typeof Peer==='undefined')return;const go=()=>{const code=Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');let peer;try{peer=new Peer('tacbear-'+code)}catch(e){lobMsg('Online play could not start here.');return}const n=mkNet(true,peer,code);
+   $('lobA').classList.add('hide');$('lobH').classList.remove('hide');$('code').textContent='····';lobMsg('Opening a room…');
+   peer.on('open',()=>{if(net!==n)return;$('code').textContent=code;lobMsg('Waiting for your friend to join…')});
+   peer.on('error',e=>{if(net!==n)return;if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}go()}else if(!n.conn)lobMsg('Online play is not reachable just now. ('+e.type+')')});
+   peer.on('connection',c=>{if(net!==n||n.conn){try{c.close()}catch(e){}return}wire(c)})};go()};
+$('lJoin').onclick=()=>{Snd.sfx('ui');$('lobA').classList.add('hide');$('lobJ').classList.remove('hide');lobMsg('');$('codeIn').value='';$('codeIn').focus()};
+$('lCall').onclick=()=>{const code=$('codeIn').value.toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){lobMsg('The code is four letters.');return}Snd.sfx('ok');let peer;try{peer=new Peer()}catch(e){lobMsg('Online play could not start here.');return}const n=mkNet(false,peer,code);lobMsg('Calling room '+code+'…');
+ peer.on('open',()=>{if(net!==n)return;const c=peer.connect('tacbear-'+code,{reliable:true});wire(c);setTimeout(()=>{if(net===n&&!c.open)lobMsg('No room answers to '+code+'. Check the code, then try again.')},8000)});
+ peer.on('error',e=>{if(net!==n)return;lobMsg(e.type==='peer-unavailable'?'No room answers to '+code+'. Check the code, then try again.':'Online play is not reachable just now. ('+e.type+')')})};
+$('lBack').onclick=()=>{Snd.sfx('ui');toTitle()};
+function netGo(){const n=net;if(!n||!n.host||n.mine==null||n.theirs==null)return;const r=n.rtt.length?Math.min(...n.rtt):60,m={t:'go',bears:[n.mine,n.theirs],arena:pickArena(),seed:((Math.random()*1e9)|0)+1,rounds:SV.rounds,delay:Math.max(2,Math.min(10,Math.ceil((r/2+14)/16.7)))};n.send(m);netStart(m)}
+function netAgain(){const n=net;if(n&&n.host&&n.again&&n.againThem)netGo()}
+function netStart(m){const n=net;n.delay=m.delay;n.li=new Map();n.ri=new Map();n.hs=new Map();n.rh=new Map();n.sim=0;n.sent=m.delay;n.stall=0;n.again=n.againThem=false;n.live=true;for(let f=0;f<m.delay;f++){n.li.set(f,0);n.ri.set(f,0)}mode='online';fight(m.bears,m.arena,m.seed,m.rounds)}
+function netGot(m){const n=net;if(Array.isArray(m)){n.ri.set(m[0],m[1]);return}
+ switch(m.t){case 'p':n.send({t:'q',at:m.at});break;case 'q':n.rtt.push(performance.now()-m.at);break;
+  case 'pick':n.theirs=m.b;if(n.mine!=null)lobMsg('Starting…');netGo();break;case 'go':if(!n.host)netStart(m);break;
+  case 'again':n.againThem=true;if(!n.again&&$('end').classList.contains('hide')===false)$('endSub').textContent='The other player wants a rematch.';netAgain();break;
+  case 'h':n.rh.set(m.f,m.h);if(n.hs.has(m.f)&&n.hs.get(m.f)!==m.h&&n.host)n.send({t:'sync',f:n.sim,g:JSON.stringify(G)});break;
+  case 'sync':if(!n.host&&run){G=JSON.parse(m.g);n.sim=m.f;n.hs.clear();n.rh.clear()}break;
+  case 'bye':netLost('The other player left.');break}}
+function netStep(){const n=net;if(n.sent-n.sim<n.delay+12){const b=input(0);n.li.set(n.sent,b);n.send([n.sent,b]);n.sent++}
+ let k=0;while(k<3&&n.li.has(n.sim)&&n.ri.has(n.sim)){const a=n.li.get(n.sim),b=n.ri.get(n.sim);F.step(G,n.host?a:b,n.host?b:a);n.li.delete(n.sim-900);n.ri.delete(n.sim-900);n.sim++;k++;after();
+   if(n.sim%120===0){const h=F.hash(G);n.hs.set(n.sim,h);n.send({t:'h',f:n.sim,h});if(n.rh.has(n.sim)&&n.rh.get(n.sim)!==h&&n.host)n.send({t:'sync',f:n.sim,g:JSON.stringify(G)});n.hs.delete(n.sim-1200);n.rh.delete(n.sim-1200)}}
+ n.stall=k?0:n.stall+1;const w=$('wait');if(n.stall>50){w.textContent='Waiting for the other player…';w.classList.remove('hide');if(n.stall>60*25)netLost('Lost the connection to the other player.')}else w.classList.add('hide')}
+/* ---------- the clock ---------- */
+function stepOnce(){step1();taps.clear();tl[0]=tl[1]=0}
+function step1(){if(mode==='online'){netStep();return}const i0=input(0);let i1=0;
+ if(mode==='versus')i1=input(1);else if(mode==='practice'){const q=G.F[1];q.ng=dummy<2;i1=dummy===3?F.think(G,1,1):dummy===1?D:0}else i1=fake?input(1):F.think(G,1,lvl);
+ F.step(G,i0,i1);
+ if(mode==='practice'&&G.phase==='fight'){G.F[0].sp=100;for(const f of G.F)if((f.st==='idle'||f.st==='crouch')&&f.t>45&&f.hp<f.max){f.hp=Math.min(f.max,f.hp+4);f.red=f.hp}}
+ after()}
+function tick(now){requestAnimationFrame(tick);let dt=Math.min(.1,(now-last)/1000);last=now;
+ if(frozen)return;
+ if(run&&G&&!paused){acc+=dt;let n=0;while(acc>=1/FPS&&n<4){stepOnce();if(!G)break;acc-=1/FPS;n++}if(acc>.2)acc=0;if(G){hud();V.frame(G,dt);if(endAt&&now>endAt&&G.phase==='over')showEnd()}}
+ else if(G&&paused)V.frame(G,0);
+ else if(!G||!run)V.frame(menuG,dt,{menu:1})}
+V.setArena((Math.random()*3)|0);V.setFighters([],null);layout();show('title');Snd.music('menu');requestAnimationFrame(tick);
+if(TEST)window.__tb={get G(){return G},V,F,Snd,BEARS,fight(a,b,th,m){mode=m||'arcade';lvl=1;ladder=[b];stage=0;fight([a,b],th||0)},set fake(v){fake=v},set frozen(v){frozen=v},draw(dt,snap){hud();V.frame(G,dt||0,{snap})},get run(){return run},step(n){for(let k=0;k<n;k++)stepOnce()},setMode(m){mode=m},toTitle,start,get net(){return net},set dummy(v){dummy=v}};
