@@ -3,7 +3,22 @@
 import * as T from './three.module.min.js';
 import {plushFighter,plushSet,plushDur,plushAim,plushTip,plushBone,plushSpawn,plushPlay,plushLift,plushFloor,plushProbes,plushSpot} from './plush.js?v=10';
 import PROBES from './probes.js?v=9';
-import {BEARS,MOVES,RAD,frames,FPS,EXT,NEAR} from './fight.js?v=11';
+import {BEARS,MOVES,RAD,frames,FPS,EXT,NEAR,THROWS} from './fight.js?v=12';
+/* How each bear's over-the-shoulder throw looks. c, a, b: the thrower's clip and the stretch of it played from the grab to the let-go;
+   peak: how high the thrown bear passes over him; flips: how many times he turns over on the way; lean: how far the thrower arches back;
+   twist: how far he turns his shoulders; fx: what goes off as he lets go. */
+const TST={
+ chainsaw:{c:'smash',a:1.05,b:.3,peak:2.5,flips:1,lean:.3,twist:.25,fx:'spark'},
+ hammer:{c:'smash',a:1.05,b:.22,peak:3.1,flips:1,lean:.42,twist:0,fx:'dust'},
+ buzzsaw:{c:'slam',a:.76,b:.25,peak:2.1,flips:2,lean:.2,twist:.9,fx:'spark'},
+ harpoon:{c:'smash',a:1.05,b:.3,peak:2.4,flips:1,lean:.25,twist:.55,fx:'blue'},
+ rocket:{c:'upper',a:.08,b:.52,peak:3.0,flips:1,lean:.5,twist:0,fx:'fire'},
+ flamethrower:{c:'slam',a:.76,b:.25,peak:2.5,flips:1,lean:.32,twist:.3,fx:'fire'},
+ shotgun:{c:'upper',a:.08,b:.52,peak:2.2,flips:1,lean:.45,twist:-.3,fx:'spark'},
+ cannon:{c:'smash',a:1.05,b:.22,peak:3.3,flips:1,lean:.35,twist:0,fx:'smoke'},
+ piledriver:{c:'upper',a:.08,b:.55,peak:2.3,flips:1,lean:.8,twist:0,fx:'dust'},
+ flail:{c:'slam',a:.76,b:.22,peak:2.7,flips:2,lean:.25,twist:1.05,fx:'spark'}};
+const _q=new T.Quaternion();
 const SMALL=typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches;
 /* each fight movement: how long the clip is, and the moment in it that the blow lands */
 const CLIP={jab:[.75,.33],straight:[.95,.30],upper:[.65,.32],elbow:[1,.27],kick:[.95,.47],hikick:[1.4,.52],round:[1.7,.8],sweep:[1,.37],knee:[1.2,.43],shove:[1.4,.57],slash:[1.05,.35],smash:[1.33,1.07],thrust:[1.5,.53],slam:[1.8,.78],idle:[1,.5]};
@@ -198,7 +213,7 @@ export function events(ev,G,snd){while(said.length)snd(said.pop());for(const e o
   case 'fire':{const v=FV[e.i],p=G.F[e.i],t=v.tip;if(e.mv==='blast'){for(let k=0;k<12;k++)spawn(TX.spark,t.x,t.y,t.z,{add:1,life:.16,vx:p.fx*26+rr()*9,vy:rr()*5,vz:p.fz*26+rr()*9,s0:.16,s1:.05});spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.12,s0:1.6,s1:2.6});burst(t.x,t.y,t.z,'smoke',4,1.5);shake=.35;flashL.intensity=16;flashL.position.copy(t)}else if(e.mv==='ball'||e.mv==='rocket'){spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.14,s0:1.2,s1:2});burst(t.x,t.y,t.z,'smoke',5,1.5);shake=.25}snd('fire_'+e.mv);break}
   case 'shothit':case 'shotend':if(e.kind==='rocket'||e.kind==='ball'&&e.k==='shothit'){burst(e.x,e.y,e.z,'fire',e.kind==='rocket'?14:6,3);burst(e.x,e.y,e.z,'smoke',8,2);ring(e.x,e.y,e.z,0xffb060,3.4,.35,false);shake=.5;flashL.intensity=22;flashL.position.set(e.x,e.y+.5,e.z);snd('boom')}else if(e.kind==='wave'){burst(e.x,.2,e.z,'dust',8,3)}break;
   case 'grab':snd('grab');break;case 'break':burst((G.F[0].x+G.F[1].x)/2,1.2,(G.F[0].z+G.F[1].z)/2,'blue',10,3);snd('block',{heavy:1});break;
-  case 'thrown':shake=.3;break;case 'hooked':snd('hook');break;
+  case 'thrown':{shake=.35;const a=G.F[e.by],S=TST[FV[e.by].id]||TST.chainsaw,x=e.x!=null?e.x:G.F[e.i].x,z=e.z!=null?e.z:G.F[e.i].z,yy=e.y||1.8;burst(x,yy,z,S.fx,S.fx==='fire'?12:9,3);if(S.fx==='fire'||S.fx==='smoke')burst(x,yy,z,'smoke',5,1.5);stuff(x,yy,z,-a.fx,-a.fz,7,1.2);ring(a.x,.1,a.z,0xffffff,2,.25,true);snd('thrown')}break;case 'hooked':snd('hook');break;
   case 'rage':snd('rage');break;
   case 'ko':shake=.7;flashL.intensity=20;
    /* the knockout: he bursts. Everything after this plays slowly for a moment (the game loop slows the clock). */
@@ -206,7 +221,7 @@ export function events(ev,G,snd){while(said.length)snd(said.pop());for(const e o
    snd('ko');break}}}
 const loop=(t,d)=>((t%d)+d)%d;
 /* choose the movement and the moment in it for one bear, from what the rules say he is doing */
-function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0;v.it+=dt;const D=n=>plushDur(g,n);
+function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0,lean=0,twist=0,carry=null;v.it+=dt;const D=n=>plushDur(g,n);
  const over=G.phase==='ko'&&G.pt>70,won=over&&G.rw===p.i&&p.st==='idle';
  if(won){c='win';t=loop((G.pt-70)/FPS*.33*3,D('win'));fade=.3}
  else switch(p.st){
@@ -227,8 +242,8 @@ function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0;v.i
  case 'bstun':if(p.crouch){c='crouch';t=.05}else{c='block';t=Math.min(.55,.2+p.t/FPS*1.2)}fade=.05;break;
  case 'wall':c='hithi';t=Math.min(D('hithi')-.02,.1+p.t/FPS*.5);fade=.06;break;
  case 'reel':c='hitmid';t=.15+.1*Math.sin(p.t*.5);fade=.06;break;
- case 'held':c='hithi';t=.12;fade=.08;break;
- case 'throw':{const ci=CLIP.shove;c='shove';t=p.t<=20?ci[1]*p.t/20:ci[1]+(ci[0]-ci[1])*(p.t-20)/26;fade=.07;break}
+ case 'held':c='hithi';t=.12;fade=.08;if(o.st==='throw'){const ov=FV[1-p.i],R=THROWS[ov.id],S=TST[ov.id];if(R&&S)carry={R,S,u:Math.min(1,o.t/R.rel)}}break;
+ case 'throw':{const R=THROWS[v.id],S=TST[v.id];if(R&&S){const u=Math.min(1,p.t/R.rel),w=u*u*(3-2*u),r=p.t<=R.rel?w:Math.max(0,1-(p.t-R.rel)/(R.end-R.rel));c=S.c;t=S.a+(S.b-S.a)*w;fade=.07;lean=S.lean*r*r*(3-2*r);twist=S.twist*r}else{c='shove';t=.3}break}
  case 'air':if(p.air0>5){c='air';t=Math.min(D('air')*.62,.05+p.t/FPS*.9)}else{c='down';t=Math.min(D('down')*.55,.1+p.t/FPS*1.5)}fade=.08;break;
  case 'down':c='down';t=Math.min(D('down')-.02,D('down')*.55+p.t/FPS*2.2);fade=.14;break;
  case 'getup':c='getup';t=p.t/24*(D('getup')-.05);fade=.1;break}
@@ -237,11 +252,19 @@ function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0;v.i
  /* a blow whose limb does not get far from the body is carried in by the model itself, the same distance the rules count on */
  let hop=0;if(p.st==='atk'){const m=MOVES[p.mv];if(m&&!m.aim&&!m.shot){const raw=(EXT[BEARS[p.bear].id]||{})[m.clip],h=raw!=null?Math.max(0,NEAR-raw):0;if(h){const [su,ae,end]=frames(p,m),w=p.t<=su?p.t/su:p.t<=ae?1:Math.max(0,1-(p.t-ae)/Math.max(1,end-ae));hop=h*w*w*(3-2*w)}}}v.hop+=(hop-v.hop)*(snapNow?1:.6);const fl=snapNow?1:.7;
  let off=0;{const an=v.anch&&v.anch[c];if(an){const u=Math.max(0,Math.min(1,t/an.D))*10,k=Math.min(9,u|0);off=an.a[k]+(an.a[k+1]-an.a[k])*(u-k)}}v.off+=(off-v.off)*(snapNow?1:.3);
- v.x+=(p.x-v.x)*fl;v.z+=(p.z-v.z)*fl;v.y=p.y;g.position.set(v.x+p.fx*(v.hop+v.off),v.y,v.z+p.fz*(v.hop+v.off));let ry=Math.atan2(p.fx,p.fz);if(spin){v.spin+=dt*17;ry+=v.spin}else v.spin=0;let d=ry-v.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;v.ry+=spin||snapNow?d:d*.35;g.rotation.y=v.ry;
+ v.x+=(p.x-v.x)*fl;v.z+=(p.z-v.z)*fl;v.y=p.y;g.position.set(v.x+p.fx*(v.hop+v.off),v.y,v.z+p.fz*(v.hop+v.off));let ry=Math.atan2(p.fx,p.fz);if(spin){v.spin+=dt*17;ry+=v.spin}else v.spin=0;let d=ry-v.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;v.ry+=spin||snapNow?d:d*.35;g.rotation.set(0,v.ry+twist,0);
+ /* the thrower arches back as he heaves */
+ if(lean>.001)g.quaternion.premultiply(_q.setFromAxisAngle(_a.set(p.fz,0,-p.fx),-lean));
+ /* the bear being thrown: carried up from in front, over the shoulder and out behind, turning over as he goes */
+ if(carry){const {R,S,u}=carry,s=u*u*(1.6-.6*u),k=1-s,d1=k*k*1.05+2*k*s*.35-s*s*1.0,hh=k*k*.9+2*k*s*(S.peak*1.25)+s*s*(R.h+.9);v.tum=S.flips*6.2832*.84*s;v.tumEnd=S.flips*6.2832;v.cx=o.x+o.fx*d1;v.cz=o.z+o.fz*d1;v.cy=hh;v.x=v.cx;v.z=v.cz;v.tumOn=2}
+ else if(v.tum>0&&(p.st==='air'||p.st==='wall')){v.tum+=dt*13;if(v.tum>=v.tumEnd||p.st==='wall')v.tum=0;v.cx=g.position.x;v.cy=p.y+.9;v.cz=g.position.z;v.tumOn=1}
+ else{v.tum=0;v.tumOn=0}
+ v.vh=v.tumOn?Math.max(0,v.cy-.9)+1.1:p.y;
+ if(v.tumOn&&v.tum>0){_q.setFromAxisAngle(_a.set(p.fz,0,-p.fx),v.tum);g.quaternion.premultiply(_q);_b.set(0,.9,0).applyQuaternion(_q);g.position.set(v.cx-_b.x,v.cy-_b.y,v.cz-_b.z)}else if(v.tumOn===2)g.position.set(v.cx,v.cy-.9,v.cz);
  /* point the weapon when a move needs it pointed */
  v.aw+=(aim-v.aw)*(aim>v.aw?.35:.15);if(v.aw>.02){const dy=(o.y+1.05-1.25)/Math.max(1.2,Math.hypot(o.x-p.x,o.z-p.z));_a.set(p.fx,Math.max(-.5,Math.min(.6,dy)),p.fz).normalize();v.ad.lerp(_a,.4).normalize();g.updateMatrixWorld(true);plushAim(g,v.ad,Math.min(1,v.aw))}
  /* on the floor, not in it: lift him if any of his body is under the boards, then swing the weapon arm up if the weapon still is */
- {const lift=plushLift(g,.02);v.up+=(lift-v.up)*(snapNow?1:.5);if(v.up>.002)g.position.y=v.y+v.up;const left=plushFloor(g,.03);if(left)g.position.y+=left}
+ {const lift=plushLift(g,.02);v.up+=(lift-v.up)*(snapNow?1:.5);if(v.up>.002)g.position.y=(v.tumOn?g.position.y:v.y)+v.up;const left=plushFloor(g,.03);if(left)g.position.y+=left}
  g.updateMatrixWorld(true);seamStep(v,p,dt);if(!plushTip(g,v.tip))v.tip.set(p.x+p.fx*.8,1.2,p.z+p.fz*.8);
  v.glow.intensity+=((p.rage?4+Math.sin(clock*9)*1.5:0)-v.glow.intensity)*.1;if(p.rage&&Math.random()<.25)spawn(TX.red,p.x+rr()*.6,.4+Math.random()*1.3,p.z+rr()*.6,{add:1,life:.5,vy:1.4,s0:.12,s1:.02})}
 /* weapons in use: flame, the saw rush, the whirl */
@@ -284,7 +307,7 @@ export function frame(G,dt,opt){clock+=dt;opt=opt||{};snapNow=!!opt.snap;const [
  for(const c of clouds)c.position.y=c.userData.bob+Math.sin(clock*.6+c.position.x)*.25;
  if(theme===2&&flashL&&Math.random()<.004){flashL.intensity=70;flashL.color.setHex(0xbfd0ff);flashL.position.set(rr()*20,12,rr()*20)}
  /* the camera stands side-on to the two bears and backs away as they part */
- const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,sep=Math.hypot(q.x-p.x,q.z-p.z),nx=-G.cz,nz=G.cx,fov=cam.aspect<1.25?48:36,th=Math.tan(fov*Math.PI/360)*cam.aspect;if(cam.fov!==fov)cam.fov=fov;let dist=Math.max(4.3,(sep/2+1.6)/th)+Math.max(p.y,q.y)*.9,hgt=1.5+sep*.06+Math.max(p.y,q.y)*.5,tx=mx,ty=1.05+Math.max(p.y,q.y)*.45,tz=mz,ang=0;
+ const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,sep=Math.hypot(q.x-p.x,q.z-p.z),nx=-G.cz,nz=G.cx,fov=cam.aspect<1.25?48:36,th=Math.tan(fov*Math.PI/360)*cam.aspect;if(cam.fov!==fov)cam.fov=fov;const hy=Math.max(p.y,q.y,FV[0]&&FV[0].vh||0,FV[1]&&FV[1].vh||0);let dist=Math.max(4.3,(sep/2+1.6)/th)+hy*.9,hgt=1.5+sep*.06+hy*.5,tx=mx,ty=1.05+hy*.45,tz=mz,ang=0;
  if(G.phase==='intro'){const k=1-Math.min(1,G.pt/100);ang=k*k*1.1;dist+=k*3;hgt+=k*1.2}
  if(G.phase==='ko'||G.phase==='over'){orbit+=dt*.25;const w=G.rw,f=w>=0&&G.pt>70?G.F[w]:w>=0?G.F[1-w]:null;if(f){tx+=(f.x-mx)*.7;tz+=(f.z-mz)*.7}dist*=opt.slow?.74:.8;ang=Math.sin(orbit)*.5}else orbit=0;
  if(opt.menu){orbit+=dt*.12;ang=orbit;dist=11;hgt=3;tx=0;tz=0;ty=1}

@@ -42,6 +42,7 @@ export function sfx(n,e,w){if(!AC||!sOn)return;e=e||{};const mv=e.mv||'',saw=w==
  case 'grab':hiss(.07,900,400,.3);tone(210,150,.08,'triangle',.3);break;
  case 'hook':tone(300,900,.25,'square',.08);break;
  case 'rage':tone(110,112,.7,'sawtooth',.16);tone(165,170,.7,'sawtooth',.12);hiss(.7,300,2400,.14,'bandpass');break;
+ case 'thrown':hiss(.3,400,2600,.5,'bandpass',0,1.2);tone(190,80,.26,'sine',.4);break;
  case 'rip':hiss(.2,3200,700,.45,'bandpass',0,2.5);hiss(.1,6000,2200,.22,'highpass',.04);break;
  case 'ko':hiss(.5,4200,500,.5,'bandpass',.02,1.5);hiss(.8,1800,70,1);tone(300,36,1.1,'sine',.8);tone(64,24,.8,'sine',1);break;
  case 'bell':tone(1250,1240,.7,'triangle',.3);tone(1880,1870,.5,'sine',.14);break;

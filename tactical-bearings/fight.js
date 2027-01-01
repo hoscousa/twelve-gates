@@ -131,6 +131,21 @@ function read(G,p,bits){p.prev=p.bits;p.bits=bits;const side=p.fx*G.cx+p.fz*G.cz
  p.dir=(bits&fw?1:0)-(bits&bk?1:0);p.lat=(bits&U?1:0)-(bits&D?1:0);
  if(pr&A)p.bA=9;else if(p.bA)p.bA--;if(pr&B)p.bB=9;else if(p.bB)p.bB--;if(pr&C)p.bC=9;else if(p.bC)p.bC--;if(pr&S)p.bS=9;else if(p.bS)p.bS--;
  p.dash=0;if(pr&fw){if(p.tf>0)p.dash=1;p.tf=13;p.tb=0}else if(p.tf)p.tf--;if(pr&bk){if(p.tb>0)p.dash=-1;p.tb=13;p.tf=0}else if(p.tb)p.tb--;p.pu=!!(pr&U);p.pd=!!(pr&D)}
+/* Every throw goes over the shoulder: he is lifted from in front, carried over, and let go behind the thrower, so the two swap sides.
+   Each bear does it his own way. rel: the frame he lets go; end: when the thrower can move again; h: how high the thrown bear is let go;
+   vy: how hard he is sent up; push: how far behind he slides before landing; dmg: what it costs him. */
+export const THROWS={
+ chainsaw:{n:'RIPCORD TOSS',rel:20,end:48,h:1.5,vy:2.0,push:2.0,dmg:30},
+ hammer:{n:'HAMMER HOIST',rel:26,end:56,h:1.8,vy:3.2,push:1.5,dmg:32},
+ buzzsaw:{n:'SPIN CYCLE',rel:17,end:44,h:1.3,vy:1.2,push:2.4,dmg:28},
+ harpoon:{n:'GAFF FLING',rel:22,end:50,h:1.4,vy:2.2,push:3.0,dmg:28},
+ rocket:{n:'BOOSTER TOSS',rel:24,end:54,h:1.7,vy:3.8,push:2.2,dmg:30},
+ flamethrower:{n:'BACKDRAFT',rel:21,end:50,h:1.5,vy:2.4,push:2.2,dmg:30},
+ shotgun:{n:'BUCKSHOT FLIP',rel:18,end:46,h:1.4,vy:1.6,push:2.6,dmg:29},
+ cannon:{n:'LOB SHOT',rel:26,end:56,h:1.8,vy:3.8,push:1.4,dmg:31},
+ piledriver:{n:'PISTON SUPLEX',rel:24,end:54,h:1.6,vy:.4,push:.6,dmg:33},
+ flail:{n:'CHAIN SWING',rel:23,end:52,h:1.5,vy:2.6,push:2.8,dmg:29}};
+export const throwOf=p=>THROWS[BEARS[p.bear].id]||THROWS.chainsaw;
 /* the moves a late second button turns into a throw */
 const TOGRAB={jab:1,kick:1,elbow:1,hikick:1};
 /* which move a button means just now */
@@ -178,8 +193,8 @@ function act(G,p,o){p.t++;const b=p.b,sp=b.spd/FPS;
  case 'air':break;
  case 'down':{if(p.t>=34){if(p.bB){p.bB=0;startMove(G,p,'rise');face(p,o);break}setSt(p,'getup');p.sd=p.lat}break}
  case 'getup':{if(p.sd&&p.t<=14){const k=1.1/14*p.sd;moveBy(p,G.cz*k,-G.cx*k)}if(p.t>=24){face(p,o);setSt(p,'idle')}break}
- case 'held':{if(p.t<=10&&((p.bits&~p.prev)&(A|B))){setSt(p,'idle');setSt(o,'bstun');o.stun=22;p.kb=.9;o.kb=.9;kdir(p,o);kdir(o,p);G.ev.push({k:'break',i:p.i})}break}
- case 'throw':{if(p.t===20&&o.st==='held'){hurt(G,p,o,30,1);launch(G,o,4.2,2.4,p);G.ev.push({k:'thrown',i:o.i,by:p.i})}if(p.t>=46)setSt(p,'idle');break}
+ case 'held':{if(o.st!=='throw'){setSt(p,'idle');break}if(p.t<=10&&((p.bits&~p.prev)&(A|B))){setSt(p,'idle');setSt(o,'bstun');o.stun=22;p.kb=.9;o.kb=.9;kdir(p,o);kdir(o,p);G.ev.push({k:'break',i:p.i})}break}
+ case 'throw':{const T=throwOf(p);if(p.t===T.rel&&o.st==='held'){/* over the shoulder and out behind */o.x=p.x-p.fx*1.0;o.z=p.z-p.fz*1.0;o.y=T.h;hurt(G,p,o,T.dmg,1);launch(G,o,T.vy,T.push,p);G.ev.push({k:'thrown',i:o.i,by:p.i,x:o.x,y:o.y+.9,z:o.z})}if(p.t>=T.end)setSt(p,'idle');break}
  case 'reel':{const dx=p.rx-p.x,dz=p.rz-p.z,d=hyp(dx,dz),k=Math.min(d,.24);if(d>1e-4)moveBy(p,dx/d*k,dz/d*k);if(p.t>=24){p.st='hstun';p.t=0;p.stun=24}break}
  case 'ko':case 'win':break}}
 function kdir(p,from){const dx=p.x-from.x,dz=p.z-from.z,d=hyp(dx,dz)||1;p.kx=dx/d;p.kz=dz/d}

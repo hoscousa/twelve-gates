@@ -1,7 +1,7 @@
 /* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
-import * as V from './view.js?v=11';
-import * as F from './fight.js?v=11';
-import * as Snd from './sound.js?v=10';
+import * as V from './view.js?v=12';
+import * as F from './fight.js?v=12';
+import * as Snd from './sound.js?v=12';
 import {Shop} from './shop.js?v=8';
 const {L,R,U,D,A,B,C,S,BEARS,MOVES,FPS,MODS,RULES}=F;
 const $=id=>document.getElementById(id),TOUCH=matchMedia('(pointer:coarse)').matches,TEST=location.search.includes('tbtest');
@@ -69,7 +69,7 @@ function after(){V.events(G.ev,G,(n,e)=>{const who=e?(e.by!=null?e.by:e.i):null;
   case 'timeup':big('TIME UP','',2);Snd.say('Time up');break;
   case 'special':{const b=BEARS[G.F[e.i].bear],fl=$('flash');fl.className='';void fl.offsetWidth;fl.className='on';note(e.i,b.spn.toUpperCase());break}
   case 'hit':{const v=G.F[e.i];if(e.ch)note(e.by,'COUNTER');if(v.cn>=2){const c=$('co'+e.by);c.innerHTML=v.cn+' HITS<small>'+v.cd+' DAMAGE</small>';c.classList.add('on');coT[e.by]=G.f+80}break}
-  case 'rage':note(e.i,'RAGE');break;case 'break':sub('THROW BROKEN');break;case 'wall':note(1-e.i,'WALL SPLAT');break;case 'launch':note(1-e.i,'LAUNCH');break;case 'hooked':note(1-e.i,'HOOKED');break;
+  case 'rage':note(e.i,'RAGE');break;case 'grab':note(e.by,F.throwOf(G.F[e.by]).n);break;case 'break':sub('THROW BROKEN');break;case 'wall':note(1-e.i,'WALL SPLAT');break;case 'launch':note(1-e.i,'LAUNCH');break;case 'hooked':note(1-e.i,'HOOKED');break;
   case 'match':endAt=performance.now()+2600;break}}
 /* ---------- starting and ending fights ---------- */
 /* what the computer's bear takes into fight number st of the ladder: paint from the second fight, parts from the fourth */
@@ -111,7 +111,7 @@ function how(){const k=(a,b)=>`<span class="k">${TOUCH?a:b}</span>`,P=k('PAW','F
   ['Paw',P+' jab · '+fw+P+' elbow · '+dn+P+' uppercut, which launches him for an air combo · '+P+P+W+' three-hit string'],
   ['Kick',K+' front kick · '+fw+K+' high kick · '+bk+K+' roundhouse, which follows a sidestep · '+dn+K+' sweep, which is low · '+K+K+' kick then knee'],
   ['Weapon',W+' slash · '+fw+W+' long thrust · '+bk+W+' overhead smash · '+dn+W+' ground slam, which bounces him up and hits a bear lying down'],
-  ['Throw',k('THROW','R')+' up close, or '+P+' and '+K+' at about the same time. He cannot block it; he can only duck it or break out. To break out of one yourself, press '+P+' or '+K+' at once.'],
+  ['Throw',k('THROW','R')+' up close, or '+P+' and '+K+' at about the same time. You heave him over your shoulder and drop him behind you, so the two of you swap sides; every bear has his own throw. He cannot block it; he can only duck it or break out. To break out of one yourself, press '+P+' or '+K+' at once.'],
   ['Special',X+' when the blue bar is full. Every bear has its own: '+BEARS.map(b=>b.spn).join(', ')+'.'],
   ['Rage','Below a quarter health you hit harder and your special fills at once.'],
   ['Getting up','On the floor, hold '+up+' or '+dn+' to roll aside, or press '+K+' for a rising kick.'],
@@ -166,7 +166,7 @@ function wire(c){const n=net;n.conn=c;const mine=()=>net===n&&n.conn===c;
 function netLost(why){netClose();run=false;mode='';G=null;$('hud').classList.add('hide');$('pad').classList.add('hide');lobShow('A');lobMsg(why);show('lobby');Snd.music('menu');layout()}
 $('lBack').onclick=()=>{Snd.sfx('ui');toTitle()};
 /* both machines must run the same rules, or the two fights drift apart: a different build is turned away */
-const NETV=11,OLDV='The other player has a different version of the game. Both of you close the game, open it again, and make a new room.';
+const NETV=12,OLDV='The other player has a different version of the game. Both of you close the game, open it again, and make a new room.';
 const WAIT='Room open. Your friend joins from their own phone or computer. Keep this screen open.';
 /* host: open a room under a four-letter code, and keep it open. keep: the code of a room to open again after the phone was away. */
 async function hostRoom(keep){if(typeof Peer==='undefined')return;if(net)netClose();const n=mkNet(true,null,keep||'');lobShow('H');$('code').textContent=keep||'····';$('lShare').classList.add('hide');
