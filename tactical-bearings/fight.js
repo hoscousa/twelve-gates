@@ -32,7 +32,7 @@ export const MOVES={
  thrust:{n:'Weapon thrust',clip:'thrust',lv:'m',w:1,su:19,ac:3,rec:27,dmg:22,rng:2.9,lmax:1.2,wid:.45,oh:2,ob:-12,push:1.6,chkd:1,heavy:1},
  smash:{n:'Overhead smash',clip:'smash',lv:'m',w:1,su:24,ac:3,rec:30,dmg:27,rng:2.1,up:1.4,wid:.7,ob:-11,kd:1,push:.8,heavy:1},
  slam:{n:'Ground slam',clip:'slam',lv:'m',w:1,su:30,ac:4,rec:34,dmg:30,rng:2.0,wid:.9,ob:2,bounce:6.6,ground:1,heavy:1},
- grab:{n:'Throw',clip:'shove',lv:'t',su:12,ac:2,rec:26,dmg:0,rng:1.5,wid:.6},
+ grab:{n:'Throw',clip:'shove',lv:'t',su:10,ac:3,rec:20,dmg:0,rng:2.0,wid:.9},
  jkick:{n:'Jump kick',clip:'hikick',lv:'m',su:7,ac:14,rec:0,dmg:15,up:9,wid:.6,oh:10,ob:-2,push:.8,air:1},
  rise:{n:'Rising kick',clip:'kick',lv:'m',su:15,ac:3,rec:24,dmg:12,rng:1.8,wid:.8,oh:3,ob:-14,push:1.1},
  /* the ten specials. Each spends a full charge. */
@@ -131,6 +131,8 @@ function read(G,p,bits){p.prev=p.bits;p.bits=bits;const side=p.fx*G.cx+p.fz*G.cz
  p.dir=(bits&fw?1:0)-(bits&bk?1:0);p.lat=(bits&U?1:0)-(bits&D?1:0);
  if(pr&A)p.bA=9;else if(p.bA)p.bA--;if(pr&B)p.bB=9;else if(p.bB)p.bB--;if(pr&C)p.bC=9;else if(p.bC)p.bC--;if(pr&S)p.bS=9;else if(p.bS)p.bS--;
  p.dash=0;if(pr&fw){if(p.tf>0)p.dash=1;p.tf=13;p.tb=0}else if(p.tf)p.tf--;if(pr&bk){if(p.tb>0)p.dash=-1;p.tb=13;p.tf=0}else if(p.tb)p.tb--;p.pu=!!(pr&U);p.pd=!!(pr&D)}
+/* the moves a late second button turns into a throw */
+const TOGRAB={jab:1,kick:1,elbow:1,hikick:1};
 /* which move a button means just now */
 function pick(p){const dn=p.bits&D,d=p.dir;
  if(p.bA&&p.bB){p.bA=p.bB=0;return 'grab'}
@@ -160,7 +162,7 @@ function act(G,p,o){p.t++;const b=p.b,sp=b.spd/FPS;
  case 'dash':{const k=p.t<=14?2.3/14:0;moveBy(p,p.fx*k,p.fz*k);if(p.t>=6){const m=pick(p);if(m){startMove(G,p,m);break}}if(p.t>=17)setSt(p,'idle');break}
  case 'bdash':{const k=p.t<=14?2.0/14:0;moveBy(p,-p.fx*k,-p.fz*k);face(p,o);if(p.t>=20)setSt(p,'idle');break}
  case 'atk':{const m=MOVES[p.mv],[su,ae,end]=frames(p,m);
-   if(p.t<=3&&(p.mv==='jab'||p.mv==='kick')&&p.bA+p.bB>0&&(p.bits&A)&&(p.bits&B)){p.bA=p.bB=0;startMove(G,p,'grab');break}
+   if(p.t<=7&&p.t<su&&TOGRAB[p.mv]&&p.bA+p.bB>0&&(p.bits&A)&&(p.bits&B)){p.bA=p.bB=0;startMove(G,p,'grab');break}
    if(p.t<=(m.homing||m.aim?su:su>>1)&&!m.air)face(p,o);
    /* step in while winding up, but only as far as it takes for the blow to reach */
    if(m.rng&&p.t<=su){const lg=lungeOf(p,m);if(lg>0){const need=(o.x-p.x)*p.fx+(o.z-p.z)*p.fz-(extOf(p,m)+VB-.1);if(need>0){const k=Math.min(lg/su,need);moveBy(p,p.fx*k,p.fz*k)}}}
@@ -176,7 +178,7 @@ function act(G,p,o){p.t++;const b=p.b,sp=b.spd/FPS;
  case 'air':break;
  case 'down':{if(p.t>=34){if(p.bB){p.bB=0;startMove(G,p,'rise');face(p,o);break}setSt(p,'getup');p.sd=p.lat}break}
  case 'getup':{if(p.sd&&p.t<=14){const k=1.1/14*p.sd;moveBy(p,G.cz*k,-G.cx*k)}if(p.t>=24){face(p,o);setSt(p,'idle')}break}
- case 'held':{if(p.t<=12&&((p.bits&~p.prev)&(A|B))){setSt(p,'idle');setSt(o,'bstun');o.stun=22;p.kb=.9;o.kb=.9;kdir(p,o);kdir(o,p);G.ev.push({k:'break',i:p.i})}break}
+ case 'held':{if(p.t<=10&&((p.bits&~p.prev)&(A|B))){setSt(p,'idle');setSt(o,'bstun');o.stun=22;p.kb=.9;o.kb=.9;kdir(p,o);kdir(o,p);G.ev.push({k:'break',i:p.i})}break}
  case 'throw':{if(p.t===20&&o.st==='held'){hurt(G,p,o,30,1);launch(G,o,4.2,2.4,p);G.ev.push({k:'thrown',i:o.i,by:p.i})}if(p.t>=46)setSt(p,'idle');break}
  case 'reel':{const dx=p.rx-p.x,dz=p.rz-p.z,d=hyp(dx,dz),k=Math.min(d,.24);if(d>1e-4)moveBy(p,dx/d*k,dz/d*k);if(p.t>=24){p.st='hstun';p.t=0;p.stun=24}break}
  case 'ko':case 'win':break}}

@@ -1,8 +1,9 @@
 /* Tactical Bearings: everything you see. The rules (fight.js) say where the bears are and what they are doing;
    this draws the arena, poses the bears, moves the camera and throws the sparks. */
 import * as T from './three.module.min.js';
-import {plushFighter,plushSet,plushDur,plushAim,plushTip,plushBone,plushSpawn,plushPlay} from './plush.js';
-import {BEARS,MOVES,RAD,frames,FPS,EXT,NEAR} from './fight.js?v=8';
+import {plushFighter,plushSet,plushDur,plushAim,plushTip,plushBone,plushSpawn,plushPlay,plushLift,plushFloor,plushProbes,plushSpot} from './plush.js?v=10';
+import PROBES from './probes.js?v=9';
+import {BEARS,MOVES,RAD,frames,FPS,EXT,NEAR} from './fight.js?v=11';
 const SMALL=typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches;
 /* each fight movement: how long the clip is, and the moment in it that the blow lands */
 const CLIP={jab:[.75,.33],straight:[.95,.30],upper:[.65,.32],elbow:[1,.27],kick:[.95,.47],hikick:[1.4,.52],round:[1.7,.8],sweep:[1,.37],knee:[1.2,.43],shove:[1.4,.57],slash:[1.05,.35],smash:[1.33,1.07],thrust:[1.5,.53],slam:[1.8,.78],idle:[1,.5]};
@@ -15,7 +16,7 @@ export const ARENAS=[{id:'scrapyard',name:'The Scrapyard',sub:'Dusk, and nobody 
 export const PAINTS={rust:{n:'Rust Red',c:[1.2,.5,.4]},toxic:{n:'Toxic Green',c:[.55,1.15,.5]},midnight:{n:'Midnight Blue',c:[.42,.6,1.3]},hazard:{n:'Hazard Yellow',c:[1.35,1.1,.28]},chrome:{n:'Chrome',c:[.86,.88,.93],metal:1,rough:.2,flat:1},gold:{n:'Gold Plate',c:[1.55,1.12,.34],metal:.9,rough:.3},bubblegum:{n:'Bubblegum',c:[1.55,.55,1.2]},ghost:{n:'Ghost',c:[.78,.93,1.1],emi:0x4f9fe0,ei:.5,flat:1,rough:.55,metal:.1}};
 export const FXS={volt:{n:'Volt',c:0x1f7cff},acid:{n:'Acid',c:0x3dff12},plasma:{n:'Plasma',c:0xb030ff},frost:{n:'Frost',c:0x8fe4ff}};
 for(const k in PAINTS)PAINTS[k].id=k;for(const k in FXS)FXS[k].id=k;
-let R,scene,cam,env,arena=null,theme=0,FV=[],fx=[],rings=[],shotV=new Map(),shake=0,camP=new T.Vector3(0,2,9),camT=new T.Vector3(0,1,0),clock=0,flashL=null,lamps=[],clouds=[],rain=null,motes=null,orbit=0,fires=[],bigHead=false,crowd=[],showL=null,snapNow=false;
+let R,scene,cam,env,arena=null,theme=0,FV=[],fx=[],rings=[],shotV=new Map(),shake=0,camP=new T.Vector3(0,2,9),camT=new T.Vector3(0,1,0),clock=0,flashL=null,lamps=[],clouds=[],rain=null,motes=null,orbit=0,fires=[],bigHead=false,crowd=[],showL=null,snapNow=false,fluff=[],fluffTex=null,seamGeo=null,seamMat=null,seamFluff=null,said=[];
 const V3=()=>new T.Vector3(),_a=V3(),_b=V3(),_c=V3(),_d=V3();
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function rng(s){return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
@@ -122,6 +123,7 @@ export function init(cv){R=new T.WebGLRenderer({canvas:cv,antialias:!SMALL,power
  const es=new T.Scene(),bm=(c,x,y,z,s)=>{const m=new T.Mesh(new T.BoxGeometry(s,s,s),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);es.add(m)};es.background=new T.Color(0x16161c);bm(0xffc890,-6,5,3,4);bm(0x88a8ff,6,3,-4,4);bm(0xffffff,0,8,0,3);bm(0x403020,0,-6,0,8);
  const pg=new T.PMREMGenerator(R);env=pg.fromScene(es,.05).texture;scene.environment=env;pg.dispose();
  for(let k=0;k<(SMALL?70:130);k++){const s=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));s.visible=false;scene.add(s);fx.push({s,life:0})}
+ for(let k=0;k<(SMALL?56:130);k++){const s=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));s.visible=false;scene.add(s);fluff.push({s,life:0})}
  for(let k=0;k<6;k++){const m=new T.Mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));m.visible=false;scene.add(m);rings.push({m,life:0})}
  /* a lamp for the garage, so paint can be judged in any arena */
  showL=new T.DirectionalLight(0xfff2e2,0);showL.position.set(2.5,4,5);scene.add(showL,showL.target);showL.target.position.set(0,1,0);
@@ -134,9 +136,42 @@ export function resize(w,h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjec
 function anchors(v){const g=v.g,ms=[],tmp=V3();g.traverse(o=>{if(o.isSkinnedMesh)ms.push(o)});if(!ms.length||!ms[0].getVertexPosition)return;const px=g.position.clone(),ry=g.rotation.y;g.position.set(0,0,0);g.rotation.y=0;
  const mid=()=>{let s=0,n=0;g.updateMatrixWorld(true);for(const m of ms){const c=m.geometry.attributes.position.count;for(let i=0;i<c;i+=9){m.getVertexPosition(i,tmp);tmp.applyMatrix4(m.matrixWorld);s+=tmp.z;n++}}return n?s/n:0},set=(c,t)=>{for(let k=0;k<3;k++)plushSet(g,c,t,1,.01)};
  v.anch={};for(const c of['down','getup']){const D=plushDur(g,c),a=[];if(!(D>0))continue;for(let k=0;k<=10;k++){set(c,D*k/10);a.push(.15-mid())}v.anch[c]={D,a}}set('idle',.5);g.position.copy(px);g.rotation.y=ry;g.updateMatrixWorld(true)}
-export function setFighters(ids,ready,o){o=o||{};bigHead=!!o.big;for(const f of fx){f.life=0;f.s.visible=false}for(const q of rings){q.life=0;q.m.visible=false}for(const v of FV){scene.remove(v.g);for(const m of v.mats||[])m.dispose()}for(const [,m] of shotV)scene.remove(m.g);shotV.clear();let n=0;FV=ids.map((b,i)=>{const v={i,id:BEARS[b].id,ok:false,wt:0,it:i*1.3,ry:i?-1.57:1.57,aw:0,ad:V3().set(i?-1:1,0,0),tip:V3(),x:0,z:0,y:0,spin:0,hop:0,off:0,anch:null,glow:null,line:null,mats:[],fxc:0};{const lk=(o.looks||[])[i]||{},fxd=FXS[lk.fx];v.fxc=fxd?fxd.c:0;v.paint=PAINTS[lk.paint]||null}
-  v.g=plushFighter('apoc-'+v.id,1.5,()=>{try{anchors(v)}catch(e){v.anch=null}v.ok=true;const P=v.paint;if(P)v.g.traverse(q=>{if(q.isSkinnedMesh){const m=q.material=q.material.clone();m.color.setRGB(P.c[0],P.c[1],P.c[2]);if(P.metal!=null){m.roughnessMap=m.metalnessMap=null;m.metalness=P.metal;m.roughness=P.rough;m.envMapIntensity=P.flat?2.2:1.6}if(P.emi){m.emissive.setHex(P.emi);m.emissiveIntensity=P.ei;m.emissiveMap=m.map}if(P.flat){m.map=null;m.emissiveMap=null}m.needsUpdate=true;v.mats.push(m)}});if(++n===ids.length&&ready)ready()});scene.add(v.g);
+export function setFighters(ids,ready,o){o=o||{};bigHead=!!o.big;for(const f of fluff){f.life=0;f.s.visible=false}for(const f of fx){f.life=0;f.s.visible=false}for(const q of rings){q.life=0;q.m.visible=false}for(const v of FV){scene.remove(v.g);for(const m of v.mats||[])m.dispose()}for(const [,m] of shotV)scene.remove(m.g);shotV.clear();let n=0;FV=ids.map((b,i)=>{const v={i,id:BEARS[b].id,ok:false,wt:0,it:i*1.3,ry:i?-1.57:1.57,aw:0,ad:V3().set(i?-1:1,0,0),tip:V3(),x:0,z:0,y:0,spin:0,hop:0,off:0,up:0,anch:null,glow:null,line:null,mats:[],fxc:0};{const lk=(o.looks||[])[i]||{},fxd=FXS[lk.fx];v.fxc=fxd?fxd.c:0;v.paint=PAINTS[lk.paint]||null}
+  v.g=plushFighter('apoc-'+v.id,1.5,()=>{try{anchors(v)}catch(e){v.anch=null}try{plushProbes(v.g,PROBES[v.id])}catch(e){}try{seams(v)}catch(e){v.seams=[]}v.ok=true;const P=v.paint;if(P)v.g.traverse(q=>{if(q.isSkinnedMesh){const m=q.material=q.material.clone();m.color.setRGB(P.c[0],P.c[1],P.c[2]);if(P.metal!=null){m.roughnessMap=m.metalnessMap=null;m.metalness=P.metal;m.roughness=P.rough;m.envMapIntensity=P.flat?2.2:1.6}if(P.emi){m.emissive.setHex(P.emi);m.emissiveIntensity=P.ei;m.emissiveMap=m.map}if(P.flat){m.map=null;m.emissiveMap=null}m.needsUpdate=true;v.mats.push(m)}});if(++n===ids.length&&ready)ready()});scene.add(v.g);
   v.glow=new T.PointLight(0xff3a20,0,5,1.5);v.g.add(v.glow);v.glow.position.y=1.1;return v});return FV}
+/* ---------- stuffing: what a plush bear is full of ----------
+   Tufts fly out of every blow, float down, and lie on the floor for a while. They have a pool of their own so they never crowd out sparks and smoke. */
+function fluffPic(){const c=canvas(64,64),g=c.getContext('2d'),r=rng(7);for(let k=0;k<9;k++){const x=32+(r()-.5)*26,y=32+(r()-.5)*26,rad=9+r()*9,gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,'rgba(246,240,228,.7)');gr.addColorStop(1,'rgba(230,220,200,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.userData.keep=true;return t}
+function tuft(x,y,z,vx,vy,vz,size){if(!fluff.length)return;if(!fluffTex)fluffTex=fluffPic();let f=null;for(const q of fluff){if(q.life<=0){f=q;break}if(!f||q.life<f.life)f=q}
+ const s=f.s,m=s.material;if(m.map!==fluffTex){m.map=fluffTex;m.needsUpdate=true}const w=.82+Math.random()*.18;m.color.setRGB(w,w*.97,w*.9);m.rotation=Math.random()*6.28;m.opacity=1;s.position.set(x,y,z);s.visible=true;
+ f.vx=vx;f.vy=vy;f.vz=vz;f.rs=rr()*5;f.z=size*(.7+Math.random()*.6);f.life=f.max=7+Math.random()*5;f.rest=false;f.ph=Math.random()*6.28;s.scale.set(f.z,f.z,1)}
+/* n tufts out of a spot, thrown mostly along (dx,dz) */
+function stuff(x,y,z,dx,dz,n,pw){if(SMALL)n=Math.ceil(n*.6);for(let k=0;k<n;k++){const sp=pw*(1+Math.random()*3.2),a=rr()*1.1,c=Math.cos(a),s=Math.sin(a);tuft(x+rr()*.12,y+rr()*.15,z+rr()*.12,(dx*c-dz*s)*sp+rr()*.7,1.2+Math.random()*3.2*pw,(dx*s+dz*c)*sp+rr()*.7,.13+Math.random()*.1)}}
+function fluffStep(dt){for(const f of fluff)if(f.life>0){f.life-=dt;const s=f.s;if(f.life<=0){s.visible=false;continue}
+  if(!f.rest){f.vy-=5.5*dt;const d=Math.max(0,1-2.3*dt);f.vx*=d;f.vz*=d;f.vy*=Math.max(0,1-1.1*dt);f.vx+=Math.sin(clock*6+f.ph)*.9*dt;s.position.x+=f.vx*dt;s.position.y+=f.vy*dt;s.position.z+=f.vz*dt;s.material.rotation+=f.rs*dt;
+   const d2=s.position.x*s.position.x+s.position.z*s.position.z;if(s.position.y<=.06&&f.vy<0&&d2<(RAD+.6)*(RAD+.6)){f.rest=true;s.position.y=.045+Math.random()*.03;f.life=Math.min(f.life,5+Math.random()*4);s.scale.set(f.z*1.15,f.z*.8,1)}else if(s.position.y<-6)f.life=0}
+  s.material.opacity=Math.min(1,f.life/1.2)}}
+/* ---------- torn seams: where the stuffing shows as he takes a beating ---------- */
+function seamParts(){if(seamGeo)return;const P=[],C=[],N=[],r=rng(23);
+ /* a lump of stuffing: a soft, uneven ball, a little flattened, pale, shaded smooth */
+ const ico=new T.IcosahedronGeometry(1,2).toNonIndexed(),ip=ico.attributes.position,bump=new Map(),lump=(x,y,z)=>{const k=Math.round(x*40)+','+Math.round(y*40)+','+Math.round(z*40);if(!bump.has(k))bump.set(k,.84+r()*.3);const q=bump.get(k);return [x*q*.92,y*q*.92,z*q*.5+.12]};
+ for(let i=0;i<ip.count;i++){const x=ip.getX(i),y=ip.getY(i),z=ip.getZ(i),w=.93+r()*.07;P.push(...lump(x,y,z));N.push(x,y,z);C.push(w,w*.98,w*.93)}
+ /* torn cloth standing up round it */
+ for(let k=0;k<9;k++){const a=k/9*6.2832+r()*.3,w=.36+r()*.12,h=.5+r()*.7,ca=Math.cos(a),sa=Math.sin(a),d=.2+r()*.1,col=[d*1.3,d*.8,d*.5],p1=[Math.cos(a-w)*.95,Math.sin(a-w)*.95,-.1],p2=[Math.cos(a+w)*.95,Math.sin(a+w)*.95,-.1],p3=[ca*(1.45+h*.55),sa*(1.45+h*.55),.3+h*.45];
+  P.push(...p1,...p2,...p3);for(let q=0;q<3;q++){N.push(ca*.6,sa*.6,.55);C.push(...col)}}
+ seamGeo=new T.BufferGeometry();seamGeo.setAttribute('position',new T.Float32BufferAttribute(P,3));seamGeo.setAttribute('color',new T.Float32BufferAttribute(C,3));seamGeo.setAttribute('normal',new T.Float32BufferAttribute(N,3));seamGeo.userData.keep=true;
+ seamMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,emissive:0x2c2a27});seamMat.userData.keep=true;
+ if(!fluffTex)fluffTex=fluffPic();seamFluff=new T.SpriteMaterial({map:fluffTex,transparent:true,depthWrite:false,opacity:.95});seamFluff.userData.keep=true}
+/* six places a seam can go: chest and thigh first, then belly and arm, then head and back */
+const SEAMS=[['Spine2',[-.35,.15,1],1,.105],['RightUpLeg',[-.45,0,1],1,.085],['Spine',[.35,-.1,1],2,.11],['RightArm',[-1,.25,.35],2,.08],['Head',[-.65,.45,.65],3,.1],['Spine1',[.25,.1,-1],3,.11]];
+function seams(v){const g=v.g,px=g.position.clone(),ry=g.rotation.y;v.seams=[];seamParts();g.position.set(0,0,0);g.rotation.y=0;for(let k=0;k<3;k++)plushSet(g,'idle',.5,1,.01);
+ for(const [bone,dir,lvl,size] of SEAMS){const sp=plushSpot(g,bone,dir);if(!sp)continue;const m=new T.Mesh(seamGeo,seamMat),s=size/sp.scale;m.position.copy(sp.pos).addScaledVector(sp.nrm,-s*.35);m.quaternion.setFromUnitVectors(_b.set(0,0,1),sp.nrm);m.scale.setScalar(.001);m.visible=false;m.castShadow=false;m.userData.keep=true;{const q=new T.Sprite(seamFluff);q.scale.set(1.7,1.7,1);q.position.set(0,0,.45);q.userData.keep=true;m.add(q)}sp.bone.add(m);v.seams.push({m,lvl,s,on:false,k:0})}
+ g.position.copy(px);g.rotation.y=ry;g.updateMatrixWorld(true)}
+/* each frame: open the seams his health has earned, and let the open ones shed */
+function seamStep(v,p,dt){if(!v.seams||!v.seams.length)return;const h=p.max>1?p.hp/p.max:p.hp>0?1:0,lvl=h<=.25?3:h<=.5?2:h<=.75?1:0;
+ for(const t of v.seams){const want=lvl>=t.lvl;if(want&&!t.on){t.on=true;t.k=0;t.m.visible=true;t.m.getWorldPosition(_a);stuff(_a.x,_a.y,_a.z,-p.fx,-p.fz,7,.8);said.push('rip')}else if(!want&&t.on){t.on=false;t.m.visible=false}
+  if(t.on&&t.k<1){t.k=Math.min(1,t.k+dt*6);const e=1-(1-t.k)*(1-t.k);t.m.scale.setScalar(t.s*(.2+.8*e)*(1+.25*Math.sin(t.k*3.14)))}}
+ if(lvl>=2&&Math.random()<dt*(lvl-1)*.9){const o=v.seams.filter(t=>t.on);if(o.length){o[(Math.random()*o.length)|0].m.getWorldPosition(_a);tuft(_a.x,_a.y,_a.z,rr()*.5,.3+Math.random()*.6,rr()*.5,.11)}}}
 function spawn(tex,x,y,z,o){for(const f of fx)if(f.life<=0){const s=f.s,m=s.material;m.map=tex;m.blending=o.add?T.AdditiveBlending:T.NormalBlending;m.color.setHex(o.col||0xffffff);m.rotation=o.rot||0;m.needsUpdate=true;s.position.set(x,y,z);s.visible=true;
   f.life=f.max=o.life||.4;f.vx=o.vx||0;f.vy=o.vy||0;f.vz=o.vz||0;f.g=o.g||0;f.s0=o.s0||.3;f.s1=o.s1==null?f.s0:o.s1;f.a=o.a==null?1:o.a;f.drag=o.drag||0;return f}return null}
 function ring(x,y,z,col,s1,life,flat){for(const q of rings)if(q.life<=0){q.life=q.max=life;q.s1=s1;q.m.material.color.setHex(col);q.m.position.set(x,y,z);q.flat=flat;if(flat)q.m.rotation.set(-Math.PI/2,0,0);q.m.visible=true;return}}
@@ -149,12 +184,14 @@ function burst(x,y,z,kind,n,pw,col){for(let k=0;k<n;k++){const a=Math.random()*6
   else if(kind==='fire')spawn(TX.fire,x,y,z,{add:1,life:.3+Math.random()*.4,vx:Math.cos(a)*sp,vy:1+u*3,vz:Math.sin(a)*sp,s0:.5,s1:1.3,a:.9});
   else if(kind==='smoke')spawn(TX.smoke,x,y,z,{life:.8+Math.random()*.8,vx:Math.cos(a)*sp*.5,vy:1+u*1.5,vz:Math.sin(a)*sp*.5,s0:.5,s1:1.9,a:.55,drag:1})}}
 /* what happened this instant, as told by the rules */
-export function events(ev,G,snd){for(const e of ev){const y=e.y||1;
+export function events(ev,G,snd){while(said.length)snd(said.pop());for(const e of ev){const y=e.y||1;
   switch(e.k){
-  case 'hit':{const fc=FV[e.by]?FV[e.by].fxc:0;burst(e.x,y,e.z,'puff',e.heavy?12:6,e.heavy?3:2);burst(e.x,y,e.z,'spark',(e.heavy?10:5)+(fc?4:0),e.heavy?3:2,fc);spawn(fc?TX.white:TX.spark,e.x,y,e.z,{add:1,life:fc?.2:.14,s0:e.heavy?1.5:.9,s1:e.heavy?2.6:1.5,col:fc,a:fc?.75:1});shake=Math.max(shake,e.heavy?.3:.12);if(e.heavy||fc)ring(e.x,y,e.z,fc||0xffe08a,e.heavy?2.2:1.3,.25,false);if(e.heavy){flashL.intensity=9;flashL.position.set(e.x,y+.5,e.z);flashL.color.setHex(fc||0xffd9a0)}}snd(e.heavy?'hitH':'hit',e);break;
+  case 'hit':{const fc=FV[e.by]?FV[e.by].fxc:0;burst(e.x,y,e.z,'puff',e.heavy?12:6,e.heavy?3:2);burst(e.x,y,e.z,'spark',(e.heavy?10:5)+(fc?4:0),e.heavy?3:2,fc);spawn(fc?TX.white:TX.spark,e.x,y,e.z,{add:1,life:fc?.2:.14,s0:e.heavy?1.5:.9,s1:e.heavy?2.6:1.5,col:fc,a:fc?.75:1});shake=Math.max(shake,e.heavy?.3:.12);if(e.heavy||fc)ring(e.x,y,e.z,fc||0xffe08a,e.heavy?2.2:1.3,.25,false);if(e.heavy){flashL.intensity=9;flashL.position.set(e.x,y+.5,e.z);flashL.color.setHex(fc||0xffd9a0)}
+   /* and the stuffing: out of him, the way the blow was going */
+   {const A=G.F[e.by],B=G.F[e.i];if(A&&B){const dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1;stuff(e.x,y,e.z,dx/l,dz/l,e.heavy?11:5,e.heavy?1.5:1)}}}snd(e.heavy?'hitH':'hit',e);break;
   case 'block':burst(e.x,y,e.z,'blue',e.heavy?9:5,2);ring(e.x,y,e.z,0x9fd8ff,e.heavy?1.5:1,.18,false);shake=Math.max(shake,e.heavy?.12:.05);snd('block',e);break;
-  case 'thud':burst(e.x,.1,e.z,'dust',8,2.5);shake=Math.max(shake,.15);snd('thud');break;
-  case 'wall':burst(e.x,1.1,e.z,'spark',14,3.5);burst(e.x,1,e.z,'dust',8,2);shake=.4;snd('wall');break;
+  case 'thud':burst(e.x,.1,e.z,'dust',8,2.5);stuff(e.x,.2,e.z,rr(),rr(),4,.6);shake=Math.max(shake,.15);snd('thud');break;
+  case 'wall':burst(e.x,1.1,e.z,'spark',14,3.5);burst(e.x,1,e.z,'dust',8,2);{const l=Math.hypot(e.x,e.z)||1;stuff(e.x,1.1,e.z,-e.x/l,-e.z/l,9,1.1)}shake=.4;snd('wall');break;
   case 'launch':ring(G.F[e.i].x,.1,G.F[e.i].z,0xffffff,2.4,.3,true);snd('launch');break;
   case 'swing':snd('swing',e);break;
   case 'special':snd('special',e);break;
@@ -163,7 +200,10 @@ export function events(ev,G,snd){for(const e of ev){const y=e.y||1;
   case 'grab':snd('grab');break;case 'break':burst((G.F[0].x+G.F[1].x)/2,1.2,(G.F[0].z+G.F[1].z)/2,'blue',10,3);snd('block',{heavy:1});break;
   case 'thrown':shake=.3;break;case 'hooked':snd('hook');break;
   case 'rage':snd('rage');break;
-  case 'ko':shake=.7;flashL.intensity=20;snd('ko');break}}}
+  case 'ko':shake=.7;flashL.intensity=20;
+   /* the knockout: he bursts. Everything after this plays slowly for a moment (the game loop slows the clock). */
+   for(const f of G.F)if(e.w<0||f.i!==e.w){const o=G.F[1-f.i],dx=f.x-o.x,dz=f.z-o.z,l=Math.hypot(dx,dz)||1;stuff(f.x,f.y+1,f.z,dx/l,dz/l,SMALL?34:44,2);for(let k=0;k<10;k++)tuft(f.x+rr()*.3,f.y+1+rr()*.3,f.z+rr()*.3,rr()*4,3+Math.random()*4,rr()*4,.2);ring(f.x,f.y+1,f.z,0xffffff,3.2,.4,false);flashL.position.set(f.x,f.y+1.4,f.z);flashL.color.setHex(0xffffff)}
+   snd('ko');break}}}
 const loop=(t,d)=>((t%d)+d)%d;
 /* choose the movement and the moment in it for one bear, from what the rules say he is doing */
 function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0;v.it+=dt;const D=n=>plushDur(g,n);
@@ -200,7 +240,9 @@ function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0;v.i
  v.x+=(p.x-v.x)*fl;v.z+=(p.z-v.z)*fl;v.y=p.y;g.position.set(v.x+p.fx*(v.hop+v.off),v.y,v.z+p.fz*(v.hop+v.off));let ry=Math.atan2(p.fx,p.fz);if(spin){v.spin+=dt*17;ry+=v.spin}else v.spin=0;let d=ry-v.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;v.ry+=spin||snapNow?d:d*.35;g.rotation.y=v.ry;
  /* point the weapon when a move needs it pointed */
  v.aw+=(aim-v.aw)*(aim>v.aw?.35:.15);if(v.aw>.02){const dy=(o.y+1.05-1.25)/Math.max(1.2,Math.hypot(o.x-p.x,o.z-p.z));_a.set(p.fx,Math.max(-.5,Math.min(.6,dy)),p.fz).normalize();v.ad.lerp(_a,.4).normalize();g.updateMatrixWorld(true);plushAim(g,v.ad,Math.min(1,v.aw))}
- g.updateMatrixWorld(true);if(!plushTip(g,v.tip))v.tip.set(p.x+p.fx*.8,1.2,p.z+p.fz*.8);
+ /* on the floor, not in it: lift him if any of his body is under the boards, then swing the weapon arm up if the weapon still is */
+ {const lift=plushLift(g,.02);v.up+=(lift-v.up)*(snapNow?1:.5);if(v.up>.002)g.position.y=v.y+v.up;const left=plushFloor(g,.03);if(left)g.position.y+=left}
+ g.updateMatrixWorld(true);seamStep(v,p,dt);if(!plushTip(g,v.tip))v.tip.set(p.x+p.fx*.8,1.2,p.z+p.fz*.8);
  v.glow.intensity+=((p.rage?4+Math.sin(clock*9)*1.5:0)-v.glow.intensity)*.1;if(p.rage&&Math.random()<.25)spawn(TX.red,p.x+rr()*.6,.4+Math.random()*1.3,p.z+rr()*.6,{add:1,life:.5,vy:1.4,s0:.12,s1:.02})}
 /* weapons in use: flame, the saw rush, the whirl */
 function weaponFx(v,p,dt){if(p.st!=='atk')return;const m=MOVES[p.mv],mv=m.base||p.mv,[su,ae]=frames(p,m),on=p.t>su&&p.t<=ae,t=v.tip,fc=v.fxc,far=mv!==p.mv?1.25:1;
@@ -234,7 +276,7 @@ export function frame(G,dt,opt){clock+=dt;opt=opt||{};snapNow=!!opt.snap;const [
  if(FV.length===2&&FV[0].ok&&FV[1].ok){pose(FV[0],p,q,G,dt);pose(FV[1],q,p,G,dt);weaponFx(FV[0],p,dt);weaponFx(FV[1],q,dt);shotsView(G,dt)}
  for(const f of fx)if(f.life>0){f.life-=dt;const s=f.s,k=1-f.life/f.max;if(f.life<=0){s.visible=false;continue}f.vy-=f.g*dt;if(f.drag){const d=Math.max(0,1-f.drag*dt);f.vx*=d;f.vz*=d;f.vy*=d}s.position.x+=f.vx*dt;s.position.y+=f.vy*dt;s.position.z+=f.vz*dt;if(s.position.y<.03&&f.g){s.position.y=.03;f.vy*=-.3}const z=f.s0+(f.s1-f.s0)*k;s.scale.set(z,z,1);s.material.opacity=f.a*(1-k*k)}
  for(const r of rings)if(r.life>0){r.life-=dt;const k=1-r.life/r.max;if(r.life<=0){r.m.visible=false;continue}const z=.2+r.s1*k;r.m.scale.set(z,z,z);r.m.material.opacity=.9*(1-k);if(!r.flat)r.m.lookAt(cam.position)}
- if(flashL)flashL.intensity*=.8;if(showL)showL.intensity=opt.show?2.4:0;
+ fluffStep(dt);if(flashL)flashL.intensity*=.8;if(showL)showL.intensity=opt.show?2.4:0;
  for(const c of crowd)plushPlay(c.g,'idle',dt*c.r);
  for(const f of fires){if(Math.random()<.4)spawn(TX.fire,f[0]+rr()*.35,f[1],f[2]+rr()*.35,{add:1,life:.45+Math.random()*.25,vy:2.1+Math.random(),s0:.75,s1:.12,a:.9});f[3].intensity=f[4]*(.72+Math.random()*.4)}
  if(motes){motes.rotation.y+=dt*.03;motes.position.y=Math.sin(clock*.3)*.3}
@@ -244,10 +286,10 @@ export function frame(G,dt,opt){clock+=dt;opt=opt||{};snapNow=!!opt.snap;const [
  /* the camera stands side-on to the two bears and backs away as they part */
  const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,sep=Math.hypot(q.x-p.x,q.z-p.z),nx=-G.cz,nz=G.cx,fov=cam.aspect<1.25?48:36,th=Math.tan(fov*Math.PI/360)*cam.aspect;if(cam.fov!==fov)cam.fov=fov;let dist=Math.max(4.3,(sep/2+1.6)/th)+Math.max(p.y,q.y)*.9,hgt=1.5+sep*.06+Math.max(p.y,q.y)*.5,tx=mx,ty=1.05+Math.max(p.y,q.y)*.45,tz=mz,ang=0;
  if(G.phase==='intro'){const k=1-Math.min(1,G.pt/100);ang=k*k*1.1;dist+=k*3;hgt+=k*1.2}
- if(G.phase==='ko'||G.phase==='over'){orbit+=dt*.25;const w=G.rw,f=w>=0&&G.pt>70?G.F[w]:w>=0?G.F[1-w]:null;if(f){tx+=(f.x-mx)*.7;tz+=(f.z-mz)*.7}dist*=.8;ang=Math.sin(orbit)*.5}else orbit=0;
+ if(G.phase==='ko'||G.phase==='over'){orbit+=dt*.25;const w=G.rw,f=w>=0&&G.pt>70?G.F[w]:w>=0?G.F[1-w]:null;if(f){tx+=(f.x-mx)*.7;tz+=(f.z-mz)*.7}dist*=opt.slow?.74:.8;ang=Math.sin(orbit)*.5}else orbit=0;
  if(opt.menu){orbit+=dt*.12;ang=orbit;dist=11;hgt=3;tx=0;tz=0;ty=1}
  /* the garage: one bear on show, turning slowly */
- if(opt.show){ang=0;dist=cam.aspect<1?3.7:3.3;hgt=1.2;ty=.86;if(FV.length===1&&FV[0].ok){const g=FV[0].g;plushSet(g,'idle',loop(clock,plushDur(g,'idle')),dt,.2);if(bigHead){const hd=plushBone(g,'Head');if(hd)hd.scale.setScalar(1.8)}g.position.set(0,0,0);g.rotation.y=.3+Math.sin(clock*.45)*.75}}
+ if(opt.show){ang=0;dist=cam.aspect<1?3.7:3.3;hgt=1.2;ty=.86;if(FV.length===1&&FV[0].ok){const g=FV[0].g;plushSet(g,'idle',loop(clock,plushDur(g,'idle')),dt,.2);if(bigHead){const hd=plushBone(g,'Head');if(hd)hd.scale.setScalar(1.8)}g.position.set(0,0,0);g.rotation.y=.3+Math.sin(clock*.45)*.75;g.position.y=plushLift(g,.02);g.position.y+=plushFloor(g,.03)}}
  cam.updateProjectionMatrix();const cutAt=opt.menu?-50:dist-.5;
  const ca=Math.cos(ang),sa=Math.sin(ang),ox=nx*ca-nz*sa,oz=nz*ca+nx*sa;_a.set(tx+ox*dist,hgt,tz+oz*dist);_b.set(tx,ty,tz);const k=opt.snap?1:.12;if(opt.show){camP.lerp(_a,.25);camT.lerp(_b,.3)}else{camP.lerp(_a,k);camT.lerp(_b,k*1.3>1?1:k*1.3)}
  if(shake>.002){cam.position.set(camP.x+rr()*shake*.5,camP.y+rr()*shake*.5,camP.z+rr()*shake*.5);shake*=.86}else cam.position.copy(camP);cam.lookAt(camT);

@@ -53,6 +53,36 @@ const _q1=new T.Quaternion(),_q2=new T.Quaternion(),_q3=new T.Quaternion(),_v1=n
 function arm(g){const p=g.userData.plush;if(!p)return null;if(p.arm===undefined){p.arm=null;p.r.traverse(o=>{if(o.userData.nm==='LeftArm'&&o.userData.tip)p.arm=o})}return p.arm}
 export function plushAim(g,dir,w){const b=arm(g);if(!b||w<=0)return false;b.parent.getWorldQuaternion(_q1);_v1.fromArray(b.userData.tip).normalize();_v2.copy(_v1).applyQuaternion(b.quaternion).applyQuaternion(_q1);
  _q2.setFromUnitVectors(_v2,_v1.copy(dir).normalize());_q3.copy(_q1).invert().multiply(_q2).multiply(_q1).multiply(b.quaternion);b.quaternion.slerp(_q3,Math.min(1,w));return true}
+/* Keep a scrap bear on the floor and his weapon out of it. The movements were made for a bare paw on an ordinary body, so a long weapon on
+   that arm dips under the boards in many of them, and a bear lying down sinks into them. A few points round the outside of the weapon,
+   and a few round the outside of the rest of him, are picked once per model; after each pose they say how low he has got.
+   plushLift: how far the body would have to rise to clear the floor. plushFloor: swing the weapon arm up about the shoulder just far enough. */
+const DIRS=[];for(let x=-2;x<=2;x++)for(let y=-2;y<=2;y++)for(let z=-2;z<=2;z++)if(x||y||z)DIRS.push([x,y,z]);
+const _p=new T.Vector3(),_s=new T.Vector3(),_ax=new T.Vector3(),_up=new T.Vector3(0,1,0);
+function probes(g){const p=g.userData.plush;if(p.probe!==undefined)return p.probe;p.probe=null;const b=arm(g);if(!b)return null;const chain=new Set();b.traverse(o=>chain.add(o));const wp=[],bd=[];
+ p.r.traverse(m=>{if(!m.isSkinnedMesh||!m.getVertexPosition)return;const bones=m.skeleton.bones,si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,pos=m.geometry.attributes.position,n=pos.count,bw=new Array(DIRS.length),bb=new Array(DIRS.length);
+  for(let i=0;i<n;i++){let bi=0,top=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>top){top=w;bi=si.getComponent(i,k)}}const best=chain.has(bones[bi])?bw:bb,x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   for(let d=0;d<DIRS.length;d++){const D=DIRS[d],v=x*D[0]+y*D[1]+z*D[2],c=best[d];if(!c||v>c[0])best[d]=[v,i]}}
+  for(const [best,out] of[[bw,wp],[bb,bd]]){const seen=new Set();for(const c of best)if(c&&!seen.has(c[1])){seen.add(c[1]);out.push([m,c[1]])}}});
+ return p.probe=wp.length||bd.length?{wp,bd}:null}
+/* A spot on the outside of one part of him: of the points led by the named bone, the one that sticks out farthest along dir
+   (a direction in the bear's own frame; forward is +z). Gives the bone, the spot and the way out from it in the bone's own frame,
+   and the bone's size in the world. Call with him standing at rest. */
+export function plushSpot(g,name,dir){const bone=plushBone(g,name);if(!bone)return null;g.updateMatrixWorld(true);const bw=bone.getWorldPosition(new T.Vector3()),d=new T.Vector3().fromArray(dir).normalize().applyQuaternion(g.getWorldQuaternion(new T.Quaternion()));let best=-1e9,bp=null;
+ g.traverse(m=>{if(!m.isSkinnedMesh||!m.getVertexPosition)return;const bones=m.skeleton.bones,want=bones.indexOf(bone);if(want<0)return;const si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,n=si.count;
+  for(let i=0;i<n;i++){let bi=0,top=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>top){top=w;bi=si.getComponent(i,k)}}if(bi!==want)continue;m.getVertexPosition(i,_p);_p.applyMatrix4(m.matrixWorld);const v=(_p.x-bw.x)*d.x+(_p.y-bw.y)*d.y+(_p.z-bw.z)*d.z;if(v>best){best=v;bp=_p.clone()}}});
+ if(!bp)return null;const out=bp.clone().sub(bw).normalize().lerp(d,.5).normalize(),qi=bone.getWorldQuaternion(new T.Quaternion()).invert();return {bone,pos:bone.worldToLocal(bp.clone()),nrm:out.applyQuaternion(qi).normalize(),scale:bone.getWorldScale(new T.Vector3()).x||1}}
+/* more points to watch, found ahead of time by trying every movement (probes.js): {bd:[[mesh,point]…],wp:[…]}, meshes counted in the order they are met */
+export function plushProbes(g,extra){const p=g.userData.plush;if(!p||!arm(g)||!extra)return;const pr=probes(g)||(p.probe={wp:[],bd:[]}),ms=[];g.traverse(o=>{if(o.isSkinnedMesh)ms.push(o)});
+ for(const k of['bd','wp']){const have=new Set(pr[k].map(e=>ms.indexOf(e[0])+':'+e[1]));for(const [mi,i] of extra[k]||[]){const m=ms[mi];if(m&&m.getVertexPosition&&i<m.geometry.attributes.position.count&&!have.has(mi+':'+i)){have.add(mi+':'+i);pr[k].push([m,i])}}}}
+export function plushLift(g,floor){const p=g.userData.plush;if(!p||!arm(g))return 0;const pr=probes(g);if(!pr||!pr.bd.length)return 0;g.updateMatrixWorld(true);let low=1e9;for(const [m,i] of pr.bd){m.getVertexPosition(i,_p);_p.applyMatrix4(m.matrixWorld);if(_p.y<low)low=_p.y}return low<floor?floor-low:0}
+/* returns what is still under the floor after the arm has done what it can (a bear lying on his weapon): the caller lifts him by that */
+export function plushFloor(g,floor){const p=g.userData.plush,b=p&&arm(g);if(!b)return 0;const pr=probes(g);if(!pr||!pr.wp.length)return 0;let left=0;
+ for(let pass=0;pass<5;pass++){g.updateMatrixWorld(true);let low=1e9,lx=0,lz=0;for(const [m,i] of pr.wp){m.getVertexPosition(i,_p);_p.applyMatrix4(m.matrixWorld);if(_p.y<low){low=_p.y;lx=_p.x;lz=_p.z}}
+  left=low<floor?floor-low:0;if(!left||pass===4)break;b.getWorldPosition(_s);_v1.set(lx-_s.x,low-_s.y,lz-_s.z);const L=_v1.length();if(L<.05)break;
+  const now=Math.asin(Math.max(-1,Math.min(1,_v1.y/L))),want=Math.asin(Math.max(-1,Math.min(1,(floor-_s.y)/L))),da=Math.min(1.3,want-now+.015);if(da<=0)break;
+  _ax.crossVectors(_v1,_up);if(_ax.lengthSq()<1e-6)_ax.set(1,0,0).applyQuaternion(g.quaternion);_ax.normalize();_q2.setFromAxisAngle(_ax,da);b.parent.getWorldQuaternion(_q1);_q3.copy(_q1).invert().multiply(_q2).multiply(_q1).multiply(b.quaternion);b.quaternion.copy(_q3)}
+ return left>.004?left:0}
 /* where the weapon's tip is in the world just now */
 export function plushTip(g,out){const b=arm(g);if(!b)return null;b.updateWorldMatrix(true,false);return out.fromArray(b.userData.tip).applyMatrix4(b.matrixWorld)}
 

@@ -1,7 +1,7 @@
 /* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
-import * as V from './view.js?v=8';
-import * as F from './fight.js?v=8';
-import * as Snd from './sound.js?v=4';
+import * as V from './view.js?v=11';
+import * as F from './fight.js?v=11';
+import * as Snd from './sound.js?v=10';
 import {Shop} from './shop.js?v=8';
 const {L,R,U,D,A,B,C,S,BEARS,MOVES,FPS,MODS,RULES}=F;
 const $=id=>document.getElementById(id),TOUCH=matchMedia('(pointer:coarse)').matches,TEST=location.search.includes('tbtest');
@@ -9,7 +9,7 @@ let SV={snd:true,mus:true,lvl:1,rounds:2,best:-1};try{Object.assign(SV,JSON.pars
 const save=()=>{try{localStorage.setItem('tacbear',JSON.stringify(SV))}catch(e){}};
 V.init($('cv'));Snd.setOn(SV.snd,SV.mus);
 const menuG={F:[{x:-1.6,z:0,y:0},{x:1.6,z:0,y:0}],cx:1,cz:0,phase:'menu',shots:[],pt:0,rw:-1,ev:[]};
-let mode='',G=null,picks=[0,1],arena=0,arenaSel=-1,ladder=[],stage=0,lvl=1,paused=false,net=null,run=false,acc=0,last=performance.now(),endAt=0,dummy=0,coT=[0,0],wasMoves=false,cur={mods:[[],[]],looks:[{},{}],rules:[]},turbo=false,garOn=false;
+let mode='',G=null,picks=[0,1],arena=0,arenaSel=-1,ladder=[],stage=0,lvl=1,paused=false,net=null,run=false,acc=0,last=performance.now(),endAt=0,dummy=0,coT=[0,0],wasMoves=false,cur={mods:[[],[]],looks:[{},{}],rules:[]},turbo=false,garOn=false,koT=0;
 const SCR=['cover','title','pick','lobby','how','pause','end','load','shop','garage','admin'];
 function show(id){for(const s of SCR)$(s).classList.toggle('hide',s!==id)}
 const LV=['Easy','Normal','Hard'];
@@ -33,13 +33,13 @@ if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 /* if the page was already zoomed when a fight starts, setting the page scale again puts it back */
 function unzoom(){if(!VP)return;VP.setAttribute('content',VPC+',shrink-to-fit=no');requestAnimationFrame(()=>VP.setAttribute('content',VPC))}
 addEventListener('blur',()=>keys.clear());addEventListener('pointerdown',()=>Snd.unlock(),{passive:true});
-const KA={KeyA:L,KeyD:R,KeyW:U,KeyS:D,KeyF:A,KeyG:B,KeyH:C,KeyT:S},KB={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyK:A,KeyL:B,Semicolon:C,KeyO:S,Numpad1:A,Numpad2:B,Numpad3:C,Numpad5:S},KS={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyJ:A,KeyK:B,KeyL:C,KeyI:S,KeyZ:A,KeyX:B,KeyC:C,KeyV:S};
+const KA={KeyA:L,KeyD:R,KeyW:U,KeyS:D,KeyF:A,KeyG:B,KeyH:C,KeyT:S,KeyR:A|B},KB={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyK:A,KeyL:B,Semicolon:C,KeyO:S,KeyI:A|B,Numpad1:A,Numpad2:B,Numpad3:C,Numpad5:S,Numpad4:A|B},KS={ArrowLeft:L,ArrowRight:R,ArrowUp:U,ArrowDown:D,KeyJ:A,KeyK:B,KeyL:C,KeyI:S,KeyU:A|B,KeyZ:A,KeyX:B,KeyC:C,KeyV:S,KeyB:A|B};
 const kb=m=>{let b=0;for(const k of keys)if(m[k])b|=m[k];for(const k of taps)if(m[k])b|=m[k];return b};
-function gp(i){const p=navigator.getGamepads?navigator.getGamepads()[i]:null;if(!p||!p.connected)return 0;let b=0;const ax=p.axes,pr=n=>p.buttons[n]&&p.buttons[n].pressed;if(ax[0]<-.45||pr(14))b|=L;if(ax[0]>.45||pr(15))b|=R;if(ax[1]<-.55||pr(12))b|=U;if(ax[1]>.55||pr(13))b|=D;if(pr(2))b|=A;if(pr(0))b|=B;if(pr(3)||pr(1))b|=C;if(pr(4)||pr(5)||pr(7))b|=S;return b}
+function gp(i){const p=navigator.getGamepads?navigator.getGamepads()[i]:null;if(!p||!p.connected)return 0;let b=0;const ax=p.axes,pr=n=>p.buttons[n]&&p.buttons[n].pressed;if(ax[0]<-.45||pr(14))b|=L;if(ax[0]>.45||pr(15))b|=R;if(ax[1]<-.55||pr(12))b|=U;if(ax[1]>.55||pr(13))b|=D;if(pr(2))b|=A;if(pr(0))b|=B;if(pr(3)||pr(1))b|=C;if(pr(4)||pr(5)||pr(7))b|=S;if(pr(6))b|=A|B;return b}
 let fake=null,frozen=false;
 function input(i){if(fake)return fake[i]|0;const two=mode==='versus';let b=tb[i]|tl[i]|gp(i);if(i===0)b|=kb(KA)|(two?0:kb(KS));else b|=kb(KB);if((b&L)&&(b&R))b&=~(L|R);if((b&U)&&(b&D))b&=~(U|D);return b}
 function buildPad(two){const pad=$('pad');pad.innerHTML='';tb[0]=tb[1]=0;if(!TOUCH){pad.classList.add('hide');return}pad.classList.remove('hide');
- const mk=(i,cls)=>{const set=document.createElement('div');set.className='set '+cls;set.innerHTML=`<div class="stick"><b></b></div><div class="keys"><div class="key sp" data-b="${S}">SPCL</div><div class="key pa" data-b="${A}">PAW</div><div class="key we" data-b="${C}">WEAPON</div><div class="key ki" data-b="${B}">KICK</div></div>`;pad.appendChild(set);
+ const mk=(i,cls)=>{const set=document.createElement('div');set.className='set '+cls;set.innerHTML=`<div class="stick"><b></b></div><div class="keys"><div class="key sp" data-b="${S}">SPCL</div><div class="key pa" data-b="${A}">PAW</div><div class="key we" data-b="${C}">WEAPON</div><div class="key th" data-b="${A|B}">THROW</div><div class="key ki" data-b="${B}">KICK</div></div>`;pad.appendChild(set);
   const st=set.querySelector('.stick'),nub=st.firstChild;let pid=null;
   const mv=e=>{const r=st.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),m=r.width*.3,k=d>m?m/d:1;nub.style.transform=`translate(${dx*k}px,${dy*k}px)`;let b=0;
    if(d>r.width*.13){const o=((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8;if(o===0||o===1||o===7)b|=R;if(o>=3&&o<=5)b|=L;if(o>=1&&o<=3)b|=D;if(o>=5&&o<=7)b|=U}tb[i]=(tb[i]&~15)|b};
@@ -65,7 +65,7 @@ function after(){V.events(G.ev,G,(n,e)=>{const who=e?(e.by!=null?e.by:e.i):null;
  for(const e of G.ev)switch(e.k){
   case 'ready':{const fin=G.F[0].wins===G.need-1&&G.F[1].wins===G.need-1&&G.need>1;big(fin?'FINAL ROUND':'ROUND '+(ORD[e.n-1]||e.n),'',1.5);Snd.say(fin?'Final round':'Round '+e.n);break}
   case 'fight':big('FIGHT!','y',.9);Snd.sfx('bell');Snd.say('Fight!');break;
-  case 'ko':big(e.w<0?'DOUBLE K.O.':'K.O.','rd',2.2);Snd.say(e.w<0?'Double K O':'K O');if(e.perfect)setTimeout(()=>{if(run){big('PERFECT','y',1.6);Snd.say('Perfect')}},1500);break;
+  case 'ko':koT=1.5;big(e.w<0?'DOUBLE K.O.':'K.O.','rd',2.2);Snd.say(e.w<0?'Double K O':'K O');if(e.perfect)setTimeout(()=>{if(run){big('PERFECT','y',1.6);Snd.say('Perfect')}},1500);break;
   case 'timeup':big('TIME UP','',2);Snd.say('Time up');break;
   case 'special':{const b=BEARS[G.F[e.i].bear],fl=$('flash');fl.className='';void fl.offsetWidth;fl.className='on';note(e.i,b.spn.toUpperCase());break}
   case 'hit':{const v=G.F[e.i];if(e.ch)note(e.by,'COUNTER');if(v.cn>=2){const c=$('co'+e.by);c.innerHTML=v.cn+' HITS<small>'+v.cd+' DAMAGE</small>';c.classList.add('on');coT[e.by]=G.f+80}break}
@@ -79,7 +79,7 @@ function cpuKit(st,bear){const pw=Shop.power()!=='off',m=[];if(pw&&st>=6)m.push(
 function setup(bs){const pw=Shop.power()!=='off',id=i=>BEARS[bs[i]].id,mine=i=>({mods:pw?Shop.mods(id(i)):[],look:Shop.look(id(i))}),a=mine(0),b=mode==='versus'?mine(1):mode==='arcade'?cpuKit(stage,bs[1]):{mods:[],look:Shop.look(id(1))};
  return {mods:[a.mods,b.mods],looks:[a.look,b.look],rules:Shop.rules()}}
 const ruleNames=r=>r.map(x=>RULES[x].n).join(', ');
-function fight(bs,th,seed,rounds,x){picks=bs;arena=th=V.ARENAS[th]?th:0;run=false;paused=false;endAt=0;cur=x=x||setup(bs);turbo=x.rules.includes('turbo');show('load');$('loadMsg').textContent=BEARS[bs[0]].name+' against '+BEARS[bs[1]].name+' in '+V.ARENAS[th].name+(x.rules.length?'. '+ruleNames(x.rules)+'.':'');$('hud').classList.add('hide');
+function fight(bs,th,seed,rounds,x){koT=0;picks=bs;arena=th=V.ARENAS[th]?th:0;run=false;paused=false;endAt=0;cur=x=x||setup(bs);turbo=x.rules.includes('turbo');show('load');$('loadMsg').textContent=BEARS[bs[0]].name+' against '+BEARS[bs[1]].name+' in '+V.ARENAS[th].name+(x.rules.length?'. '+ruleNames(x.rules)+'.':'');$('hud').classList.add('hide');
  G=F.newMatch({bears:bs,rounds:mode==='practice'?99:(rounds||SV.rounds),seed:seed||((Math.random()*1e9)|0)+1,time:mode==='practice'?0:60,mods:x.mods,rules:x.rules});V.setArena(th);const my=G;V.setFighters(bs,()=>{if(G===my)begin()},{looks:x.looks,big:x.rules.includes('bighead')})}
 function begin(){unzoom();show('');$('hud').classList.remove('hide');$('bPause').textContent=mode==='online'?'Leave':'Pause';run=true;buildPad(mode==='versus');hudNames();acc=0;last=performance.now();Snd.music('fight',V.ARENAS[arena].base);layout();after();V.frame(G,0,{snap:1})}
 function toTitle(){run=false;mode='';G=null;if(net)netClose();$('hud').classList.add('hide');$('pad').classList.add('hide');purse();show('title');Snd.music('menu');layout()}
@@ -105,13 +105,13 @@ const DUM=['Partner: stands still','Partner: crouches','Partner: guards','Partne
 $('bPause').onclick=pause;$('uResume').onclick=pause;$('uQuit').onclick=toTitle;$('uDummy').onclick=()=>{dummy=(dummy+1)%4;dumLabel()};$('uMoves').onclick=()=>{wasMoves=true;how()};
 /* ---------- how to fight ---------- */
 function how(){const k=(a,b)=>`<span class="k">${TOUCH?a:b}</span>`,P=k('PAW','F'),K=k('KICK','G'),W=k('WEAPON','H'),X=k('SPCL','T'),fw=k('→','toward'),bk=k('←','away'),dn=k('↓','down'),up=k('↑','up');
- const rows=[['Move',TOUCH?'The stick. Toward him walks in, away walks back.':'<b>W A S D</b> to move, <b>F G H T</b> for paw, kick, weapon, special. (Arrow keys with <b>J K L I</b> also work for one player. Player two: arrows with <b>K L ; O</b>. Game pads work too.)'],
+ const rows=[['Move',TOUCH?'The stick. Toward him walks in, away walks back.':'<b>W A S D</b> to move, <b>F G H T</b> for paw, kick, weapon, special. <b>R</b> throws. (Arrow keys with <b>J K L I</b> and <b>U</b> to throw also work for one player. Player two: arrows with <b>K L ; O</b>, <b>I</b> to throw. Game pads work too: left trigger throws.)'],
   ['Guard','Stand still or hold '+bk+' to block high and middle blows. Hold '+dn+' to duck high blows and block low ones. Nothing blocks a throw.'],
   ['Sidestep','Tap '+up+' or '+dn+' to step round a straight attack. Hold '+up+' to jump. Double-tap '+fw+' or '+bk+' to dash.'],
   ['Paw',P+' jab · '+fw+P+' elbow · '+dn+P+' uppercut, which launches him for an air combo · '+P+P+W+' three-hit string'],
   ['Kick',K+' front kick · '+fw+K+' high kick · '+bk+K+' roundhouse, which follows a sidestep · '+dn+K+' sweep, which is low · '+K+K+' kick then knee'],
   ['Weapon',W+' slash · '+fw+W+' long thrust · '+bk+W+' overhead smash · '+dn+W+' ground slam, which bounces him up and hits a bear lying down'],
-  ['Throw',P+'+'+K+' together, up close. Press '+P+' or '+K+' quickly to break out of one.'],
+  ['Throw',k('THROW','R')+' up close, or '+P+' and '+K+' at about the same time. He cannot block it; he can only duck it or break out. To break out of one yourself, press '+P+' or '+K+' at once.'],
   ['Special',X+' when the blue bar is full. Every bear has its own: '+BEARS.map(b=>b.spn).join(', ')+'.'],
   ['Rage','Below a quarter health you hit harder and your special fills at once.'],
   ['Getting up','On the floor, hold '+up+' or '+dn+' to roll aside, or press '+K+' for a rising kick.'],
@@ -166,7 +166,7 @@ function wire(c){const n=net;n.conn=c;const mine=()=>net===n&&n.conn===c;
 function netLost(why){netClose();run=false;mode='';G=null;$('hud').classList.add('hide');$('pad').classList.add('hide');lobShow('A');lobMsg(why);show('lobby');Snd.music('menu');layout()}
 $('lBack').onclick=()=>{Snd.sfx('ui');toTitle()};
 /* both machines must run the same rules, or the two fights drift apart: a different build is turned away */
-const NETV=8,OLDV='The other player has a different version of the game. Both of you close the game, open it again, and make a new room.';
+const NETV=11,OLDV='The other player has a different version of the game. Both of you close the game, open it again, and make a new room.';
 const WAIT='Room open. Your friend joins from their own phone or computer. Keep this screen open.';
 /* host: open a room under a four-letter code, and keep it open. keep: the code of a room to open again after the phone was away. */
 async function hostRoom(keep){if(typeof Peer==='undefined')return;if(net)netClose();const n=mkNet(true,null,keep||'');lobShow('H');$('code').textContent=keep||'····';$('lShare').classList.add('hide');
@@ -223,7 +223,8 @@ function step1(){if(mode==='online'){netStep();return}const i0=input(0);let i1=0
  after()}
 function tick(now){requestAnimationFrame(tick);let dt=Math.min(.1,(now-last)/1000);last=now;
  if(frozen)return;
- if(run&&G&&!paused){acc+=dt*(turbo?1.33:1);let n=0;while(acc>=1/FPS&&n<4){stepOnce();if(!G)break;acc-=1/FPS;n++}if(acc>.2)acc=0;if(G){hud();V.frame(G,dt);if(endAt&&now>endAt&&G.phase==='over')showEnd()}}
+ /* the knockout plays at a fifth of the speed for a moment, then eases back: the fight and everything drawn slow together */
+ if(run&&G&&!paused){let sl=1;if(koT>0){sl=koT>.4?.2:.2+.8*(1-koT/.4);koT-=dt}acc+=dt*(turbo?1.33:1)*sl;let n=0;while(acc>=1/FPS&&n<4){stepOnce();if(!G)break;acc-=1/FPS;n++}if(acc>.2)acc=0;if(G){hud();V.frame(G,dt*sl,{slow:sl<.9});if(endAt&&now>endAt&&G.phase==='over')showEnd()}}
  else if(G&&paused)V.frame(G,0);
  else if(!G||!run)V.frame(menuG,dt,{menu:1,show:garOn})}
 /* ---------- scrap, the shop, the garage ---------- */
