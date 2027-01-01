@@ -13,43 +13,43 @@ export const BEARS=[
  {id:'flamethrower',name:'CINDER',wn:'Flamethrower',reach:2.0,pow:1.0,slow:0,spd:3.0,hp:HPB,sp:'flame',spn:'Burner',tag:'Holds a wall of fire in front'},
  {id:'shotgun',name:'BUCK',wn:'Shotgun',reach:1.9,pow:1.0,slow:0,spd:3.0,hp:HPB,sp:'blast',spn:'Buckshot',tag:'Wide blast, worst up close'},
  {id:'cannon',name:'MORTAR',wn:'Cannon',reach:2.0,pow:1.15,slow:3,spd:2.6,hp:HPB+10,sp:'ball',spn:'Cannonball',tag:'One shot that carries you to the wall'},
- {id:'piledriver',name:'RAMROD',wn:'Pile driver',reach:1.95,pow:1.3,slow:3,spd:2.85,hp:HPB+12,sp:'ram',spn:'Breaker',tag:'A ram no guard can stop'},
+ {id:'piledriver',name:'RAMROD',wn:'Pile driver',reach:1.95,pow:1.3,slow:2,spd:2.85,hp:HPB+12,sp:'ram',spn:'Breaker',tag:'A ram no guard can stop'},
  {id:'flail',name:'THISTLE',wn:'Flail',reach:2.4,pow:1.05,slow:2,spd:2.9,hp:HPB,sp:'whirl',spn:'Whirl',tag:'Spins the ball all the way round'}];
 /* the moves every bear has. lv: h high (ducked under), m mid (hits a ducker), l low (blocked only crouching), t throw, u cannot be blocked.
    su wind-up frames, ac frames it can land, rec frames after. oh/ob: who moves first after a hit / a block (plus is the attacker). */
 export const MOVES={
- jab:{n:'Paw jab',clip:'jab',lv:'h',su:10,ac:2,rec:15,dmg:7,reach:1.35,wid:.5,oh:8,ob:1,push:.25,chain:{A:['jab2',13,25]}},
- jab2:{n:'Straight',clip:'straight',lv:'h',su:11,ac:2,rec:19,dmg:10,reach:1.45,wid:.5,oh:6,ob:-3,push:.4,fwd:.3,chain:{C:['ender',15,30]}},
- ender:{n:'Weapon ender',clip:'slash',lv:'m',w:1,su:16,ac:3,rec:27,dmg:16,reach:0,wid:1.1,ob:-12,push:1.3,kd:1,heavy:1},
- elbow:{n:'Elbow',clip:'elbow',lv:'m',su:14,ac:2,rec:20,dmg:13,reach:1.25,wid:.5,oh:5,ob:-5,push:.4,fwd:.4},
- upper:{n:'Uppercut',clip:'upper',lv:'m',su:15,ac:3,rec:27,dmg:13,reach:1.35,wid:.5,ob:-13,launch:8.4,heavy:1},
- kick:{n:'Front kick',clip:'kick',lv:'m',su:14,ac:3,rec:22,dmg:14,reach:1.7,wid:.5,oh:3,ob:-8,push:1.0,chkd:1,chain:{B:['knee',17,32]}},
- knee:{n:'Knee',clip:'knee',lv:'m',su:15,ac:3,rec:22,dmg:12,reach:1.3,wid:.5,oh:6,ob:-10,push:.5,fwd:.7},
- hikick:{n:'High kick',clip:'hikick',lv:'h',su:13,ac:3,rec:26,dmg:18,reach:1.7,wid:.7,oh:8,ob:-9,push:.7,chkd:1},
- round:{n:'Roundhouse',clip:'round',lv:'h',su:20,ac:4,rec:28,dmg:24,reach:1.8,wid:9,ob:-6,push:1.4,kd:1,homing:1,heavy:1},
- sweep:{n:'Sweep',clip:'sweep',lv:'l',su:20,ac:3,rec:30,dmg:14,reach:1.65,wid:1.6,ob:-18,kd:1},
- slash:{n:'Weapon slash',clip:'slash',lv:'m',w:1,su:17,ac:3,rec:25,dmg:20,reach:0,wid:1.3,oh:4,ob:-9,push:.9,heavy:1},
- thrust:{n:'Weapon thrust',clip:'thrust',lv:'m',w:1,su:19,ac:3,rec:27,dmg:22,reach:.5,wid:.45,oh:2,ob:-12,push:1.6,fwd:.9,chkd:1,heavy:1},
- smash:{n:'Overhead smash',clip:'smash',lv:'m',w:1,su:24,ac:3,rec:30,dmg:27,reach:0,wid:.7,ob:-11,kd:1,push:.8,heavy:1},
- slam:{n:'Ground slam',clip:'slam',lv:'m',w:1,su:30,ac:4,rec:34,dmg:30,reach:-.1,wid:.9,ob:2,bounce:6.6,ground:1,heavy:1},
- grab:{n:'Throw',clip:'shove',lv:'t',su:12,ac:2,rec:26,dmg:0,reach:1.3,wid:.6},
- jkick:{n:'Jump kick',clip:'hikick',lv:'m',su:7,ac:14,rec:0,dmg:15,reach:1.6,wid:.6,oh:10,ob:-2,push:.8,air:1},
- rise:{n:'Rising kick',clip:'kick',lv:'m',su:15,ac:3,rec:24,dmg:12,reach:1.6,wid:.8,oh:3,ob:-14,push:1.1},
+ jab:{n:'Paw jab',clip:'jab',lv:'h',su:10,ac:2,rec:15,dmg:7,rng:1.6,wid:.5,oh:8,ob:1,push:.25,chain:{A:['jab2',13,25]}},
+ jab2:{n:'Straight',clip:'straight',lv:'h',su:11,ac:2,rec:19,dmg:10,rng:1.8,wid:.5,oh:6,ob:-3,push:.4,chain:{C:['ender',15,30]}},
+ ender:{n:'Weapon ender',clip:'slash',lv:'m',w:1,su:16,ac:3,rec:27,dmg:16,rng:2.15,up:1.3,wid:.9,ob:-12,push:1.3,kd:1,heavy:1},
+ elbow:{n:'Elbow',clip:'elbow',lv:'m',su:14,ac:2,rec:20,dmg:13,rng:1.65,wid:.5,oh:5,ob:-5,push:.4},
+ upper:{n:'Uppercut',clip:'upper',lv:'m',su:15,ac:3,rec:27,dmg:13,rng:1.55,up:1.4,wid:.5,ob:-13,launch:8.4,heavy:1},
+ kick:{n:'Front kick',clip:'kick',lv:'m',su:14,ac:3,rec:22,dmg:14,rng:1.95,wid:.5,oh:3,ob:-8,push:.5,chkd:1,chain:{B:['knee',17,32]}},
+ knee:{n:'Knee',clip:'knee',lv:'m',su:15,ac:3,rec:22,dmg:12,rng:2.1,wid:.5,oh:6,ob:-10,push:.5},
+ hikick:{n:'High kick',clip:'hikick',lv:'h',su:13,ac:3,rec:26,dmg:18,rng:1.85,up:1.4,wid:.7,oh:8,ob:-9,push:.7,chkd:1},
+ round:{n:'Roundhouse',clip:'round',lv:'h',su:20,ac:4,rec:28,dmg:24,rng:2.0,up:1.3,wid:9,ob:-6,push:1.4,kd:1,homing:1,heavy:1},
+ sweep:{n:'Sweep',clip:'sweep',lv:'l',su:20,ac:3,rec:30,dmg:14,rng:1.85,wid:1.6,ob:-18,kd:1},
+ slash:{n:'Weapon slash',clip:'slash',lv:'m',w:1,su:17,ac:3,rec:25,dmg:20,rng:2.15,up:1.3,wid:1.0,oh:4,ob:-9,push:.9,heavy:1},
+ thrust:{n:'Weapon thrust',clip:'thrust',lv:'m',w:1,su:19,ac:3,rec:27,dmg:22,rng:2.9,lmax:1.2,wid:.45,oh:2,ob:-12,push:1.6,chkd:1,heavy:1},
+ smash:{n:'Overhead smash',clip:'smash',lv:'m',w:1,su:24,ac:3,rec:30,dmg:27,rng:2.1,up:1.4,wid:.7,ob:-11,kd:1,push:.8,heavy:1},
+ slam:{n:'Ground slam',clip:'slam',lv:'m',w:1,su:30,ac:4,rec:34,dmg:30,rng:2.0,wid:.9,ob:2,bounce:6.6,ground:1,heavy:1},
+ grab:{n:'Throw',clip:'shove',lv:'t',su:12,ac:2,rec:26,dmg:0,rng:1.5,wid:.6},
+ jkick:{n:'Jump kick',clip:'hikick',lv:'m',su:7,ac:14,rec:0,dmg:15,up:9,wid:.6,oh:10,ob:-2,push:.8,air:1},
+ rise:{n:'Rising kick',clip:'kick',lv:'m',su:15,ac:3,rec:24,dmg:12,rng:1.8,wid:.8,oh:3,ob:-14,push:1.1},
  /* the ten specials. Each spends a full charge. */
- rush:{n:'Rev Rush',clip:'thrust',sp:1,lv:'m',w:1,su:14,ac:40,rec:24,dmg:7,reach:-.1,wid:.7,ob:-14,tick:8,chip:1,run:.11,push:.25,last:{kd:1,push:1.6}},
+ rush:{n:'Rev Rush',clip:'thrust',sp:1,lv:'m',w:1,su:14,ac:40,rec:24,dmg:7,wid:.7,ob:-14,tick:8,chip:1,run:.11,push:.25,last:{kd:1,push:1.6}},
  wave:{n:'Shockwave',clip:'slam',sp:1,su:26,ac:1,rec:30,shot:{k:'wave',lv:'l',spd:9,life:55,dmg:26,r:.7,launch:6.2,chip:3}},
  blade:{n:'Sawblade',clip:'slash',sp:1,su:16,ac:1,rec:26,shot:{k:'blade',lv:'m',spd:12,life:50,dmg:20,r:.5,oh:16,chip:3,push:.8}},
  hook:{n:'Reel In',clip:'idle',sp:1,aim:1,su:15,ac:1,rec:34,shot:{k:'hook',lv:'m',spd:22,life:23,dmg:10,r:.45,reel:1,chip:2,push:.3}},
  rocket:{n:'Seeker',clip:'idle',sp:1,aim:1,su:22,ac:1,rec:28,shot:{k:'rocket',lv:'m',spd:6.5,life:150,dmg:28,r:.55,launch:7,chip:6,push:1.6,home:.05,boom:1}},
- flame:{n:'Burner',clip:'idle',sp:1,aim:1,lv:'s',su:12,ac:54,rec:22,dmg:5,reach:1.3,wid:.95,ob:-8,tick:6,chip:1,push:.12},
- blast:{n:'Buckshot',clip:'idle',sp:1,aim:1,lv:'m',su:16,ac:1,rec:34,dmg:34,reach:3.1,wid:1.5,ob:-10,chip:5,push:1.2,falloff:1,recoil:.5,heavy:1},
+ flame:{n:'Burner',clip:'idle',sp:1,aim:1,lv:'s',su:12,ac:54,rec:22,dmg:4.5,reach:1.3,wid:.95,ob:-8,tick:6,chip:1,push:.12},
+ blast:{n:'Buckshot',clip:'idle',sp:1,aim:1,lv:'m',su:16,ac:1,rec:34,dmg:31,reach:3.1,wid:1.5,ob:-10,chip:5,push:1.2,falloff:1,recoil:.5,heavy:1},
  ball:{n:'Cannonball',clip:'idle',sp:1,aim:1,su:20,ac:1,rec:32,recoil:.4,shot:{k:'ball',lv:'m',spd:13,life:45,dmg:30,r:.5,kd:1,chip:5,push:2.6}},
- ram:{n:'Breaker',clip:'thrust',sp:1,lv:'u',w:1,su:27,ac:4,rec:38,dmg:42,reach:.2,wid:.6,push:3.0,kd:1,fwd:1.3,heavy:1},
- whirl:{n:'Whirl',clip:'slash',sp:1,lv:'m',w:1,su:14,ac:60,rec:30,dmg:6,reach:.1,wid:9,ob:-12,tick:10,chip:1,push:.2,all:1,last:{launch:7}}};
+ ram:{n:'Breaker',clip:'thrust',sp:1,lv:'u',w:1,su:25,ac:4,rec:38,dmg:42,rng:3.7,lmax:1.3,up:1.3,wid:.6,push:3.0,kd:1,heavy:1},
+ whirl:{n:'Whirl',clip:'slash',sp:1,lv:'m',w:1,su:14,ac:60,rec:30,dmg:7,up:1.3,wid:9,ob:-12,tick:10,chip:1,push:.12,all:1,last:{launch:7}}};
 /* Mk II specials: the same ten, improved by a bolt-on part. They are moves in their own right so both machines look up the same numbers. */
 const mk=(id,ch,shot)=>{const m=MOVES[id];MOVES[id+'2']=Object.assign({},m,ch,{base:id},shot?{shot:Object.assign({},m.shot,shot)}:null)};
 mk('rush',{ac:56,run:.125});mk('wave',null,{spd:12,r:1,dmg:28});mk('blade',null,{spd:15,life:56,dmg:23,oh:20});mk('hook',{su:12},{spd:26,life:27});mk('rocket',null,{spd:7.6,home:.075});
-mk('flame',{reach:1.7,ac:62});mk('blast',{reach:3.6,wid:1.8});mk('ball',null,{spd:16,push:3.1,dmg:32});mk('ram',{su:23});mk('whirl',{ac:72,dmg:7});
+mk('flame',{reach:1.7,ac:62});mk('blast',{reach:3.6,wid:1.8});mk('ball',null,{spd:16,push:3.1,dmg:32});mk('ram',{su:23});mk('whirl',{ac:72,dmg:8});
 for(const k in MOVES)MOVES[k].id=k;
 /* bolt-on mods. A bear carries at most one on the weapon (slot w) and one on the frame (slot f). only: the one bear it fits. */
 export const MODS={
@@ -101,7 +101,29 @@ const free=p=>p.st==='idle'||p.st==='crouch';
 const grounded=p=>p.y<=0&&p.st!=='air'&&p.st!=='jump';
 function setSt(p,s){p.st=s;p.t=0;if(s!=='atk')p.mv=null;if(s==='idle'||s==='crouch'){p.cn=0;p.cd=0;p.jc=0;p.walled=false}p.crouch=s==='crouch'}
 function startMove(G,p,id){p.st='atk';p.t=0;p.mv=id;p.seq++;p.hitN=0;p.did=false;p.crouch=false;p.gdone=false;const m=MOVES[id];if(m.sp){p.sp=0;G.ev.push({k:'special',i:p.i,mv:m.base||id})}G.ev.push({k:'swing',i:p.i,mv:m.base||id})}
-const reachOf=(p,m)=>m.w?p.b.reach+m.reach:m.reach;
+/* How far in front of his own centre each bear's blow really gets, measured on the models at the moment the blow lands.
+   Paw and foot blows: the farthest point of the body, leaving out the weapon arm. Weapon blows: the weapon. (Measured by tools/clipext.)
+   A blow lands only when that point reaches the other bear's body, so nothing is hit by a limb that is visibly short of it. */
+export const EXT={
+ chainsaw:{jab:0.99,straight:0.96,upper:0.67,elbow:0.57,kick:1.07,hikick:0.58,round:0.68,sweep:0.6,knee:0.66,shove:0.87,slash:1.68,smash:0.9,thrust:1.73,slam:1.42},
+ hammer:{jab:0.42,straight:0.41,upper:0.26,elbow:0.28,kick:0.75,hikick:0.31,round:0.42,sweep:0.24,knee:0.51,shove:0.44,slash:1.34,smash:1.04,thrust:1.64,slam:1.43},
+ buzzsaw:{jab:0.91,straight:0.87,upper:0.56,elbow:0.52,kick:0.93,hikick:0.45,round:0.54,sweep:0.52,knee:0.5,shove:0.8,slash:1.13,smash:0.94,thrust:1.4,slam:1.27},
+ harpoon:{jab:0.45,straight:0.57,upper:0.54,elbow:0.58,kick:0.78,hikick:0.3,round:0.42,sweep:0.34,knee:0.49,shove:0.45,slash:0.92,smash:0.79,thrust:1.22,slam:1.07},
+ rocket:{jab:1.06,straight:0.93,upper:0.58,elbow:0.44,kick:0.81,hikick:0.28,round:0.4,sweep:0.47,knee:0.42,shove:0.75,slash:1.35,smash:1.3,thrust:1.67,slam:1.59},
+ flamethrower:{jab:0.98,straight:0.91,upper:0.58,elbow:0.5,kick:0.89,hikick:0.43,round:0.54,sweep:0.54,knee:0.52,shove:0.81,slash:1.45,smash:1.33,thrust:1.91,slam:1.72},
+ shotgun:{jab:1.19,straight:1.15,upper:0.68,elbow:0.53,kick:0.93,hikick:0.45,round:0.55,sweep:0.51,knee:0.64,shove:1.04,slash:1.09,smash:0.84,thrust:1.36,slam:1.22},
+ cannon:{jab:0.88,straight:0.75,upper:0.46,elbow:0.35,kick:0.96,hikick:0.43,round:0.51,sweep:0.53,knee:0.48,shove:0.56,slash:1.25,smash:1.23,thrust:1.73,slam:1.6},
+ piledriver:{jab:1.1,straight:1.02,upper:0.68,elbow:0.67,kick:0.97,hikick:0.48,round:0.58,sweep:0.55,knee:0.65,shove:1.02,slash:1.68,smash:1.02,thrust:1.88,slam:1.47},
+ flail:{jab:0.54,straight:0.52,upper:0.36,elbow:0.39,kick:0.63,hikick:0.13,round:0.21,sweep:0.2,knee:0.4,shove:0.5,slash:1.05,smash:0.93,thrust:1.52,slam:1.31}
+};
+/* VB: how far a bear's body stands out in front of his own centre. NEAR: a blow that reaches less than this is carried in to it (the view moves the model as far). */
+export const VB=.5,NEAR=.75;
+export const extOf=(p,m)=>{const b=BEARS[p.bear];return Math.max(NEAR,EXT[b.id][m.clip]||NEAR)+(m.w?p.b.reach-b.reach:0)};
+/* the step in: short limbs mean a blow thrown from m.rng away has to be walked in. Never more than lmax. */
+export const lungeOf=(p,m)=>m.rng?Math.max(0,Math.min(m.lmax||1,m.rng+(m.w?BEARS[p.bear].reach-2:0)-Math.max(NEAR,EXT[BEARS[p.bear].id][m.clip]||NEAR)-VB)):0;
+/* from how far away, standing still, this blow still lands */
+export const rangeOf=(p,m)=>m.aim?m.reach+VB+1.9:extOf(p,m)+VB+lungeOf(p,m)+(m.run?m.run*m.ac:0);
+const reachOf=(p,m)=>m.aim?m.reach:extOf(p,m);
 const suOf=(p,m)=>m.su+(m.w?p.b.slow:0);
 export const frames=(p,m)=>{const su=suOf(p,m);return [su,su+m.ac,su+m.ac+m.rec]};
 /* read one player's buttons: which way is forward for him on the screen, what he has just pressed */
@@ -140,9 +162,10 @@ function act(G,p,o){p.t++;const b=p.b,sp=b.spd/FPS;
  case 'atk':{const m=MOVES[p.mv],[su,ae,end]=frames(p,m);
    if(p.t<=3&&(p.mv==='jab'||p.mv==='kick')&&p.bA+p.bB>0&&(p.bits&A)&&(p.bits&B)){p.bA=p.bB=0;startMove(G,p,'grab');break}
    if(p.t<=(m.homing||m.aim?su:su>>1)&&!m.air)face(p,o);
-   if(m.fwd&&p.t<=su){const k=m.fwd/su;moveBy(p,p.fx*k,p.fz*k)}
+   /* step in while winding up, but only as far as it takes for the blow to reach */
+   if(m.rng&&p.t<=su){const lg=lungeOf(p,m);if(lg>0){const need=(o.x-p.x)*p.fx+(o.z-p.z)*p.fz-(extOf(p,m)+VB-.1);if(need>0){const k=Math.min(lg/su,need);moveBy(p,p.fx*k,p.fz*k)}}}
    if(m.run&&p.t>su&&p.t<=ae)moveBy(p,p.fx*m.run,p.fz*m.run);
-   if(m.all&&p.t>su&&p.t<=ae&&p.dir){const k=1.2/FPS*p.dir;moveBy(p,p.fx*k,p.fz*k)}
+   if(m.all&&p.t>su&&p.t<=ae&&p.dir){const k=2/FPS*p.dir;moveBy(p,p.fx*k,p.fz*k)}
    if(m.shot&&p.t===su+1&&!p.did){p.did=true;face(p,o);const s=m.shot;G.shots.push({o:p.i,k:s.k,x:p.x+p.fx*.9,z:p.z+p.fz*.9,y:s.lv==='l'?.1:1.1,dx:p.fx,dz:p.fz,t:0,spec:s,mv:p.mv,seq:p.seq});G.ev.push({k:'fire',i:p.i,mv:m.base||p.mv})}
    if(m.recoil&&p.t===su+1)p.kb=0,moveBy(p,-p.fx*m.recoil*.5,-p.fz*m.recoil*.5);
    if(m.aim&&!m.shot&&p.t===su+1)G.ev.push({k:'fire',i:p.i,mv:m.base||p.mv});
@@ -184,8 +207,10 @@ function land(G,a,v,m,o){const lv=m.lv,reel=o.reel;
  if(kd){launch(G,v,3.3,push,a);return 1}
  v.st=wasWall?'wall':'hstun';v.t=0;v.mv=null;v.crouch=false;v.stun=o.mid?rem+4:Math.max(wasWall?16:8,rem+(m.oh==null?4:m.oh)+(ch?8:0));v.kb=push;kdir(v,a);v.why=lv;v.ch=!!ch;return 1}
 /* is v where the swing is? the swing covers a strip in front of the attacker (or a ring all round) */
-function inReach(a,v,reach,wid){const dx=v.x-a.x,dz=v.z-a.z,fw=dx*a.fx+dz*a.fz,lat=Math.abs(dx*a.fz-dz*a.fx);if(wid>=9)return hyp(dx,dz)<=reach+.42;return fw>-.35&&fw<=reach+.42&&lat<=wid}
+function inReach(a,v,reach,wid){const dx=v.x-a.x,dz=v.z-a.z,fw=dx*a.fx+dz*a.fz,lat=Math.abs(dx*a.fz-dz*a.fx);if(wid>=9)return hyp(dx,dz)<=reach+VB;return fw>-.35&&fw<=reach+VB&&lat<=wid}
 function strikes(G,a,v){if(a.st!=='atk')return;const m=MOVES[a.mv],[su,ae,end]=frames(a,m);if(m.shot||a.t<=su||a.t>ae)return;
+ /* a bear high in the air is above most blows */
+ if(!m.aim&&v.y>(m.up||1))return;
  if(m.tick){const n=((a.t-su-1)/m.tick|0)+1,isLast=a.t+m.tick>ae;if(a.hitN>=n)return;if(!inReach(a,v,reachOf(a,m)+(m.aim?1.9:0),m.wid))return;a.hitN=n;land(G,a,v,m,isLast?{adv:end-a.t,last:m.last}:{adv:m.tick,mid:1});return}
  if(a.hitN)return;let reach=reachOf(a,m),o={adv:end-a.t};
  if(m.falloff){reach+=1.9;const dx=v.x-a.x,dz=v.z-a.z,d=hyp(dx,dz);o.dmg=d<2?m.dmg:Math.max(12,m.dmg-(d-2)*7.4);if(d<2.5)o.last={kd:1}}
@@ -230,7 +255,7 @@ export function hash(G){let h=G.f|0;for(const f of G.F){h=(Math.imul(h,31)+Math.
 /* ---------- the computer opponent. It presses the same buttons a player would. lvl 0 easy, 1 normal, 2 hard ---------- */
 const AIK=[{react:15,block:.3,low:.12,punish:.15,combo:.35,brk:.15,wait:26,ss:.05},{react:10,block:.58,low:.38,punish:.5,combo:.7,brk:.4,wait:14,ss:.12},{react:6,block:.84,low:.68,punish:.88,combo:.95,brk:.7,wait:7,ss:.2}];
 export function think(G,i,lvl){const me=G.F[i],o=G.F[1-i],a=G.ai[i],K=AIK[lvl];if(G.phase!=='fight')return 0;
- const side=me.fx*G.cx+me.fz*G.cz>=0?1:-1,FW=side>0?R:L,BK=side>0?L:R,d=hyp(o.x-me.x,o.z-me.z),b=me.b;
+ const side=me.fx*G.cx+me.fz*G.cz>=0?1:-1,FW=side>0?R:L,BK=side>0?L:R,d=hyp(o.x-me.x,o.z-me.z),b=me.b,rg=id=>rangeOf(me,MOVES[id])-.12;
  if(a.q&&a.q.length){const s=a.q[0];if(--s[1]<=0)a.q.shift();return s[0]==='F'?FW:s[0]==='Bk'?BK:(s[0]|0)|(s[2]==='f'?FW:s[2]==='b'?BK:0)}
  const press=(...ks)=>{a.q=[];for(const k of ks)a.q.push(k);return 0},tap=(bits,dir)=>[bits,2,dir],gap=n=>[0,n];
  if(me.st==='held'){if(a.hs!==o.seq){a.hs=o.seq;a.brk=rnd(G)<K.brk?2+(rnd(G)*8|0):99}if(me.t===a.brk)return A;return 0}
@@ -239,7 +264,7 @@ export function think(G,i,lvl){const me=G.F[i],o=G.F[1-i],a=G.ai[i],K=AIK[lvl];i
  /* defend: he has started something and it will reach */
  for(const s of G.shots)if(s.o!==i){const sd=hyp(s.x-me.x,s.z-me.z);if(sd<4.2){if(a.sh!==s.seq){a.sh=s.seq;a.shr=rnd(G)}
    if(a.shr<K.block+.1){if(s.k==='wave')return sd<2.4?U:0;if(s.k==='rocket')return BK;if(a.shr<K.ss*2&&sd>1.5)return press([U,3],gap(12));return BK}}}
- if(o.st==='atk'){const m=MOVES[o.mv],[su,ae]=frames(o,m),r=(m.w?o.b.reach:0)+(m.reach||0)+(m.fwd||0)+(m.run?4:0)+(m.aim&&!m.shot?2:0)+.8;
+ if(o.st==='atk'){const m=MOVES[o.mv],[su,ae]=frames(o,m),r=(m.shot?4:rangeOf(o,m))+.5;
   if(a.seen!==o.seq){a.seen=o.seq;a.roll1=rnd(G);a.roll2=rnd(G)}
   if(!m.shot&&o.t>=Math.min(K.react,su-2)&&o.t<=ae&&d<r){
    if(m.lv==='u'){if(a.roll1<K.block)return press([U,3],gap(14));return 0}
@@ -248,19 +273,21 @@ export function think(G,i,lvl){const me=G.F[i],o=G.F[1-i],a=G.ai[i],K=AIK[lvl];i
    if(a.roll1<K.block){a.keep=BK;return m.lv==='h'&&a.roll2<.25?D:BK}}}
  a.keep=0;
  /* punish and combo */
- if(o.st==='air'&&o.y>.3){if(rnd(G)<K.combo){if(d>2.1)return press(['F',4]);if(o.jc>=3&&d<b.reach+.3)return press(tap(C),gap(20));return d<1.5?press(tap(A),gap(9)):press(tap(B),gap(12))}return 0}
- if(o.st==='wall'&&d<2.4)return rnd(G)<K.combo?(d>1.7?press(['F',5]):press(tap(C,'b'),gap(24))):0;
- if(o.st==='reel'||o.st==='hstun'&&o.stun-o.t>16)return d<1.6?press(tap(A|D),gap(20)):press(['F',3]);
- if(o.st==='atk'){const m=MOVES[o.mv],[su,ae,end]=frames(o,m);if(o.t>ae&&end-o.t>12&&d<1.6&&rnd(G)<K.punish)return press(tap(A|D),gap(18));}
+ if(o.st==='air'&&o.y>.3){if(o.y>1.1)return d>rg('jab')?FW:0;if(rnd(G)<K.combo){if(d>rg('kick'))return press(['F',4]);if(o.jc>=3&&d<rg('slash'))return press(tap(C),gap(20));return d<rg('jab')?press(tap(A),gap(9)):press(tap(B),gap(12))}return 0}
+ if(o.st==='wall'&&d<2.6)return rnd(G)<K.combo?(d>rg('smash')?press(['F',5]):press(tap(C,'b'),gap(24))):0;
+ if(o.st==='reel'||o.st==='hstun'&&o.stun-o.t>16)return d<rg('upper')?press(tap(A|D),gap(20)):press(['F',3]);
+ if(o.st==='atk'){const m=MOVES[o.mv],[su,ae,end]=frames(o,m);if(o.t>ae&&end-o.t>12&&d<rg('upper')&&rnd(G)<K.punish)return press(tap(A|D),gap(18));}
  if(o.st==='down')return d<2.6?(rnd(G)<.5?BK:0):FW;
  if(a.w>0){a.w--;return a.mvb||0}
  /* neutral: choose by distance */
  const r=rnd(G),sp=me.sp>=100?BEARS[me.bear].sp:null;
  if(sp){const far=sp==='wave'||sp==='blade'||sp==='hook'||sp==='rocket'||sp==='ball';
   if(far&&d>2.6&&d<8&&r<.25)return press(tap(S),gap(10));if(sp==='blast'&&d<4.2&&r<.3)return press(tap(S),gap(10));if(sp==='flame'&&d<3&&r<.35)return press(tap(S),gap(10));
-  if((sp==='rush'||sp==='ram')&&d>1.4&&d<4&&r<.3)return press(tap(S),gap(10));if(sp==='whirl'&&d<2.5&&r<.4)return press(tap(S),gap(10))}
- if(d>b.reach+1.3){a.w=K.wait>>1;a.mvb=FW;if(r<.12&&d>4)return press(tap(FW),gap(2),tap(FW),gap(10));return FW}
- if(d>1.9){if(r<.3)return press(tap(C,'f'),gap(28));if(r<.5)return press(tap(C),gap(26));if(r<.62)return press(tap(B,'b'),gap(30));a.w=K.wait;a.mvb=r<.85?FW:0;return a.mvb}
+  const sr=rangeOf(me,MOVES[me.b.sp]);if((sp==='rush'||sp==='ram')&&d>1.4&&d<Math.min(4,sr-.2)&&r<.3)return press(tap(S),gap(10));if(sp==='whirl'&&d<sr+.5&&r<.4)return press(tap(S),['F',72])}
+ if(d>rg('thrust')+.4){a.w=K.wait>>1;a.mvb=FW;if(r<.12&&d>4)return press(tap(FW),gap(2),tap(FW),gap(10));return FW}
+ /* middle distance: only what will reach from here, otherwise close in */
+ if(d>rg('jab')){const c=[];if(d<rg('thrust'))c.push([tap(C,'f'),28]);if(d<rg('slash'))c.push([tap(C),26]);if(d<rg('round'))c.push([tap(B,'b'),30]);if(d<rg('kick'))c.push([tap(B),16],[tap(B),16]);if(d<rg('hikick'))c.push([tap(B,'f'),26]);if(d<rg('sweep'))c.push([tap(B|D),34]);
+  if(c.length&&r<.6){const k=c[(rnd(G)*c.length)|0];return k[1]===16?press(k[0],gap(16),tap(B),gap(26)):press(k[0],gap(k[1]))}a.w=K.wait>>1;a.mvb=r<.9?FW:0;return a.mvb}
  a.w=(K.wait*(.4+rnd(G)))|0;a.mvb=rnd(G)<.5?BK:0;
  if(r<.16)return press(tap(A),gap(11),tap(A),gap(13),tap(C),gap(30));
  if(r<.27)return press(tap(B),gap(16),tap(B),gap(26));

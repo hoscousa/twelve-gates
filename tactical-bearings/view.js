@@ -2,7 +2,7 @@
    this draws the arena, poses the bears, moves the camera and throws the sparks. */
 import * as T from './three.module.min.js';
 import {plushFighter,plushSet,plushDur,plushAim,plushTip,plushBone,plushSpawn,plushPlay} from './plush.js';
-import {BEARS,MOVES,RAD,frames,FPS} from './fight.js?v=7';
+import {BEARS,MOVES,RAD,frames,FPS,EXT,NEAR} from './fight.js?v=8';
 const SMALL=typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches;
 /* each fight movement: how long the clip is, and the moment in it that the blow lands */
 const CLIP={jab:[.75,.33],straight:[.95,.30],upper:[.65,.32],elbow:[1,.27],kick:[.95,.47],hikick:[1.4,.52],round:[1.7,.8],sweep:[1,.37],knee:[1.2,.43],shove:[1.4,.57],slash:[1.05,.35],smash:[1.33,1.07],thrust:[1.5,.53],slam:[1.8,.78],idle:[1,.5]};
@@ -15,7 +15,7 @@ export const ARENAS=[{id:'scrapyard',name:'The Scrapyard',sub:'Dusk, and nobody 
 export const PAINTS={rust:{n:'Rust Red',c:[1.2,.5,.4]},toxic:{n:'Toxic Green',c:[.55,1.15,.5]},midnight:{n:'Midnight Blue',c:[.42,.6,1.3]},hazard:{n:'Hazard Yellow',c:[1.35,1.1,.28]},chrome:{n:'Chrome',c:[.86,.88,.93],metal:1,rough:.2,flat:1},gold:{n:'Gold Plate',c:[1.55,1.12,.34],metal:.9,rough:.3},bubblegum:{n:'Bubblegum',c:[1.55,.55,1.2]},ghost:{n:'Ghost',c:[.78,.93,1.1],emi:0x4f9fe0,ei:.5,flat:1,rough:.55,metal:.1}};
 export const FXS={volt:{n:'Volt',c:0x1f7cff},acid:{n:'Acid',c:0x3dff12},plasma:{n:'Plasma',c:0xb030ff},frost:{n:'Frost',c:0x8fe4ff}};
 for(const k in PAINTS)PAINTS[k].id=k;for(const k in FXS)FXS[k].id=k;
-let R,scene,cam,env,arena=null,theme=0,FV=[],fx=[],rings=[],shotV=new Map(),shake=0,camP=new T.Vector3(0,2,9),camT=new T.Vector3(0,1,0),clock=0,flashL=null,lamps=[],clouds=[],rain=null,motes=null,orbit=0,fires=[],bigHead=false,crowd=[],showL=null;
+let R,scene,cam,env,arena=null,theme=0,FV=[],fx=[],rings=[],shotV=new Map(),shake=0,camP=new T.Vector3(0,2,9),camT=new T.Vector3(0,1,0),clock=0,flashL=null,lamps=[],clouds=[],rain=null,motes=null,orbit=0,fires=[],bigHead=false,crowd=[],showL=null,snapNow=false;
 const V3=()=>new T.Vector3(),_a=V3(),_b=V3(),_c=V3(),_d=V3();
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function rng(s){return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
@@ -128,8 +128,14 @@ export function init(cv){R=new T.WebGLRenderer({canvas:cv,antialias:!SMALL,power
  return {R,scene,cam}}
 export function resize(w,h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 /* ---------- the two bears ---------- */
-export function setFighters(ids,ready,o){o=o||{};bigHead=!!o.big;for(const f of fx){f.life=0;f.s.visible=false}for(const q of rings){q.life=0;q.m.visible=false}for(const v of FV){scene.remove(v.g);for(const m of v.mats||[])m.dispose()}for(const [,m] of shotV)scene.remove(m.g);shotV.clear();let n=0;FV=ids.map((b,i)=>{const v={i,id:BEARS[b].id,ok:false,wt:0,it:i*1.3,ry:i?-1.57:1.57,aw:0,ad:V3().set(i?-1:1,0,0),tip:V3(),x:0,z:0,y:0,spin:0,glow:null,line:null,mats:[],fxc:0};{const lk=(o.looks||[])[i]||{},fxd=FXS[lk.fx];v.fxc=fxd?fxd.c:0;v.paint=PAINTS[lk.paint]||null}
-  v.g=plushFighter('apoc-'+v.id,1.5,()=>{v.ok=true;const P=v.paint;if(P)v.g.traverse(q=>{if(q.isSkinnedMesh){const m=q.material=q.material.clone();m.color.setRGB(P.c[0],P.c[1],P.c[2]);if(P.metal!=null){m.roughnessMap=m.metalnessMap=null;m.metalness=P.metal;m.roughness=P.rough;m.envMapIntensity=P.flat?2.2:1.6}if(P.emi){m.emissive.setHex(P.emi);m.emissiveIntensity=P.ei;m.emissiveMap=m.map}if(P.flat){m.map=null;m.emissiveMap=null}m.needsUpdate=true;v.mats.push(m)}});if(++n===ids.length&&ready)ready()});scene.add(v.g);
+/* Two clips carry the whole body away from the spot the bear stands on: the fall throws him a bear's length back, and he gets up back there.
+   The rules know nothing of that, so a blow meant for a falling bear landed on empty floor, and the dust of his landing rose where he was not.
+   Once per bear, measure where the middle of the body is through those clips, and hold the model over his spot. */
+function anchors(v){const g=v.g,ms=[],tmp=V3();g.traverse(o=>{if(o.isSkinnedMesh)ms.push(o)});if(!ms.length||!ms[0].getVertexPosition)return;const px=g.position.clone(),ry=g.rotation.y;g.position.set(0,0,0);g.rotation.y=0;
+ const mid=()=>{let s=0,n=0;g.updateMatrixWorld(true);for(const m of ms){const c=m.geometry.attributes.position.count;for(let i=0;i<c;i+=9){m.getVertexPosition(i,tmp);tmp.applyMatrix4(m.matrixWorld);s+=tmp.z;n++}}return n?s/n:0},set=(c,t)=>{for(let k=0;k<3;k++)plushSet(g,c,t,1,.01)};
+ v.anch={};for(const c of['down','getup']){const D=plushDur(g,c),a=[];if(!(D>0))continue;for(let k=0;k<=10;k++){set(c,D*k/10);a.push(.15-mid())}v.anch[c]={D,a}}set('idle',.5);g.position.copy(px);g.rotation.y=ry;g.updateMatrixWorld(true)}
+export function setFighters(ids,ready,o){o=o||{};bigHead=!!o.big;for(const f of fx){f.life=0;f.s.visible=false}for(const q of rings){q.life=0;q.m.visible=false}for(const v of FV){scene.remove(v.g);for(const m of v.mats||[])m.dispose()}for(const [,m] of shotV)scene.remove(m.g);shotV.clear();let n=0;FV=ids.map((b,i)=>{const v={i,id:BEARS[b].id,ok:false,wt:0,it:i*1.3,ry:i?-1.57:1.57,aw:0,ad:V3().set(i?-1:1,0,0),tip:V3(),x:0,z:0,y:0,spin:0,hop:0,off:0,anch:null,glow:null,line:null,mats:[],fxc:0};{const lk=(o.looks||[])[i]||{},fxd=FXS[lk.fx];v.fxc=fxd?fxd.c:0;v.paint=PAINTS[lk.paint]||null}
+  v.g=plushFighter('apoc-'+v.id,1.5,()=>{try{anchors(v)}catch(e){v.anch=null}v.ok=true;const P=v.paint;if(P)v.g.traverse(q=>{if(q.isSkinnedMesh){const m=q.material=q.material.clone();m.color.setRGB(P.c[0],P.c[1],P.c[2]);if(P.metal!=null){m.roughnessMap=m.metalnessMap=null;m.metalness=P.metal;m.roughness=P.rough;m.envMapIntensity=P.flat?2.2:1.6}if(P.emi){m.emissive.setHex(P.emi);m.emissiveIntensity=P.ei;m.emissiveMap=m.map}if(P.flat){m.map=null;m.emissiveMap=null}m.needsUpdate=true;v.mats.push(m)}});if(++n===ids.length&&ready)ready()});scene.add(v.g);
   v.glow=new T.PointLight(0xff3a20,0,5,1.5);v.g.add(v.glow);v.glow.position.y=1.1;return v});return FV}
 function spawn(tex,x,y,z,o){for(const f of fx)if(f.life<=0){const s=f.s,m=s.material;m.map=tex;m.blending=o.add?T.AdditiveBlending:T.NormalBlending;m.color.setHex(o.col||0xffffff);m.rotation=o.rot||0;m.needsUpdate=true;s.position.set(x,y,z);s.visible=true;
   f.life=f.max=o.life||.4;f.vx=o.vx||0;f.vy=o.vy||0;f.vz=o.vz||0;f.g=o.g||0;f.s0=o.s0||.3;f.s1=o.s1==null?f.s0:o.s1;f.a=o.a==null?1:o.a;f.drag=o.drag||0;return f}return null}
@@ -188,7 +194,10 @@ function pose(v,p,o,G,dt){const g=v.g;let c='idle',t=0,fade=.12,aim=0,spin=0;v.i
  case 'getup':c='getup';t=p.t/24*(D('getup')-.05);fade=.1;break}
  plushSet(g,c,t,dt,fade);if(bigHead){const hd=plushBone(g,'Head');if(hd)hd.scale.setScalar(1.8)}
  /* where he stands and which way he faces */
- v.x+=(p.x-v.x)*.7;v.z+=(p.z-v.z)*.7;v.y=p.y;g.position.set(v.x,v.y,v.z);let ry=Math.atan2(p.fx,p.fz);if(spin){v.spin+=dt*17;ry+=v.spin}else v.spin=0;let d=ry-v.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;v.ry+=spin?d:d*.35;g.rotation.y=v.ry;
+ /* a blow whose limb does not get far from the body is carried in by the model itself, the same distance the rules count on */
+ let hop=0;if(p.st==='atk'){const m=MOVES[p.mv];if(m&&!m.aim&&!m.shot){const raw=(EXT[BEARS[p.bear].id]||{})[m.clip],h=raw!=null?Math.max(0,NEAR-raw):0;if(h){const [su,ae,end]=frames(p,m),w=p.t<=su?p.t/su:p.t<=ae?1:Math.max(0,1-(p.t-ae)/Math.max(1,end-ae));hop=h*w*w*(3-2*w)}}}v.hop+=(hop-v.hop)*(snapNow?1:.6);const fl=snapNow?1:.7;
+ let off=0;{const an=v.anch&&v.anch[c];if(an){const u=Math.max(0,Math.min(1,t/an.D))*10,k=Math.min(9,u|0);off=an.a[k]+(an.a[k+1]-an.a[k])*(u-k)}}v.off+=(off-v.off)*(snapNow?1:.3);
+ v.x+=(p.x-v.x)*fl;v.z+=(p.z-v.z)*fl;v.y=p.y;g.position.set(v.x+p.fx*(v.hop+v.off),v.y,v.z+p.fz*(v.hop+v.off));let ry=Math.atan2(p.fx,p.fz);if(spin){v.spin+=dt*17;ry+=v.spin}else v.spin=0;let d=ry-v.ry;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;v.ry+=spin||snapNow?d:d*.35;g.rotation.y=v.ry;
  /* point the weapon when a move needs it pointed */
  v.aw+=(aim-v.aw)*(aim>v.aw?.35:.15);if(v.aw>.02){const dy=(o.y+1.05-1.25)/Math.max(1.2,Math.hypot(o.x-p.x,o.z-p.z));_a.set(p.fx,Math.max(-.5,Math.min(.6,dy)),p.fz).normalize();v.ad.lerp(_a,.4).normalize();g.updateMatrixWorld(true);plushAim(g,v.ad,Math.min(1,v.aw))}
  g.updateMatrixWorld(true);if(!plushTip(g,v.tip))v.tip.set(p.x+p.fx*.8,1.2,p.z+p.fz*.8);
@@ -221,7 +230,7 @@ function shotsView(G,dt){const seen=new Set();for(const s of G.shots){const key=
  /* the harpoon's line stays on while it reels someone in */
  for(const v of FV){const p=G.F[v.i],o=G.F[1-v.i];if(o.st==='reel'&&BEARS[p.bear].sp==='hook'){if(!v.line){v.line=new T.Line(new T.BufferGeometry().setFromPoints([V3(),V3()]),new T.LineBasicMaterial({color:0x2a2a2a}));v.line.frustumCulled=false;scene.add(v.line)}const a=v.line.geometry.attributes.position;a.setXYZ(0,v.tip.x,v.tip.y,v.tip.z);a.setXYZ(1,o.x,1.1,o.z);a.needsUpdate=true;v.line.visible=true}else if(v.line)v.line.visible=false}}
 /* ---------- draw one picture of the fight ---------- */
-export function frame(G,dt,opt){clock+=dt;opt=opt||{};const [p,q]=G.F;
+export function frame(G,dt,opt){clock+=dt;opt=opt||{};snapNow=!!opt.snap;const [p,q]=G.F;
  if(FV.length===2&&FV[0].ok&&FV[1].ok){pose(FV[0],p,q,G,dt);pose(FV[1],q,p,G,dt);weaponFx(FV[0],p,dt);weaponFx(FV[1],q,dt);shotsView(G,dt)}
  for(const f of fx)if(f.life>0){f.life-=dt;const s=f.s,k=1-f.life/f.max;if(f.life<=0){s.visible=false;continue}f.vy-=f.g*dt;if(f.drag){const d=Math.max(0,1-f.drag*dt);f.vx*=d;f.vz*=d;f.vy*=d}s.position.x+=f.vx*dt;s.position.y+=f.vy*dt;s.position.z+=f.vz*dt;if(s.position.y<.03&&f.g){s.position.y=.03;f.vy*=-.3}const z=f.s0+(f.s1-f.s0)*k;s.scale.set(z,z,1);s.material.opacity=f.a*(1-k*k)}
  for(const r of rings)if(r.life>0){r.life-=dt;const k=1-r.life/r.max;if(r.life<=0){r.m.visible=false;continue}const z=.2+r.s1*k;r.m.scale.set(z,z,z);r.m.material.opacity=.9*(1-k);if(!r.flat)r.m.lookAt(cam.position)}

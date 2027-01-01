@@ -1,8 +1,8 @@
 /* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
-import * as V from './view.js?v=7';
-import * as F from './fight.js?v=7';
+import * as V from './view.js?v=8';
+import * as F from './fight.js?v=8';
 import * as Snd from './sound.js?v=4';
-import {Shop} from './shop.js?v=7';
+import {Shop} from './shop.js?v=8';
 const {L,R,U,D,A,B,C,S,BEARS,MOVES,FPS,MODS,RULES}=F;
 const $=id=>document.getElementById(id),TOUCH=matchMedia('(pointer:coarse)').matches,TEST=location.search.includes('tbtest');
 let SV={snd:true,mus:true,lvl:1,rounds:2,best:-1};try{Object.assign(SV,JSON.parse(localStorage.getItem('tacbear')||'{}'))}catch(e){}
@@ -161,10 +161,12 @@ function openPeer(n,id,say){return new Promise((ok,no)=>{let k=0,last='no answer
 /* one line between the two players. If a newer line replaces it, the old one's goodbyes are ignored. */
 function wire(c){const n=net;n.conn=c;const mine=()=>net===n&&n.conn===c;
  c.on('open',()=>{if(!mine())return;clearTimeout(n.timer);lobMsg('Connected.');if(n.host)for(let k=0;k<5;k++)setTimeout(()=>n.send({t:'p',at:performance.now()}),k*120);
-  openPick('Choose your bear',b=>{n.mine=b;n.send({t:'pick',b,v:6,mods:Shop.mods(BEARS[b].id),look:Shop.look(BEARS[b].id)});lobMsg(n.theirs==null?'Waiting for the other player to choose…':'Starting…');lobShow('');show('lobby');netGo()},{noArena:!n.host,go:'Ready'})});
+  openPick('Choose your bear',b=>{n.mine=b;n.send({t:'pick',b,v:NETV,mods:Shop.mods(BEARS[b].id),look:Shop.look(BEARS[b].id)});lobMsg(n.theirs==null?'Waiting for the other player to choose…':'Starting…');lobShow('');show('lobby');netGo()},{noArena:!n.host,go:'Ready'})});
  c.on('data',m=>{if(mine())netGot(m)});c.on('close',()=>{if(mine())netLost('The other player left.')});c.on('error',()=>{if(mine()&&c.open)netLost('The connection dropped.')})}
 function netLost(why){netClose();run=false;mode='';G=null;$('hud').classList.add('hide');$('pad').classList.add('hide');lobShow('A');lobMsg(why);show('lobby');Snd.music('menu');layout()}
 $('lBack').onclick=()=>{Snd.sfx('ui');toTitle()};
+/* both machines must run the same rules, or the two fights drift apart: a different build is turned away */
+const NETV=8,OLDV='The other player has a different version of the game. Both of you close the game, open it again, and make a new room.';
 const WAIT='Room open. Your friend joins from their own phone or computer. Keep this screen open.';
 /* host: open a room under a four-letter code, and keep it open. keep: the code of a room to open again after the phone was away. */
 async function hostRoom(keep){if(typeof Peer==='undefined')return;if(net)netClose();const n=mkNet(true,null,keep||'');lobShow('H');$('code').textContent=keep||'····';$('lShare').classList.add('hide');
@@ -197,13 +199,13 @@ const INVITE=(/^#join-([A-Za-z]{4})$/.exec(location.hash)||[])[1];
 function invited(){if(!INVITE)return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}mode='online';lobShow('J');$('codeIn').value=INVITE.toUpperCase();lobMsg(typeof Peer==='undefined'?'Online play could not load on this device.':'Room code '+INVITE.toUpperCase()+' is filled in. Tap Join.');show('lobby');return true}
 /* the host settles the fight: arena, rules, and whether bought power counts. A guest on an older copy of the game gets a plain duel it can follow. */
 function netGo(){const n=net;if(!n||!n.host||n.mine==null||n.theirs==null)return;const r=n.rtt.length?Math.min(...n.rtt):60,now=n.tv>=6,pw=now&&Shop.power()==='all',mb=BEARS[n.mine].id,ar=pickArena(),
-  m={t:'go',v:6,bears:[n.mine,n.theirs],arena:now?ar:ar%3,seed:((Math.random()*1e9)|0)+1,rounds:SV.rounds,delay:Math.max(2,Math.min(10,Math.ceil((r/2+14)/16.7))),mods:pw?[Shop.mods(mb),n.tmods||[]]:[[],[]],looks:now?[Shop.look(mb),n.tlook||{}]:[{},{}],rules:now?Shop.rules():[]};n.send(m);netStart(m)}
+  m={t:'go',v:NETV,bears:[n.mine,n.theirs],arena:now?ar:ar%3,seed:((Math.random()*1e9)|0)+1,rounds:SV.rounds,delay:Math.max(2,Math.min(10,Math.ceil((r/2+14)/16.7))),mods:pw?[Shop.mods(mb),n.tmods||[]]:[[],[]],looks:now?[Shop.look(mb),n.tlook||{}]:[{},{}],rules:now?Shop.rules():[]};n.send(m);netStart(m)}
 const strs=(a,n)=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,n):[],lookOf=o=>o&&typeof o==='object'?{paint:typeof o.paint==='string'?o.paint:null,fx:typeof o.fx==='string'?o.fx:null}:{};
 function netAgain(){const n=net;if(n&&n.host&&n.again&&n.againThem)netGo()}
 function netStart(m){const n=net;n.delay=m.delay;n.li=new Map();n.ri=new Map();n.hs=new Map();n.rh=new Map();n.sim=0;n.sent=m.delay;n.stall=0;n.again=n.againThem=false;n.live=true;for(let f=0;f<m.delay;f++){n.li.set(f,0);n.ri.set(f,0)}mode='online';const ms=Array.isArray(m.mods)?m.mods:[],ls=Array.isArray(m.looks)?m.looks:[];fight(m.bears,m.arena|0,m.seed,m.rounds,{mods:[strs(ms[0],2),strs(ms[1],2)],looks:[lookOf(ls[0]),lookOf(ls[1])],rules:strs(m.rules,8).filter(r=>RULES[r])})}
 function netGot(m){const n=net;if(Array.isArray(m)){n.ri.set(m[0],m[1]);return}
  switch(m.t){case 'p':n.send({t:'q',at:m.at});break;case 'q':n.rtt.push(performance.now()-m.at);break;
-  case 'pick':n.theirs=m.b;n.tv=m.v|0;n.tmods=strs(m.mods,2);n.tlook=lookOf(m.look);if(n.mine!=null)lobMsg('Starting…');netGo();break;case 'go':if(!n.host)netStart(m);break;
+  case 'pick':if((m.v|0)!==NETV){netLost(OLDV);break}n.theirs=m.b;n.tv=m.v|0;n.tmods=strs(m.mods,2);n.tlook=lookOf(m.look);if(n.mine!=null)lobMsg('Starting…');netGo();break;case 'go':if(!n.host){if((m.v|0)!==NETV)netLost(OLDV);else netStart(m)}break;
   case 'again':n.againThem=true;if(!n.again&&$('end').classList.contains('hide')===false)$('endSub').textContent='The other player wants a rematch.';netAgain();break;
   case 'h':n.rh.set(m.f,m.h);if(n.hs.has(m.f)&&n.hs.get(m.f)!==m.h&&n.host)n.send({t:'sync',f:n.sim,g:JSON.stringify(G)});break;
   case 'sync':if(!n.host&&run){G=JSON.parse(m.g);n.sim=m.f;n.hs.clear();n.rh.clear()}break;
