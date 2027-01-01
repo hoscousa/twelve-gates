@@ -30,7 +30,7 @@ h1.logo i{display:block;font-style:normal;color:var(--bone);font-size:clamp(54px
 .tag{font-family:var(--f);letter-spacing:.22em;font-size:clamp(11px,2vw,16px);color:#c9bfa8;margin:10px 0 18px;text-align:center}
 .btns{display:grid;gap:9px;width:min(360px,92vw)}
 .btns.two{grid-template-columns:1fr 1fr;width:min(520px,94vw)}
-button,.chip,.face{touch-action:manipulation}
+button,.chip,.face,.purse,#logo{touch-action:manipulation}
 button{font-family:var(--f);font-size:19px;letter-spacing:.07em;color:var(--ink);background:var(--y);border:0;border-radius:4px;padding:12px 16px;cursor:pointer;box-shadow:0 4px 0 #8a6a08,0 0 0 2px #000;text-transform:uppercase;transform:skewX(-5deg)}
 button:active{transform:skewX(-5deg) translateY(3px);box-shadow:0 1px 0 #8a6a08,0 0 0 2px #000}
 button.alt{background:var(--steel);color:var(--bone);box-shadow:0 4px 0 #111,0 0 0 2px #000}
@@ -117,6 +117,35 @@ input{font-family:var(--f);font-size:30px;letter-spacing:.3em;text-align:center;
 #endT{font-family:var(--f);font-size:clamp(40px,10vw,96px);line-height:.95;color:var(--y);-webkit-text-stroke:2px #000;text-shadow:0 5px 0 #000;transform:skewX(-7deg);text-align:center;margin:0 0 6px}
 #end{background:radial-gradient(ellipse at 50% 60%,rgba(12,12,14,0),rgba(12,12,14,.8));justify-content:flex-end;padding-bottom:max(7vh,24px)}
 #load b{display:block;width:min(300px,70vw);height:8px;background:#000;border-radius:3px;overflow:hidden;margin-top:10px}#load b i{display:block;height:100%;width:30%;background:var(--y);animation:ld 1.1s infinite ease-in-out alternate}@keyframes ld{to{margin-left:70%}}
+/* scrap, the shop, the garage */
+.purse{font-family:var(--f);letter-spacing:.08em;font-size:15px;color:var(--bone);display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.55);box-shadow:0 0 0 2px #000;border-radius:3px;padding:5px 10px 5px 7px;white-space:nowrap}
+.purse::before{content:"";width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#2a2c30 0 27%,transparent 29%),conic-gradient(#f2b90f 0 12.5%,#8a6a08 0 25%,#f2b90f 0 37.5%,#8a6a08 0 50%,#f2b90f 0 62.5%,#8a6a08 0 75%,#f2b90f 0 87.5%,#8a6a08 0);box-shadow:0 0 0 1px #000}
+.purse b{font-weight:400;color:var(--y);font-size:18px}
+#purse{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));cursor:pointer}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.shead h2{margin:0;text-align:left}
+.snote{font-size:13px;color:#d8cfba;line-height:1.4;margin:6px 0;min-height:1.2em}
+.snote.warn{color:#ffb39f}
+.sec{font-family:var(--f);letter-spacing:.14em;font-size:12px;color:#9a917d;margin:14px 0 5px;border-bottom:1px solid #2c2d31;padding-bottom:3px}
+.pk{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:9px 2px;border-bottom:1px solid #2c2d31}
+.pkT{font-family:var(--f);font-size:17px;letter-spacing:.04em;color:var(--bone)}
+.pkT i{font-style:normal;font-size:10px;letter-spacing:.1em;color:#111;background:#9a917d;border-radius:2px;padding:1px 5px;margin-left:6px;vertical-align:2px}.pkT i.pw{background:var(--r);color:#fff}
+.pkB{font-size:12.5px;color:#b9b09b;line-height:1.35;grid-column:1}
+.pk button{grid-row:1/3;grid-column:2;min-width:92px}
+.pk.own button{background:none;color:#8fd08a;box-shadow:none;transform:skewX(-5deg)}
+button.coin::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#8a6a08;box-shadow:inset 0 0 0 2px #111;margin-right:6px;vertical-align:-1px}
+input.plain{font-family:system-ui,sans-serif;font-size:15px;letter-spacing:0;text-transform:none;width:min(100%,340px);text-align:left;padding:9px 10px}
+#garage{background:none;pointer-events:none;justify-content:flex-end;padding:0}
+#garage .panel{pointer-events:auto;width:100%;max-width:none;border-radius:0;max-height:100%}
+#garage.port{top:38%}#garage .foot{position:sticky;bottom:-16px;background:rgba(20,20,24,.97);padding:8px 0 10px;margin:8px 0 -16px}#garage .chip{font-size:12px;padding:5px 8px}#garage .slot{margin-top:7px}#garage.land{left:52%;justify-content:center}#garage.land .panel{height:100%;display:flex;flex-direction:column;justify-content:center;box-shadow:-2px 0 0 #000}#garage.port .panel{box-shadow:0 -2px 0 #000}
+.gfaces{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:6px}
+.gfaces .face span{display:none}@media (max-width:560px){.gfaces{grid-template-columns:repeat(10,1fr);gap:3px}}
+.slot{margin-top:9px}.slot>b{display:block;font-family:var(--f);font-weight:400;letter-spacing:.12em;font-size:11px;color:#9a917d;margin-bottom:4px}
+.slot .chips{justify-content:flex-start;margin:0}
+.chip.lock{opacity:.5;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #6a6458;background:repeating-linear-gradient(135deg,#1c1d20 0 6px,#232428 6px 12px)}
+.chip.fit{background:var(--y);color:var(--ink)}
+#cFit{font-size:12px;color:#9fd8ff;margin-top:6px;line-height:1.35}
+#endCoin{font-family:var(--f);letter-spacing:.08em;font-size:clamp(15px,3vw,22px);color:var(--y);text-shadow:0 2px 0 #000;text-align:center;margin:0 0 8px;min-height:1.2em}
+.lab{font-family:var(--f);letter-spacing:.12em;font-size:11px;color:#9a917d;text-align:center;margin:8px 0 -4px}
 #turn{position:absolute;inset:0;z-index:40;background:#0c0c0e;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:var(--f);font-size:22px;letter-spacing:.06em;color:var(--y)}
 </style>
 </head>
@@ -137,7 +166,8 @@ input{font-family:var(--f);font-size:30px;letter-spacing:.3em;text-align:center;
 <div id="cover" class="scr"><div id="tap">TAP TO START</div></div>
 
 <div id="title" class="scr hide">
- <h1 class="logo"><b>TACTICAL</b><i>BEARINGS</i></h1>
+ <div id="purse" class="purse"><b id="scrap">0</b> SCRAP</div>
+ <h1 class="logo" id="logo"><b>TACTICAL</b><i>BEARINGS</i></h1>
  <div class="tag">TEN BEARS · TEN WEAPONS · ONE RING</div>
  <div class="btns">
   <button id="bArcade">Arcade</button>
@@ -146,17 +176,18 @@ input{font-family:var(--f);font-size:30px;letter-spacing:.3em;text-align:center;
   <button id="bPractice" class="alt">Practice</button>
   <button id="bHow" class="alt">How to fight</button>
  </div>
- <div id="ver" style="position:absolute;right:10px;bottom:8px;font:11px system-ui;color:#8a8275;letter-spacing:.06em">BUILD 5</div>
+ <div class="btns two" style="margin-top:9px;width:min(360px,92vw)"><button id="bGarage" class="alt">Garage</button><button id="bShop" class="red">Shop</button></div>
+ <div id="ver" style="position:absolute;right:10px;bottom:8px;font:11px system-ui;color:#8a8275;letter-spacing:.06em">BUILD 7</div>
  <div class="row opt"><span id="oLvl" class="chip"></span><span id="oRounds" class="chip"></span><span id="oSnd" class="chip"></span><span id="oMus" class="chip"></span></div>
 </div>
 
 <div id="pick" class="scr hide">
  <h2 id="pickT">Choose your bear</h2>
  <div id="pickIn">
-  <div><div id="grid"></div><div class="chips" id="arenas"></div></div>
+  <div><div id="grid"></div><div id="arenaBox"><div class="lab">ARENA</div><div class="chips" id="arenas"></div><div class="lab">MODIFIERS</div><div class="chips" id="rules"></div><div class="snote" id="pickNote" style="text-align:center"></div></div></div>
   <div><div id="card"><div id="body"></div><div><div id="cName"></div><div id="cWeap"></div><div id="cTag"></div>
     <div class="stat">REACH<i><b id="sReach"></b></i></div><div class="stat">POWER<i><b id="sPow"></b></i></div><div class="stat">SPEED<i><b id="sSpd"></b></i></div><div class="stat">HEALTH<i><b id="sHp"></b></i></div>
-    <div id="cSp"></div></div></div>
+    <div id="cSp"></div><div id="cFit"></div></div></div>
    <div class="btns two" style="margin-top:12px;width:100%"><button id="pBack" class="alt">Back</button><button id="pGo">Fight</button></div></div>
  </div>
 </div>
@@ -164,7 +195,7 @@ input{font-family:var(--f);font-size:30px;letter-spacing:.3em;text-align:center;
 <div id="lobby" class="scr hide"><div class="panel" style="text-align:center">
  <h2>Online duel</h2>
  <div id="lobA"><div class="btns two" style="margin:0 auto"><button id="lHost">Host a room</button><button id="lJoin" class="alt">Join a room</button></div></div>
- <div id="lobH" class="hide"><div class="opt">GIVE YOUR FRIEND THIS CODE</div><div id="code">····</div></div>
+ <div id="lobH" class="hide"><div class="opt">GIVE YOUR FRIEND THIS CODE</div><div id="code">····</div><p><button id="lShare" class="alt sm hide">Send an invite link</button></p></div>
  <div id="lobJ" class="hide"><div class="opt">TYPE THE HOST'S CODE</div><p><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></p><button id="lCall">Join</button></div>
  <div id="lobMsg"></div>
  <button id="lBack" class="alt sm">Back</button>
@@ -182,13 +213,37 @@ input{font-family:var(--f);font-size:30px;letter-spacing:.3em;text-align:center;
 </div></div>
 
 <div id="end" class="scr hide">
- <div id="endT"></div><div id="endSub"></div>
+ <div id="endT"></div><div id="endSub"></div><div id="endCoin"></div>
  <div class="btns two"><button id="eA"></button><button id="eB" class="alt"></button></div>
 </div>
+
+<div id="shop" class="scr hide" style="justify-content:flex-start"><div class="panel">
+ <div class="shead"><h2>Shop</h2><div class="purse"><b id="scrap2">0</b> SCRAP</div></div>
+ <div id="shopNote" class="snote"></div>
+ <div id="shopList"></div>
+ <div id="shopCode" class="hide"><div class="sec">HAVE A PURCHASE CODE?</div><div class="row" style="justify-content:flex-start"><input id="pcode" class="plain" placeholder="cs_…" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="pcodeGo" class="alt sm">Use code</button></div></div>
+ <div class="row" style="margin-top:14px"><button id="sBack" class="alt">Back</button><button id="sGarage">Garage</button></div>
+</div></div>
+
+<div id="garage" class="scr hide"><div class="panel">
+ <div class="shead"><h2 id="gName"></h2><div class="purse"><b id="scrap3">0</b> SCRAP</div></div>
+ <div id="gFaces" class="gfaces"></div>
+ <div id="gSlots"></div>
+ <div id="gNote" class="snote"></div>
+ <div class="row foot"><button id="gBack" class="alt sm">Done</button><button id="gShop" class="red sm">Shop</button></div>
+</div></div>
+
+<div id="admin" class="scr hide"><div class="panel" style="text-align:center">
+ <h2>Admin</h2>
+ <div id="aLock"><div class="snote">Type the admin passcode.</div><p><input id="aPass" class="plain" type="password" autocomplete="off" style="text-align:center"></p><div class="row"><button id="aCancel" class="alt">Back</button><button id="aGo">Unlock</button></div></div>
+ <div id="aOpen" class="hide"><div id="aInfo" class="snote"></div>
+  <div class="btns" style="margin:0 auto"><button id="aPower" class="alt"></button><button id="aAll" class="alt"></button><button id="aCoins" class="alt">Add 1,000 scrap</button><button id="aReset" class="red">Reset the shop on this device</button><button id="aOff" class="alt">Turn admin off</button><button id="aBack">Back</button></div></div>
+ <div id="aMsg" class="snote"></div>
+</div></div>
 
 <div id="load" class="scr hide"><h2 id="loadT">Stitching up the fighters</h2><div id="loadMsg"></div><b><i></i></b></div>
 <div id="turn" class="hide">Turn your phone sideways<br>for two players on one device</div>
 <script src="peerjs.min.js"></script>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

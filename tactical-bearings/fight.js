@@ -46,24 +46,63 @@ export const MOVES={
  ball:{n:'Cannonball',clip:'idle',sp:1,aim:1,su:20,ac:1,rec:32,recoil:.4,shot:{k:'ball',lv:'m',spd:13,life:45,dmg:30,r:.5,kd:1,chip:5,push:2.6}},
  ram:{n:'Breaker',clip:'thrust',sp:1,lv:'u',w:1,su:27,ac:4,rec:38,dmg:42,reach:.2,wid:.6,push:3.0,kd:1,fwd:1.3,heavy:1},
  whirl:{n:'Whirl',clip:'slash',sp:1,lv:'m',w:1,su:14,ac:60,rec:30,dmg:6,reach:.1,wid:9,ob:-12,tick:10,chip:1,push:.2,all:1,last:{launch:7}}};
+/* Mk II specials: the same ten, improved by a bolt-on part. They are moves in their own right so both machines look up the same numbers. */
+const mk=(id,ch,shot)=>{const m=MOVES[id];MOVES[id+'2']=Object.assign({},m,ch,{base:id},shot?{shot:Object.assign({},m.shot,shot)}:null)};
+mk('rush',{ac:56,run:.125});mk('wave',null,{spd:12,r:1,dmg:28});mk('blade',null,{spd:15,life:56,dmg:23,oh:20});mk('hook',{su:12},{spd:26,life:27});mk('rocket',null,{spd:7.6,home:.075});
+mk('flame',{reach:1.7,ac:62});mk('blast',{reach:3.6,wid:1.8});mk('ball',null,{spd:16,push:3.1,dmg:32});mk('ram',{su:23});mk('whirl',{ac:72,dmg:7});
 for(const k in MOVES)MOVES[k].id=k;
+/* bolt-on mods. A bear carries at most one on the weapon (slot w) and one on the frame (slot f). only: the one bear it fits. */
+export const MODS={
+ long:{slot:'w',n:'Extended Reach',t:'A longer weapon that takes a moment more to swing.',reach:.2,slow:1},
+ heavy:{slot:'w',n:'Counterweight',t:'Weapon blows land an eighth harder, with a slower wind-up.',pow:1.125,slow:1},
+ quick:{slot:'w',n:'Quick Release',t:'Weapon swings start sooner and land a little softer.',pow:.93,slow:-1},
+ mk_chainsaw:{slot:'w',only:'chainsaw',n:'Long Bar',t:'Rev Rush charges half as far again.',sp:'rush2'},
+ mk_hammer:{slot:'w',only:'hammer',n:'Quake Plate',t:'The Shockwave runs faster and wider.',sp:'wave2'},
+ mk_buzzsaw:{slot:'w',only:'buzzsaw',n:'Carbide Teeth',t:'The Sawblade flies faster and bites harder.',sp:'blade2'},
+ mk_harpoon:{slot:'w',only:'harpoon',n:'Long Line',t:'Reel In fires sooner and reaches further.',sp:'hook2'},
+ mk_rocket:{slot:'w',only:'rocket',n:'Heat Seeker',t:'The Seeker is quicker and turns tighter.',sp:'rocket2'},
+ mk_flamethrower:{slot:'w',only:'flamethrower',n:'Wide Nozzle',t:'The Burner reaches further and burns longer.',sp:'flame2'},
+ mk_shotgun:{slot:'w',only:'shotgun',n:'Long Barrel',t:'Buckshot carries further and spreads wider.',sp:'blast2'},
+ mk_cannon:{slot:'w',only:'cannon',n:'Double Powder',t:'The Cannonball flies faster and shoves harder.',sp:'ball2'},
+ mk_piledriver:{slot:'w',only:'piledriver',n:'Hydraulics',t:'The Breaker winds up quicker.',sp:'ram2'},
+ mk_flail:{slot:'w',only:'flail',n:'Long Chain',t:'The Whirl spins longer and bites harder.',sp:'whirl2'},
+ plate:{slot:'f',n:'Scrap Plating',t:'More health, a slower walk.',hp:18,spd:-.15},
+ springs:{slot:'f',n:'Coil Springs',t:'A faster walk, a little less health.',spd:.35,hp:-4},
+ charger:{slot:'f',n:'Overcharger',t:'The special bar starts higher and fills a third faster.',charge:1.35,sp0:20}};
+for(const k in MODS)MODS[k].id=k;
+/* rule changes for a whole match */
+export const RULES={
+ bighead:{n:'Big Heads',t:'Every bear gets a giant head. Changes nothing but the view.'},
+ turbo:{n:'Turbo',t:'The whole fight runs a third faster.'},
+ lowgrav:{n:'Low Gravity',t:'Jumps float and launched bears hang in the air.'},
+ sudden:{n:'Sudden Death',t:'One clean hit ends the round.'},
+ double:{n:'Double Damage',t:'Every blow hurts twice as much.'},
+ overdrive:{n:'Overdrive',t:'Specials start full and refill four times as fast.'},
+ ice:{n:'Ice Floor',t:'Knocked-back bears slide almost twice as far.'}};
+for(const k in RULES)RULES[k].id=k;
+/* a bear's numbers once its mods are bolted on */
+export function kit(bear,mods){const b=BEARS[bear],o={reach:b.reach,pow:b.pow,slow:b.slow,spd:b.spd,hp:b.hp,sp:b.sp,charge:1,sp0:0};let w=0,f=0;
+ for(const id of mods||[]){const m=MODS[id];if(!m||m.only&&m.only!==b.id)continue;if(m.slot==='w'){if(w++)continue}else if(f++)continue;
+  if(m.reach)o.reach+=m.reach;if(m.pow)o.pow*=m.pow;if(m.slow)o.slow+=m.slow;if(m.spd)o.spd+=m.spd;if(m.hp)o.hp+=m.hp;if(m.sp)o.sp=m.sp;if(m.charge)o.charge*=m.charge;if(m.sp0)o.sp0+=m.sp0}
+ return o}
 export const SCALE=[1,.8,.65,.52,.42,.34,.28,.24,.2,.18];
 const rnd=G=>{G.seed=(Math.imul(G.seed,1664525)+1013904223)>>>0;return G.seed/4294967296};
 const hyp=(x,z)=>Math.sqrt(x*x+z*z);
-function fighter(i,bear){const b=BEARS[bear];return {i,bear,x:i?1.6:-1.6,z:0,y:0,vy:0,fx:i?-1:1,fz:0,hp:b.hp,max:b.hp,sp:35,rage:false,st:'idle',t:0,mv:null,seq:0,hitN:0,did:false,stun:0,kb:0,kx:0,kz:0,jc:0,cn:0,cd:0,walled:false,
+function fighter(i,bear,mods){const b=kit(bear,mods);return {i,bear,mods:mods||[],b,x:i?1.6:-1.6,z:0,y:0,vy:0,fx:i?-1:1,fz:0,hp:b.hp,max:b.hp,sp:35,rage:false,st:'idle',t:0,mv:null,seq:0,hitN:0,did:false,stun:0,kb:0,kx:0,kz:0,jc:0,cn:0,cd:0,walled:false,
   crouch:false,dir:0,lat:0,bits:0,prev:0,bA:0,bB:0,bC:0,bS:0,tf:0,tb:0,why:'',ch:false,wins:0,air0:0,gdone:false,red:b.hp,dead:false,ng:false,sd:0,jd:0,jk:false,rx:0,rz:0,dash:0,pu:false,pd:false}}
-/* a new match. opt: {bears:[a,b], rounds (to win), time (seconds), seed} */
-export function newMatch(opt){const G={f:0,seed:(opt.seed>>>0)||7,need:opt.rounds||2,time:opt.time==null?60:opt.time,round:0,phase:'intro',pt:0,clock:0,stop:0,cx:1,cz:0,F:[fighter(0,opt.bears[0]),fighter(1,opt.bears[1])],shots:[],ev:[],ai:[{},{}],winner:-1,slow:0};
+/* a new match. opt: {bears:[a,b], rounds (to win), time (seconds), seed, mods:[[ids],[ids]], rules:[ids]} */
+export function newMatch(opt){const G={f:0,seed:(opt.seed>>>0)||7,need:opt.rounds||2,time:opt.time==null?60:opt.time,round:0,phase:'intro',pt:0,clock:0,stop:0,cx:1,cz:0,F:[fighter(0,opt.bears[0],(opt.mods||[])[0]),fighter(1,opt.bears[1],(opt.mods||[])[1])],shots:[],ev:[],ai:[{},{}],winner:-1,slow:0,rules:(opt.rules||[]).filter(r=>RULES[r])};
+ const has=r=>G.rules.includes(r);G.rl={gv:has('lowgrav')?.5:1,dm:has('double')?2:1,cg:has('overdrive')?4:1,od:has('overdrive'),ice:has('ice'),sud:has('sudden')};
  newRound(G);return G}
 function newRound(G){G.round++;G.phase='intro';G.pt=0;G.clock=G.time*FPS;G.shots=[];G.cx=1;G.cz=0;G.stop=0;G.slow=0;
- for(const p of G.F){const w=p.wins,sp=G.round===1?35:Math.min(100,p.sp+15),n=fighter(p.i,p.bear);Object.assign(p,n);p.wins=w;p.sp=sp}
+ for(const p of G.F){const w=p.wins,sp=G.round===1?35:Math.min(100,p.sp+15),n=fighter(p.i,p.bear,p.mods);Object.assign(p,n);p.wins=w;p.sp=G.rl.od?100:Math.min(100,sp+p.b.sp0);if(G.rl.sud)p.hp=p.max=p.red=1}
  G.ai=[{},{}];G.ev.push({k:'round',n:G.round})}
 const free=p=>p.st==='idle'||p.st==='crouch';
 const grounded=p=>p.y<=0&&p.st!=='air'&&p.st!=='jump';
 function setSt(p,s){p.st=s;p.t=0;if(s!=='atk')p.mv=null;if(s==='idle'||s==='crouch'){p.cn=0;p.cd=0;p.jc=0;p.walled=false}p.crouch=s==='crouch'}
-function startMove(G,p,id){p.st='atk';p.t=0;p.mv=id;p.seq++;p.hitN=0;p.did=false;p.crouch=false;p.gdone=false;const m=MOVES[id];if(m.sp){p.sp=0;G.ev.push({k:'special',i:p.i,mv:id})}G.ev.push({k:'swing',i:p.i,mv:id})}
-const reachOf=(p,m)=>m.w?BEARS[p.bear].reach+m.reach:m.reach;
-const suOf=(p,m)=>m.su+(m.w?BEARS[p.bear].slow:0);
+function startMove(G,p,id){p.st='atk';p.t=0;p.mv=id;p.seq++;p.hitN=0;p.did=false;p.crouch=false;p.gdone=false;const m=MOVES[id];if(m.sp){p.sp=0;G.ev.push({k:'special',i:p.i,mv:m.base||id})}G.ev.push({k:'swing',i:p.i,mv:m.base||id})}
+const reachOf=(p,m)=>m.w?p.b.reach+m.reach:m.reach;
+const suOf=(p,m)=>m.su+(m.w?p.b.slow:0);
 export const frames=(p,m)=>{const su=suOf(p,m);return [su,su+m.ac,su+m.ac+m.rec]};
 /* read one player's buttons: which way is forward for him on the screen, what he has just pressed */
 function read(G,p,bits){p.prev=p.bits;p.bits=bits;const side=p.fx*G.cx+p.fz*G.cz>=0?1:-1,fw=side>0?R:L,bk=side>0?L:R,pr=bits&~p.prev;
@@ -73,7 +112,7 @@ function read(G,p,bits){p.prev=p.bits;p.bits=bits;const side=p.fx*G.cx+p.fz*G.cz
 /* which move a button means just now */
 function pick(p){const dn=p.bits&D,d=p.dir;
  if(p.bA&&p.bB){p.bA=p.bB=0;return 'grab'}
- if(p.bS){p.bS=0;if(p.sp>=100)return BEARS[p.bear].sp;return null}
+ if(p.bS){p.bS=0;if(p.sp>=100)return p.b.sp;return null}
  if(p.bC){p.bC=0;return dn?'slam':d>0?'thrust':d<0?'smash':'slash'}
  if(p.bA){p.bA=0;return dn?'upper':d>0?'elbow':'jab'}
  if(p.bB){p.bB=0;return dn?'sweep':d>0?'hikick':d<0?'round':'kick'}
@@ -81,7 +120,7 @@ function pick(p){const dn=p.bits&D,d=p.dir;
 function face(p,o){const dx=o.x-p.x,dz=o.z-p.z,d=hyp(dx,dz);if(d>1e-6){p.fx=dx/d;p.fz=dz/d}}
 function moveBy(p,dx,dz){p.x+=dx;p.z+=dz}
 /* one player's turn of the crank: stand, walk, duck, step, jump, swing */
-function act(G,p,o){p.t++;const b=BEARS[p.bear],sp=b.spd/FPS;
+function act(G,p,o){p.t++;const b=p.b,sp=b.spd/FPS;
  switch(p.st){
  case 'idle':{face(p,o);
    if(p.bits&D&&!(p.bits&U)){setSt(p,'crouch');p.t=1;break}
@@ -104,9 +143,9 @@ function act(G,p,o){p.t++;const b=BEARS[p.bear],sp=b.spd/FPS;
    if(m.fwd&&p.t<=su){const k=m.fwd/su;moveBy(p,p.fx*k,p.fz*k)}
    if(m.run&&p.t>su&&p.t<=ae)moveBy(p,p.fx*m.run,p.fz*m.run);
    if(m.all&&p.t>su&&p.t<=ae&&p.dir){const k=1.2/FPS*p.dir;moveBy(p,p.fx*k,p.fz*k)}
-   if(m.shot&&p.t===su+1&&!p.did){p.did=true;face(p,o);const s=m.shot;G.shots.push({o:p.i,k:s.k,x:p.x+p.fx*.9,z:p.z+p.fz*.9,y:s.lv==='l'?.1:1.1,dx:p.fx,dz:p.fz,t:0,spec:s,mv:p.mv,seq:p.seq});G.ev.push({k:'fire',i:p.i,mv:p.mv})}
+   if(m.shot&&p.t===su+1&&!p.did){p.did=true;face(p,o);const s=m.shot;G.shots.push({o:p.i,k:s.k,x:p.x+p.fx*.9,z:p.z+p.fz*.9,y:s.lv==='l'?.1:1.1,dx:p.fx,dz:p.fz,t:0,spec:s,mv:p.mv,seq:p.seq});G.ev.push({k:'fire',i:p.i,mv:m.base||p.mv})}
    if(m.recoil&&p.t===su+1)p.kb=0,moveBy(p,-p.fx*m.recoil*.5,-p.fz*m.recoil*.5);
-   if(m.aim&&!m.shot&&p.t===su+1)G.ev.push({k:'fire',i:p.i,mv:p.mv});
+   if(m.aim&&!m.shot&&p.t===su+1)G.ev.push({k:'fire',i:p.i,mv:m.base||p.mv});
    if(m.air){if(p.y<=0&&p.t>2){setSt(p,'land');break}moveBy(p,p.fx*p.jd*2.5/FPS,p.fz*p.jd*2.5/FPS);break}
    if(m.chain&&p.t>su){for(const k in m.chain){const c=m.chain[k],bk=k==='A'?'bA':k==='B'?'bB':'bC';if(p[bk]&&p.t>=c[1]&&p.t<=c[2]){p[bk]=0;startMove(G,p,c[0]);return}}}
    if(p.t>=end)setSt(p,'idle');break}
@@ -119,25 +158,25 @@ function act(G,p,o){p.t++;const b=BEARS[p.bear],sp=b.spd/FPS;
  case 'reel':{const dx=p.rx-p.x,dz=p.rz-p.z,d=hyp(dx,dz),k=Math.min(d,.24);if(d>1e-4)moveBy(p,dx/d*k,dz/d*k);if(p.t>=24){p.st='hstun';p.t=0;p.stun=24}break}
  case 'ko':case 'win':break}}
 function kdir(p,from){const dx=p.x-from.x,dz=p.z-from.z,d=hyp(dx,dz)||1;p.kx=dx/d;p.kz=dz/d}
-function hurt(G,a,v,dmg,flat){const sc=flat?1:SCALE[Math.min(v.cn,SCALE.length-1)],d=Math.max(1,Math.round(dmg*sc*(a.rage?1.12:1)));v.hp=Math.max(0,v.hp-d);v.cn++;v.cd+=d;a.sp=Math.min(100,a.sp+d*.4);v.sp=Math.min(100,v.sp+d*.5);
+function hurt(G,a,v,dmg,flat){const sc=flat?1:SCALE[Math.min(v.cn,SCALE.length-1)],d=Math.max(1,Math.round(dmg*sc*(a.rage?1.12:1)*G.rl.dm));v.hp=Math.max(0,v.hp-d);v.cn++;v.cd+=d;a.sp=Math.min(100,a.sp+d*.4);v.sp=Math.min(100,v.sp+d*.5);
  if(!v.rage&&v.hp>0&&v.hp<=v.max*.25){v.rage=true;v.sp=100;G.ev.push({k:'rage',i:v.i})}return d}
 function launch(G,v,vy,push,a){v.st='air';v.t=0;v.mv=null;v.crouch=false;v.vy=vy/FPS;if(v.y<=0)v.y=.01;v.kb=push;kdir(v,a);v.air0=vy}
 /* a blow has reached v: is it guarded, ducked, or does it land? spec carries the numbers; adv is how long the attacker still has to recover */
 function land(G,a,v,m,o){const lv=m.lv,reel=o.reel;
  if(v.st==='ko'||v.st==='getup'&&v.t<18||v.st==='held'||v.st==='throw'&&lv==='t')return 0;
- if(v.st==='down'){if(!m.ground||v.gdone)return 0;v.gdone=true;const d=hurt(G,a,v,m.dmg*BEARS[a.bear].pow*.6);G.ev.push({k:'hit',i:v.i,by:a.i,d,lv,heavy:1,x:v.x,z:v.z,y:.3});G.stop=5;v.t=Math.min(v.t,10);return 1}
+ if(v.st==='down'){if(!m.ground||v.gdone)return 0;v.gdone=true;const d=hurt(G,a,v,m.dmg*a.b.pow*.6);G.ev.push({k:'hit',i:v.i,by:a.i,d,lv,heavy:1,x:v.x,z:v.z,y:.3});G.stop=5;v.t=Math.min(v.t,10);return 1}
  const airb=v.st==='air'||v.st==='jump'||v.st==='atk'&&MOVES[v.mv].air,duck=v.crouch||v.st==='atk'&&v.mv==='sweep';
  if(lv==='t'){if(airb||duck||v.st==='hstun'||v.st==='bstun'||v.st==='wall'||v.st==='reel'||v.st==='pj')return 0;setSt(v,'held');setSt(a,'throw');a.x=v.x-a.fx*1.05;a.z=v.z-a.fz*1.05;G.ev.push({k:'grab',i:v.i,by:a.i});return 1}
  if(lv==='h'&&duck&&!airb)return 0;
  if(lv==='l'&&airb&&v.y>.35)return 0;
  const facing=v.fx*(a.x-v.x)+v.fz*(a.z-v.z)>0||o.shot,canG=!airb&&facing&&!v.ng&&(v.st==='bstun'||v.st==='idle'&&v.dir<=0||v.st==='crouch'||v.st==='bdash'&&v.t>8);
  const guard=canG&&lv!=='u'&&(lv==='s'||(lv==='l'?v.crouch:!v.crouch));
- const pw=m.w||m.sp?BEARS[a.bear].pow:1,base=(o.dmg!=null?o.dmg:m.dmg)*pw,rem=o.adv||0;
+ const pw=m.w||m.sp?a.b.pow:1,base=(o.dmg!=null?o.dmg:m.dmg)*pw,rem=o.adv||0;
  if(guard){const chip=m.chip||0;if(chip){v.hp=Math.max(1,v.hp-chip)}v.st='bstun';v.t=0;v.mv=null;v.stun=o.mid?rem+3:Math.max(5,rem+(m.ob||-6)+(o.shot?14:0));v.kb=(m.push||.4)*.8+(m.heavy?.3:0);kdir(v,a);a.sp=Math.min(100,a.sp+2);
   G.ev.push({k:'block',i:v.i,by:a.i,heavy:!!m.heavy,x:v.x,z:v.z,y:v.crouch?.7:1.2});G.stop=m.heavy?5:3;return 2}
  const ch=v.st==='atk'&&v.t<=frames(v,MOVES[v.mv])[1]&&!airb,wasAir=v.st==='air',wasWall=v.st==='wall';
  let d=hurt(G,a,v,base*(ch?1.25:1));const last=o.last||{},kd=m.kd||last.kd||(ch&&m.chkd),lau=m.launch||last.launch||m.bounce,push=last.push||m.push||.4;
- G.ev.push({k:'hit',i:v.i,by:a.i,d,lv,ch,heavy:!!m.heavy||!!lau,x:v.x,z:v.z,y:lv==='l'?.35:lv==='h'?1.5:1.05,mv:m.id||m.k});
+ G.ev.push({k:'hit',i:v.i,by:a.i,d,lv,ch,heavy:!!m.heavy||!!lau,x:v.x,z:v.z,y:lv==='l'?.35:lv==='h'?1.5:1.05,mv:m.base||m.id||m.k});
  G.stop=lau?9:m.heavy?7:4;
  if(reel&&!wasAir){v.st='reel';v.t=0;v.mv=null;v.crouch=false;v.rx=a.x+a.fx*1.25;v.rz=a.z+a.fz*1.25;G.ev.push({k:'hooked',i:v.i,by:a.i});return 1}
  if(wasAir||airb){v.jc++;const up=Math.max(2.4,5.7-.85*v.jc);launch(G,v,m.launch&&v.jc<2?Math.max(up,6.4):up,.55+push*.3,a);return 1}
@@ -159,8 +198,8 @@ function shots(G){for(const s of G.shots){const sp=s.spec,a=G.F[s.o],v=G.F[1-s.o
   if(!s.dead&&(s.t>=sp.life||hyp(s.x,s.z)>RAD+.3)){s.dead=true;G.ev.push({k:'shotend',kind:s.k,x:s.x,z:s.z,y:s.y})}}
  G.shots=G.shots.filter(s=>!s.dead)}
 function physics(G){const [p,q]=G.F;
- for(const f of G.F){if(f.kb>.002){f.x+=f.kx*f.kb*.18;f.z+=f.kz*f.kb*.18;f.kb*=.82}else f.kb=0;
-  if(f.st==='air'||f.st==='jump'||(f.st==='atk'&&MOVES[f.mv].air)){f.y+=f.vy;f.vy-=G_;
+ for(const f of G.F){if(f.kb>.002){f.x+=f.kx*f.kb*.18;f.z+=f.kz*f.kb*.18;f.kb*=G.rl.ice?.9:.82}else f.kb=0;
+  if(f.st==='air'||f.st==='jump'||(f.st==='atk'&&MOVES[f.mv].air)){f.y+=f.vy;f.vy-=G_*G.rl.gv;
    if(f.y<=0){f.y=0;f.vy=0;if(f.st==='air'){f.st='down';f.t=0;f.gdone=false;f.kb*=.5;G.ev.push({k:'thud',i:f.i,x:f.x,z:f.z})}else if(f.st==='jump')setSt(f,'land')}}}
  /* two bears cannot stand in the same place */
  const dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz),min=1.15;if(d<min&&Math.abs(p.y-q.y)<1.2&&p.st!=='down'&&q.st!=='down'&&p.st!=='held'&&q.st!=='held'){const k=(min-d)/2,ux=d>1e-5?dx/d:1,uz=d>1e-5?dz/d:0;p.x-=ux*k;p.z-=uz*k;q.x+=ux*k;q.z+=uz*k}
@@ -178,7 +217,7 @@ export function step(G,in0,in1){G.ev.length=0;G.f++;const [p,q]=G.F;
  read(G,p,in0);read(G,q,in1);
  if(G.stop>0){G.stop--;return G}
  act(G,p,q);act(G,q,p);strikes(G,p,q);strikes(G,q,p);shots(G);physics(G);
- for(const f of G.F){f.sp=Math.min(100,f.sp+(f.rage?.2:.14));if(f.red>f.hp&&free(f))f.red=Math.max(f.hp,f.red-.9)}
+ for(const f of G.F){f.sp=Math.min(100,f.sp+(f.rage?.2:.14)*f.b.charge*G.rl.cg);if(f.red>f.hp&&free(f))f.red=Math.max(f.hp,f.red-.9)}
  if(G.time)G.clock--;const dead=p.hp<=0||q.hp<=0;
  if(dead||G.time&&G.clock<=0){let w=-1;if(p.hp<=0&&q.hp<=0)w=-1;else if(q.hp<=0)w=0;else if(p.hp<=0)w=1;else w=p.hp/p.max>q.hp/q.max?0:q.hp/q.max>p.hp/p.max?1:-1;
   G.rw=w;G.phase='ko';G.pt=0;if(w>=0)G.F[w].wins++;else{p.wins++;q.wins++}
@@ -191,7 +230,7 @@ export function hash(G){let h=G.f|0;for(const f of G.F){h=(Math.imul(h,31)+Math.
 /* ---------- the computer opponent. It presses the same buttons a player would. lvl 0 easy, 1 normal, 2 hard ---------- */
 const AIK=[{react:15,block:.3,low:.12,punish:.15,combo:.35,brk:.15,wait:26,ss:.05},{react:10,block:.58,low:.38,punish:.5,combo:.7,brk:.4,wait:14,ss:.12},{react:6,block:.84,low:.68,punish:.88,combo:.95,brk:.7,wait:7,ss:.2}];
 export function think(G,i,lvl){const me=G.F[i],o=G.F[1-i],a=G.ai[i],K=AIK[lvl];if(G.phase!=='fight')return 0;
- const side=me.fx*G.cx+me.fz*G.cz>=0?1:-1,FW=side>0?R:L,BK=side>0?L:R,d=hyp(o.x-me.x,o.z-me.z),b=BEARS[me.bear];
+ const side=me.fx*G.cx+me.fz*G.cz>=0?1:-1,FW=side>0?R:L,BK=side>0?L:R,d=hyp(o.x-me.x,o.z-me.z),b=me.b;
  if(a.q&&a.q.length){const s=a.q[0];if(--s[1]<=0)a.q.shift();return s[0]==='F'?FW:s[0]==='Bk'?BK:(s[0]|0)|(s[2]==='f'?FW:s[2]==='b'?BK:0)}
  const press=(...ks)=>{a.q=[];for(const k of ks)a.q.push(k);return 0},tap=(bits,dir)=>[bits,2,dir],gap=n=>[0,n];
  if(me.st==='held'){if(a.hs!==o.seq){a.hs=o.seq;a.brk=rnd(G)<K.brk?2+(rnd(G)*8|0):99}if(me.t===a.brk)return A;return 0}
@@ -200,7 +239,7 @@ export function think(G,i,lvl){const me=G.F[i],o=G.F[1-i],a=G.ai[i],K=AIK[lvl];i
  /* defend: he has started something and it will reach */
  for(const s of G.shots)if(s.o!==i){const sd=hyp(s.x-me.x,s.z-me.z);if(sd<4.2){if(a.sh!==s.seq){a.sh=s.seq;a.shr=rnd(G)}
    if(a.shr<K.block+.1){if(s.k==='wave')return sd<2.4?U:0;if(s.k==='rocket')return BK;if(a.shr<K.ss*2&&sd>1.5)return press([U,3],gap(12));return BK}}}
- if(o.st==='atk'){const m=MOVES[o.mv],[su,ae]=frames(o,m),r=(m.w?BEARS[o.bear].reach:0)+(m.reach||0)+(m.fwd||0)+(m.run?4:0)+(m.aim&&!m.shot?2:0)+.8;
+ if(o.st==='atk'){const m=MOVES[o.mv],[su,ae]=frames(o,m),r=(m.w?o.b.reach:0)+(m.reach||0)+(m.fwd||0)+(m.run?4:0)+(m.aim&&!m.shot?2:0)+.8;
   if(a.seen!==o.seq){a.seen=o.seq;a.roll1=rnd(G);a.roll2=rnd(G)}
   if(!m.shot&&o.t>=Math.min(K.react,su-2)&&o.t<=ae&&d<r){
    if(m.lv==='u'){if(a.roll1<K.block)return press([U,3],gap(14));return 0}
@@ -216,7 +255,7 @@ export function think(G,i,lvl){const me=G.F[i],o=G.F[1-i],a=G.ai[i],K=AIK[lvl];i
  if(o.st==='down')return d<2.6?(rnd(G)<.5?BK:0):FW;
  if(a.w>0){a.w--;return a.mvb||0}
  /* neutral: choose by distance */
- const r=rnd(G),sp=me.sp>=100?b.sp:null;
+ const r=rnd(G),sp=me.sp>=100?BEARS[me.bear].sp:null;
  if(sp){const far=sp==='wave'||sp==='blade'||sp==='hook'||sp==='rocket'||sp==='ball';
   if(far&&d>2.6&&d<8&&r<.25)return press(tap(S),gap(10));if(sp==='blast'&&d<4.2&&r<.3)return press(tap(S),gap(10));if(sp==='flame'&&d<3&&r<.35)return press(tap(S),gap(10));
   if((sp==='rush'||sp==='ram')&&d>1.4&&d<4&&r<.3)return press(tap(S),gap(10));if(sp==='whirl'&&d<2.5&&r<.4)return press(tap(S),gap(10))}

@@ -1,0 +1,42 @@
+{
+  "title": "Tactical Bearings",
+  "currency": "usd",
+  "hosts": {
+    "hoscousa.github.io": "coins"
+  },
+  "fallback": "coins",
+  "storeUrl": "",
+  "power": "offline",
+  "adminHash": "f5427efbe82f433e664072aff8a5f5e760da2d09b64f1a4d0ec82034525b37c5",
+  "earn": {
+    "arcadeWin": 60,
+    "arcadeStep": 10,
+    "arcadeLoss": 15,
+    "champion": 400,
+    "onlineWin": 100,
+    "onlineLoss": 30,
+    "versus": 10,
+    "firstWinOfDay": 150
+  },
+  "packs": [
+    { "id": "mods_weapon", "kind": "mod", "name": "Armoury Pack", "blurb": "Three weapon mods any bear can fit.", "coins": 900, "items": ["long", "heavy", "quick"] },
+    { "id": "mods_frame", "kind": "mod", "name": "Chassis Pack", "blurb": "Three frame mods any bear can fit.", "coins": 900, "items": ["plate", "springs", "charger"] },
+    { "id": "mk_steel", "kind": "mod", "name": "Mk II: Steel", "blurb": "A better special for Ripsaw, Maul, Sprocket, Barb, Ramrod and Thistle.", "coins": 1500, "items": ["mk_chainsaw", "mk_hammer", "mk_buzzsaw", "mk_harpoon", "mk_piledriver", "mk_flail"] },
+    { "id": "mk_powder", "kind": "mod", "name": "Mk II: Powder", "blurb": "A better special for Boomer, Cinder, Buck and Mortar.", "coins": 1200, "items": ["mk_rocket", "mk_flamethrower", "mk_shotgun", "mk_cannon"] },
+    { "id": "paint_war", "kind": "paint", "name": "War Paint", "blurb": "Four paint jobs.", "coins": 600, "items": ["rust", "toxic", "midnight", "hazard"] },
+    { "id": "paint_show", "kind": "paint", "name": "Showroom Paint", "blurb": "Four finishes that catch the light.", "coins": 900, "items": ["chrome", "gold", "bubblegum", "ghost"] },
+    { "id": "fx_light", "kind": "fx", "name": "Light Show", "blurb": "Four colours for your sparks, trails and flames.", "coins": 700, "items": ["volt", "acid", "plasma", "frost"] },
+    { "id": "rules_mayhem", "kind": "rule", "name": "Mayhem Pack", "blurb": "Three match modifiers.", "coins": 500, "items": ["lowgrav", "sudden", "double"] },
+    { "id": "rules_over", "kind": "rule", "name": "Overclock Pack", "blurb": "Two match modifiers.", "coins": 400, "items": ["overdrive", "ice"] },
+    { "id": "arena_camp", "kind": "arena", "name": "The Henchmen's Camp", "blurb": "A new arena: firelight, pines and a crowd of henchmen.", "coins": 800, "items": ["camp"] },
+    { "id": "arena_yard", "kind": "arena", "name": "The Rail Yard", "blurb": "A new arena: morning between the freight trains.", "coins": 800, "items": ["yard"] },
+    { "id": "arena_playroom", "kind": "arena", "name": "The Playroom", "blurb": "A new arena: giant toys, an hour past bedtime.", "coins": 800, "items": ["playroom"] }
+  ],
+  "products": [
+    { "id": "scrap_s", "kind": "coins", "name": "Pouch of Scrap", "blurb": "1,200 scrap.", "coins": 1200, "price": 99 },
+    { "id": "scrap_m", "kind": "coins", "name": "Crate of Scrap", "blurb": "4,000 scrap.", "coins": 4000, "price": 299 },
+    { "id": "scrap_l", "kind": "coins", "name": "Skip of Scrap", "blurb": "9,000 scrap.", "coins": 9000, "price": 599 },
+    { "id": "double", "kind": "double", "name": "Double Scrap", "blurb": "Every fight pays twice as much scrap, for good.", "price": 199 },
+    { "id": "crate", "kind": "all", "name": "The Whole Crate", "blurb": "Every pack in the shop today: all the mods, paint, effects, modifiers and arenas.", "price": 699 }
+  ]
+}

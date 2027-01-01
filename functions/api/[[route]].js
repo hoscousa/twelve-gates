@@ -4,7 +4,7 @@
    store.json on this site.
      GET  /api/store?game=stuffery            is the shop open here, and is it taking test payments
      POST /api/checkout  {game, product}      start a card payment; answers with the Stripe page to go to
-     GET  /api/claim?game=stuffery&code=cs_…  is this purchase paid for and not refunded; which product */
+     GET  /api/claim?game=stuffery&code=cs_…  is this purchase paid for and not refunded; which product, and when it was made */
 const json=(o,status)=>new Response(JSON.stringify(o),{status:status||200,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
 const GAME=/^[a-z0-9-]{1,40}$/,CODE=/^cs_(test|live)_[A-Za-z0-9]{8,200}$/;
 async function catalogue(env,request,game){if(!GAME.test(game||''))return null;try{const r=await env.ASSETS.fetch(new URL('/'+game+'/store.json',request.url));if(!r.ok)return null;const c=await r.json();return c&&Array.isArray(c.products)?c:null}catch(e){return null}}
@@ -23,6 +23,6 @@ export async function onRequest(context){const {request,env,params}=context,rout
    if(code.startsWith('cs_test_')!==key.startsWith('sk_test_'))return json({ok:false});
    let s;try{s=await stripe(env,'GET','checkout/sessions/'+encodeURIComponent(code)+'?expand[]=payment_intent.latest_charge')}catch(e){if(e.status===404)return json({ok:false});throw e}
    const m=s.metadata||{},ch=s.payment_intent&&typeof s.payment_intent==='object'?s.payment_intent.latest_charge:null,refunded=!!(ch&&typeof ch==='object'&&(ch.refunded||ch.amount_refunded>0));
-   if(m.game!==game||!m.product)return json({ok:false});return json({ok:s.payment_status==='paid'&&!refunded,product:m.product,refunded})}
+   if(m.game!==game||!m.product)return json({ok:false});return json({ok:s.payment_status==='paid'&&!refunded,product:m.product,refunded,created:s.created||0})}
   return json({ok:false,error:'Not found.'},404)}
  catch(e){return json({ok:false,error:'The payment service could not be reached. Try again in a moment.'},502)}}
