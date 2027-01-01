@@ -1,5 +1,5 @@
 /* Tactical Bearings: menus, buttons, the clock that drives a fight, and two players on one device or two. */
-import * as V from './view.js?v=12';
+import * as V from './view.js?v=13';
 import * as F from './fight.js?v=12';
 import * as Snd from './sound.js?v=12';
 import {Shop} from './shop.js?v=8';

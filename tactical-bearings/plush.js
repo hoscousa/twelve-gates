@@ -30,7 +30,14 @@ function load(id){let p=cache.get(id);if(!p){p=import('./chars/'+(AP[id]?'apoc-'
     let la=null,sm=null;g.scene.traverse(o=>{if(o.userData.nm==='LeftArm')la=o;if(o.isSkinnedMesh)sm=o});
     if(la&&sm){const bi=sm.skeleton.bones.indexOf(la),ps=sm.geometry.attributes.position,si=sm.geometry.attributes.skinIndex,sw=sm.geometry.attributes.skinWeight,inv=new T.Matrix4().copy(la.matrixWorld).invert(),v=new T.Vector3(),pts=[];
      for(let i=0;i<ps.count;i++)if(si.getX(i)===bi&&sw.getX(i)>.9){v.fromBufferAttribute(ps,i).applyMatrix4(sm.matrixWorld).applyMatrix4(inv);pts.push([v.lengthSq(),v.x,v.y,v.z])}
-     if(pts.length>20){pts.sort((a,b)=>b[0]-a[0]);const n=Math.max(4,pts.length*.04|0),c=[0,0,0];for(let i=0;i<n;i++){c[0]+=pts[i][1];c[1]+=pts[i][2];c[2]+=pts[i][3]}la.userData.tip=c.map(x=>x/n)}}}else{const ms=new Set(),tl=new T.TextureLoader();g.scene.traverse(o=>{if(o.isMesh)ms.add(o.material)});tl.load('chars/'+id+'-n.webp',t=>{t.flipY=false;t.anisotropy=4;for(const m of ms){m.normalMap=t;m.normalScale=new T.Vector2(1,-1);m.needsUpdate=true}},undefined,()=>{});
+     if(pts.length>20){pts.sort((a,b)=>b[0]-a[0]);const n=Math.max(4,pts.length*.04|0),c=[0,0,0];for(let i=0;i<n;i++){c[0]+=pts[i][1];c[1]+=pts[i][2];c[2]+=pts[i][3]}la.userData.tip=c.map(x=>x/n)}
+     /* the mouth of the weapon: the points on its front face, all the way along the arm, so a shot can leave from the middle of the barrel (or from one barrel of several) */
+     {const chain=new Set();la.traverse(o=>{const k=sm.skeleton.bones.indexOf(o);if(k>=0)chain.add(k)});const W=[];
+      for(let i=0;i<ps.count;i++){let b2=0,top=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>top){top=w;b2=si.getComponent(i,k)}}if(!chain.has(b2))continue;v.fromBufferAttribute(ps,i).applyMatrix4(sm.matrixWorld).applyMatrix4(inv);W.push([v.length(),v.x,v.y,v.z,i])}
+      if(W.length>40){W.sort((a,b)=>b[0]-a[0]);const n0=Math.max(8,W.length*.1|0),u=new T.Vector3();for(let i=0;i<n0;i++)u.add(v.set(W[i][1],W[i][2],W[i][3]));u.normalize();
+       for(const w of W)w[0]=w[1]*u.x+w[2]*u.y+w[3]*u.z;W.sort((a,b)=>b[0]-a[0]);const far=W[0][0];let front=W.filter(w=>w[0]>far*.95);if(front.length<12)front=W.slice(0,12);
+       const c=new T.Vector3();for(const w of front)c.add(v.set(w[1],w[2],w[3]));c.multiplyScalar(1/front.length);const e1=new T.Vector3(Math.abs(u.x)<.7?1:0,Math.abs(u.x)<.7?0:1,0);e1.addScaledVector(u,-e1.dot(u)).normalize();const e2=new T.Vector3().crossVectors(u,e1),q=[[],[],[],[]];
+       for(const w of front){v.set(w[1],w[2],w[3]).sub(c);q[(v.dot(e1)>0?1:0)+(v.dot(e2)>0?2:0)].push(w[4])}la.userData.muz={all:front.map(w=>w[4]),q}}}}}else{const ms=new Set(),tl=new T.TextureLoader();g.scene.traverse(o=>{if(o.isMesh)ms.add(o.material)});tl.load('chars/'+id+'-n.webp',t=>{t.flipY=false;t.anisotropy=4;for(const m of ms){m.normalMap=t;m.normalScale=new T.Vector2(1,-1);m.needsUpdate=true}},undefined,()=>{});
     {const sh=SHINE[id];if(sh)for(const m of ms){m.roughness=sh[0];m.metalness=sh[1]}}}
    return {scene:g.scene,clips:g.animations,h:box.max.y-box.min.y,y0:box.min.y}});
  p.catch(()=>cache.delete(id));cache.set(id,p)}return p}
@@ -84,6 +91,9 @@ export function plushFloor(g,floor){const p=g.userData.plush,b=p&&arm(g);if(!b)r
   _ax.crossVectors(_v1,_up);if(_ax.lengthSq()<1e-6)_ax.set(1,0,0).applyQuaternion(g.quaternion);_ax.normalize();_q2.setFromAxisAngle(_ax,da);b.parent.getWorldQuaternion(_q1);_q3.copy(_q1).invert().multiply(_q2).multiply(_q1).multiply(b.quaternion);b.quaternion.copy(_q3)}
  return left>.004?left:0}
 /* where the weapon's tip is in the world just now */
+/* where the mouth of his weapon is right now, in the world; quad picks one barrel of a cluster */
+export function plushMuzzle(g,out,quad){const b=arm(g),p=g.userData.plush;if(!b||!b.userData.muz)return null;if(p.sm===undefined){p.sm=null;p.r.traverse(o=>{if(o.isSkinnedMesh&&o.getVertexPosition)p.sm=o})}if(!p.sm)return null;
+ let ix=b.userData.muz.all;if(quad!=null){const qq=b.userData.muz.q[quad&3];if(qq&&qq.length>3)ix=qq}if(!ix.length)return null;g.updateMatrixWorld(true);out.set(0,0,0);for(const i of ix){p.sm.getVertexPosition(i,_p);out.add(_p.applyMatrix4(p.sm.matrixWorld))}return out.multiplyScalar(1/ix.length)}
 export function plushTip(g,out){const b=arm(g);if(!b)return null;b.updateWorldMatrix(true,false);return out.fromArray(b.userData.tip).applyMatrix4(b.matrixWorld)}
 
 /* ---- for the fighting game: show one movement at an exact moment, blending from whatever was showing ---- */

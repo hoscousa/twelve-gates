@@ -1,7 +1,7 @@
 /* Tactical Bearings: everything you see. The rules (fight.js) say where the bears are and what they are doing;
    this draws the arena, poses the bears, moves the camera and throws the sparks. */
 import * as T from './three.module.min.js';
-import {plushFighter,plushSet,plushDur,plushAim,plushTip,plushBone,plushSpawn,plushPlay,plushLift,plushFloor,plushProbes,plushSpot} from './plush.js?v=10';
+import {plushFighter,plushSet,plushDur,plushAim,plushTip,plushBone,plushSpawn,plushPlay,plushLift,plushFloor,plushProbes,plushSpot,plushMuzzle} from './plush.js?v=13';
 import PROBES from './probes.js?v=9';
 import {BEARS,MOVES,RAD,frames,FPS,EXT,NEAR,THROWS} from './fight.js?v=12';
 /* How each bear's over-the-shoulder throw looks. c, a, b: the thrower's clip and the stretch of it played from the grab to the let-go;
@@ -210,7 +210,7 @@ export function events(ev,G,snd){while(said.length)snd(said.pop());for(const e o
   case 'launch':ring(G.F[e.i].x,.1,G.F[e.i].z,0xffffff,2.4,.3,true);snd('launch');break;
   case 'swing':snd('swing',e);break;
   case 'special':snd('special',e);break;
-  case 'fire':{const v=FV[e.i],p=G.F[e.i],t=v.tip;if(e.mv==='blast'){for(let k=0;k<12;k++)spawn(TX.spark,t.x,t.y,t.z,{add:1,life:.16,vx:p.fx*26+rr()*9,vy:rr()*5,vz:p.fz*26+rr()*9,s0:.16,s1:.05});spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.12,s0:1.6,s1:2.6});burst(t.x,t.y,t.z,'smoke',4,1.5);shake=.35;flashL.intensity=16;flashL.position.copy(t)}else if(e.mv==='ball'||e.mv==='rocket'){spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.14,s0:1.2,s1:2});burst(t.x,t.y,t.z,'smoke',5,1.5);shake=.25}snd('fire_'+e.mv);break}
+  case 'fire':{const v=FV[e.i],p=G.F[e.i],t=plushMuzzle(v.g,_d)||v.tip;if(e.mv==='blast'){for(let k=0;k<12;k++)spawn(TX.spark,t.x,t.y,t.z,{add:1,life:.16,vx:p.fx*26+rr()*9,vy:rr()*5,vz:p.fz*26+rr()*9,s0:.16,s1:.05});spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.12,s0:1.6,s1:2.6});burst(t.x,t.y,t.z,'smoke',4,1.5);shake=.35;flashL.intensity=16;flashL.position.copy(t)}else if(e.mv==='ball'||e.mv==='rocket'){spawn(TX.fire,t.x,t.y,t.z,{add:1,life:.14,s0:1.2,s1:2});burst(t.x,t.y,t.z,'smoke',5,1.5);shake=.25}snd('fire_'+e.mv);break}
   case 'shothit':case 'shotend':if(e.kind==='rocket'||e.kind==='ball'&&e.k==='shothit'){burst(e.x,e.y,e.z,'fire',e.kind==='rocket'?14:6,3);burst(e.x,e.y,e.z,'smoke',8,2);ring(e.x,e.y,e.z,0xffb060,3.4,.35,false);shake=.5;flashL.intensity=22;flashL.position.set(e.x,e.y+.5,e.z);snd('boom')}else if(e.kind==='wave'){burst(e.x,.2,e.z,'dust',8,3)}break;
   case 'grab':snd('grab');break;case 'break':burst((G.F[0].x+G.F[1].x)/2,1.2,(G.F[0].z+G.F[1].z)/2,'blue',10,3);snd('block',{heavy:1});break;
   case 'thrown':{shake=.35;const a=G.F[e.by],S=TST[FV[e.by].id]||TST.chainsaw,x=e.x!=null?e.x:G.F[e.i].x,z=e.z!=null?e.z:G.F[e.i].z,yy=e.y||1.8;burst(x,yy,z,S.fx,S.fx==='fire'?12:9,3);if(S.fx==='fire'||S.fx==='smoke')burst(x,yy,z,'smoke',5,1.5);stuff(x,yy,z,-a.fx,-a.fz,7,1.2);ring(a.x,.1,a.z,0xffffff,2,.25,true);snd('thrown')}break;case 'hooked':snd('hook');break;
@@ -284,13 +284,16 @@ function shotsView(G,dt){const seen=new Set();for(const s of G.shots){const key=
    else if(s.k==='blade'){b=new T.Mesh(new T.CylinderGeometry(.48,.48,.04,22),st(0xc8ccd2,.25,1));const tg=new T.Mesh(new T.TorusGeometry(.48,.05,4,22),st(0x8a4a2a,.5,.8));tg.rotation.x=Math.PI/2;b.add(tg)}
    else if(s.k==='hook'){b=new T.Mesh(new T.ConeGeometry(.12,.5,8),st(0xb0b4b8,.3,.9));b.rotation.x=Math.PI/2;const ln=new T.Line(new T.BufferGeometry().setFromPoints([V3(),V3()]),new T.LineBasicMaterial({color:0x2a2a2a}));ln.frustumCulled=false;scene.add(ln);g.userData.line=ln}
    else b=new T.Mesh(new T.TorusGeometry(.6,.12,6,20,Math.PI),new T.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.7,blending:T.AdditiveBlending}));
-   if(b){b.castShadow=s.k!=='wave';g.add(b)}scene.add(g);m={g,b};shotV.set(key,m)}
-  m.g.position.set(s.x,s.y,s.z);m.g.rotation.y=Math.atan2(s.dx,s.dz);
+   if(b){b.castShadow=s.k!=='wave';g.add(b)}scene.add(g);m={g,b,ox:0,oy:0,oz:0,age:0};shotV.set(key,m);
+   /* it leaves from the mouth of the weapon, wherever the bear is holding that just now, and settles onto its true path over the first moments of flight */
+   const fv=FV[s.o];if(fv&&fv.ok&&s.k!=='wave'){const back=s.k==='rocket'?.3:s.k==='ball'?.15:0,gun=s.k==='rocket'||s.k==='ball'||s.k==='hook',mz=(gun&&plushMuzzle(fv.g,_c,s.k==='rocket'?s.seq:null))||fv.tip;m.ox=mz.x-s.dx*back-s.x;m.oy=mz.y-s.y;m.oz=mz.z-s.dz*back-s.z}}
+  m.age+=dt;let ow=Math.max(0,1-m.age/.4);ow=ow*ow*(3-2*ow);const sx=s.x+m.ox*ow,sy=s.y+m.oy*ow,sz=s.z+m.oz*ow;
+  m.g.position.set(sx,sy,sz);m.g.rotation.y=Math.atan2(s.dx,s.dz);
   if(s.k==='blade')m.b.rotation.y+=dt*40;if(s.k==='ball')m.b.rotation.x+=dt*9;
-  if(s.k==='rocket'){spawn(TX.fire,s.x-s.dx*.5,s.y,s.z-s.dz*.5,{add:1,life:.2,s0:.45,s1:.1});if(Math.random()<.7)spawn(TX.smoke,s.x-s.dx*.6,s.y,s.z-s.dz*.6,{life:.9,vy:.5,s0:.25,s1:.9,a:.5})}
+  if(s.k==='rocket'){spawn(TX.fire,sx-s.dx*.5,sy,sz-s.dz*.5,{add:1,life:.2,s0:.45,s1:.1});if(Math.random()<.7)spawn(TX.smoke,sx-s.dx*.6,sy,sz-s.dz*.6,{life:.9,vy:.5,s0:.25,s1:.9,a:.5})}
   if(s.k==='wave'){m.g.rotation.y+=Math.PI/2;m.b.rotation.set(0,0,0);if(s.t%2===0)burst(s.x,.12,s.z,'dust',2,2.2);spawn(TX.spark,s.x,.25,s.z,{add:1,life:.2,s0:1.2,s1:.3,a:.5,col:0xffd080})}
-  if(s.k==='ball'&&s.t%2===0)spawn(TX.smoke,s.x,s.y,s.z,{life:.5,s0:.25,s1:.6,a:.35});
-  if(m.g.userData.line){const a=m.g.userData.line.geometry.attributes.position,t=FV[s.o].tip;a.setXYZ(0,t.x,t.y,t.z);a.setXYZ(1,s.x,s.y,s.z);a.needsUpdate=true}}
+  if(s.k==='ball'&&s.t%2===0)spawn(TX.smoke,sx,sy,sz,{life:.5,s0:.25,s1:.6,a:.35});
+  if(m.g.userData.line){const a=m.g.userData.line.geometry.attributes.position,t=FV[s.o].tip;a.setXYZ(0,t.x,t.y,t.z);a.setXYZ(1,sx,sy,sz);a.needsUpdate=true}}
  for(const [k,m] of shotV)if(!seen.has(k)){if(m.g.userData.line)scene.remove(m.g.userData.line);scene.remove(m.g);shotV.delete(k)}
  /* the harpoon's line stays on while it reels someone in */
  for(const v of FV){const p=G.F[v.i],o=G.F[1-v.i];if(o.st==='reel'&&BEARS[p.bear].sp==='hook'){if(!v.line){v.line=new T.Line(new T.BufferGeometry().setFromPoints([V3(),V3()]),new T.LineBasicMaterial({color:0x2a2a2a}));v.line.frustumCulled=false;scene.add(v.line)}const a=v.line.geometry.attributes.position;a.setXYZ(0,v.tip.x,v.tip.y,v.tip.z);a.setXYZ(1,o.x,1.1,o.z);a.needsUpdate=true;v.line.visible=true}else if(v.line)v.line.visible=false}}
