@@ -1,5 +1,5 @@
 /* Fluff Ops: the player's side of things. Profiles, each soldier's arsenal and stock, scrap, packs, and what a fight pays. */
-import {CHARS,WEAPONS,upgOf,MISSIONS,rankOf} from './game.js?v=3';
+import {CHARS,WEAPONS,upgOf,MISSIONS,rankOf} from './game.js?v=4';
 const KEY='fluffops_profiles',GAME='fluff-ops';
 /* the stash guns any soldier can buy and carry, and what each costs in scrap */
 export const GUNS={pistol:{cost:0},ar:{cost:400},smg:{cost:450},sg:{cost:500},dmr:{cost:650}};

@@ -131,7 +131,72 @@ function tower(open){const B=[],WH=15,lv=x=>x<-14.5?0:x<13.5?3:6,b=(x,z,w,d,h,k,
  for(const [x,z,h] of [[-30,-10,1],[-30,-8.8,2.1],[-17,11,1],[11,10,1],[11,-11,2.1],[18,-11,1],[18,11,1],[-39,-3,1]])b(x,z,1.2,1.2,h,'crate');
  for(const [x,z] of [[-28,3],[-10,-3],[4,4],[30,-11],[30,11]])b(x,z,1,1,1.1,'barrel');
  const M=fin('tower','TOWER OF BEARBUL',86,26,B,open,[[[-39,-3,Math.PI/2],[-39,0,Math.PI/2],[-39,3,Math.PI/2]],[[39,3,-Math.PI/2],[39,0,-Math.PI/2],[39,-3,-Math.PI/2]]],[[-28,0],[-22,5],[0,5],[5,8],[24,0],[36,-4]]);M.look='tower';M.storeys=[[-43,-14.5,0],[-14.5,13.5,3],[13.5,43,6]];M.wallH=WH;return M}
-export const MAPS={depot,sidings,works,camp,train,tower};
+/* ---------- act three: inside the Tower of Bearbul. Floors are slabs you stand on, joined by stairs; where a map has a drop, stepping off a slab is a fall ---------- */
+function kitB(){const B=[],b=(x,z,w,d,h,k,o)=>{const q=Object.assign({x,z,w,d,h,k,p:'',br:0},o||{});if(h>.01)B.push(q);return q},slab=(x,z,w,d,h,o)=>b(x,z,w,d,h,'slab',Object.assign({fl:1},o||{})),
+  on=(y0,x,z,w,d,h,k,p,o)=>b(x,z,w,d,y0+h,k,Object.assign({p:p||''},y0?{y0}:{},o||{})),
+  steps=(ax,c,o,len,wid,h0,h1)=>{const n=Math.max(1,Math.round(Math.abs(h1-h0)/.25)),s=len/n;for(let i=0;i<n;i++){const t=(i+.5)*s-len/2,hh=h0+(h1-h0)*(i+1)/n;if(ax==='x')b(c+t,o,s,wid,hh,'stair',{fl:1});else b(o,c+t,wid,s,hh,'stair',{fl:1})}},
+  ring=(w,d,h)=>{b(0,-d/2-.5,w+2,1,h,'wall');b(0,d/2+.5,w+2,1,h,'wall');b(-w/2-.5,0,1,d+2,h,'wall');b(w/2+.5,0,1,d+2,h,'wall')};return {B,b,slab,on,steps,ring}}
+const W2=[[[0,0,0]],[[0,0,0]]];
+/* the outer yard: two needle gates that rise and fall on a timer, and the winch that works them */
+function gate(open){const {B,b,slab,on,steps,ring}=kitB(),WH=9;ring(110,36,WH);
+ for(const [gx,ph] of [[-18,0],[16,3.5]]){b(gx,-11,2.4,14,WH,'wall');b(gx,11,2.4,14,WH,'wall');b(gx,0,1,8,6.5,'gate',{cyc:[7,3.6,ph],p:'t3-portcullis'})}
+ slab(43,0,12,12,1.5);steps('x',35.5,0,3,6,0,1.5);on(1.5,46,0,2.6,2.6,2.6,'winch','t3-winch');
+ let n=0;for(const [x,z,w,d] of [[-44,-6,.9,4],[-38,8,4,.9],[-32,-2,.9,4],[-27,-10,4,.9],[-25,9,.9,4],[-9,-7,.9,4],[-6,7,4,.9],[0,-2,.9,5],[5,9,4,.9],[9,-8,.9,4],[24,-8,4,.9],[26,7,.9,4],[32,11,4,.9],[32,-12,.9,4]])b(x,z,w,d,1.1,'low',{p:n++%2?'sandbag-wall':'t3-sacks'});
+ for(const [x,z,h] of [[-48,10,1],[-48,11.2,2.1],[-40,-13,1],[-30,14,2.1],[-22,-15,1],[-12,13,1],[2,-14,2.1],[12,14,1],[22,14,1],[28,-15,2.1],[50,-14,1],[50,14,1]])b(x,z,1.2,1.2,h,'crate');
+ for(const [x,z] of [[-36,-12],[-14,-12],[12,-3],[21,-3],[30,3]])b(x,z,1,1,1.1,'barrel');
+ const M=fin('gate','THE TOWER GATE',110,36,B,open,W2,[[0,0]]);M.look='gate';M.kit=1;M.wallH=WH;M.cyc=B.filter(q=>q.cyc);return M}
+/* the ramp that winds round the outside of the tower: four flights, and a long way down */
+function ramp(open){const {B,b,slab,on,steps}=kitB(),rl=(y,x,z,w,d)=>on(y,x,z,w,d,1.1,'low','tower-railing');
+ b(0,0,24,24,36,'wall');slab(-27,-15,18,5,8);
+ slab(-15,-15,6,6,8);slab(-6,-15,12,6,8);steps('x',3,-15,6,6,8,11);slab(9,-15,6,6,11);
+ slab(15,-15,6,6,11);slab(15,-6,6,12,11);steps('z',3,15,6,6,11,14);slab(15,9,6,6,14);
+ slab(15,15,6,6,14);slab(6,15,12,6,14);steps('x',-3,15,6,6,17,14);slab(-9,15,6,6,17);
+ slab(-15,15,6,6,17);slab(-15,6,6,12,17);steps('z',-3,-15,6,6,20,17);slab(-15,-7.5,6,3,20);slab(-22.5,-5,9,10,20);
+ rl(8,-6,-17.8,12,.4);rl(11,9,-17.8,6,.4);rl(11,17.8,-6,.4,12);rl(14,17.8,9,.4,6);rl(14,6,17.8,12,.4);rl(17,-9,17.8,6,.4);rl(17,-17.8,6,.4,12);rl(20,-26.8,-5,.4,10);rl(20,-22.5,.2,9,.4);
+ for(const [y,x,z,h] of [[8,-8,-13.6,1],[11,15.6,-9,1],[11,13.6,-3,2.1],[14,8,13.6,1],[14,2,16.2,1],[17,-13.6,9,1],[17,-16.2,3,2.1],[20,-24,-8.4,1]])on(y,x,z,1.2,1.2,h,'crate');on(20,-24,-2.5,3,.9,1.1,'low','sandbag-wall');on(8,-24,-13.4,3,.9,1.1,'low','sandbag-wall');
+ const M=fin('ramp','THE SPIRAL RAMP',80,48,B,open,W2,[[0,0]]);M.look='ramp';M.kit=1;M.drop=5.6;return M}
+/* the sack room: the stolen bears are in cages here; break a lock and the bear inside fights beside you */
+function sacks(open){const {B,b,on,ring}=kitB(),WH=12;ring(72,40,WH);
+ for(const x of [-24,-8,8,24])for(const z of [-18.6,18.6])b(x,z,6.5,1.3,3,'rack');b(32,0,6,9,.3,'dais');
+ for(const [x,z,w,d] of [[-22,-5,.9,4],[-22,6,.9,4],[-12,0,4,.9],[-2,-8,.9,4],[-2,8,.9,4],[6,0,.9,5],[14,-5,4,.9],[14,6,4,.9],[22,-9,.9,4],[22,9,.9,4]])b(x,z,w,d,1.1,'low',{p:'t3-sacks'});
+ for(const [x,z] of [[-28,-11],[-28,11],[2,-15],[2,15],[26,-15],[26,15]])b(x,z,1.6,1.6,WH,'pillar');
+ for(const [x,z,h] of [[-32,-16,1],[-32,-14.8,2.1],[-17,16,1],[-1,0,1],[18,0,2.1],[30,-12,1],[30,12,1],[-33,15,1]])b(x,z,1.2,1.2,h,'crate');
+ const M=fin('sacks','THE SACK ROOM',72,40,B,open,W2,[[0,0]]);M.look='sacks';M.kit=1;M.wallH=WH;return M}
+/* the long gallery where the clockwork guard drills: a door in the middle, and room to get round behind them */
+function clock(open){const {B,b,on,ring}=kitB(),WH=12;ring(96,26,WH);
+ b(0,-8.75,1,8.5,WH,'wall');b(0,8.75,1,8.5,WH,'wall');b(0,0,1,9,6,'gate',{br:1});
+ for(const [x,z] of [[-36,-7],[-36,7],[-22,-7],[-22,7],[-9,-9],[-9,9],[14,-7],[14,7],[28,-7],[28,7],[42,-9],[42,9]])b(x,z,1.5,1.5,WH,'pillar');
+ for(const [x,z,w,d] of [[-30,0,.9,4],[-16,-3,4,.9],[-16,4,4,.9],[8,-3,.9,3.4],[8,4,.9,3.4],[21,0,4,.9],[34,-4,.9,4],[34,5,.9,4]])b(x,z,w,d,1.1,'low',{p:'sandbag-wall'});
+ for(const [x,z,h] of [[-44,-10,1],[-44,10,1],[-26,-11,2.1],[-4,11,1],[5,-11,1],[20,11,2.1],[38,-11,1],[46,10,1]])b(x,z,1.2,1.2,h,'crate');b(-12,-11.6,6.5,1.3,3,'rack');b(24,-11.6,6.5,1.3,3,'rack');
+ const M=fin('clock','THE CLOCKWORK GUARD',96,26,B,open,W2,[[0,0]]);M.look='clock';M.kit=1;M.wallH=WH;return M}
+/* two ledges with nothing between them but the claw's cargo platform */
+function crane(open){const {B,b,slab,on,ring}=kitB(),H=10;ring(100,26,24);slab(-32,0,36,26,H);slab(32,0,36,26,H);const pl=b(-10.75,0,7,7,H,'pallet',{fl:1,p:'t3-pallet'});
+ for(const [x,z,w,d] of [[-40,-5,.9,4],[-34,6,4,.9],[-26,-3,.9,4],[-20,8,4,.9],[-19,-9,4,.9],[20,-7,.9,4],[20,7,.9,4],[28,0,.9,5],[36,-8,4,.9],[36,8,4,.9]])on(H,x,z,w,d,1.1,'low','sandbag-wall');
+ for(const [x,z,h] of [[-46,-10,1],[-46,-8.8,2.1],[-44,10,1],[-30,11,2.1],[-22,-12,1],[24,12,1],[30,-12,2.1],[46,0,1],[47,-5,1]])on(H,x,z,1.2,1.2,h,'crate');on(H,-44,0,3,3,3,'cab','t3-ctrl');
+ const M=fin('crane','THE CLAW CRANE',100,26,B,open,W2,[[0,0]]);M.look='crane';M.kit=1;M.drop=H-2.4;M.ride={box:pl,from:-10.75,to:10.75,T:26,z:0};return M}
+/* the machine hall: a feed deck, a far deck, and three pipes across the vat between them */
+function machine(open){const {B,b,slab,on,ring}=kitB(),H=8;ring(104,40,24);slab(-36,0,32,40,H);slab(36,0,32,40,H);slab(0,0,10,12,H);
+ for(const z of [-10,0,10])b(0,z,40.5,2.4,H,'pipe',{fl:1,p:'t3-pipe',y0:H-2.5});b(48.5,0,6,14,H+11,'machine',{y0:H});
+ for(const [x,z,w,d] of [[-44,-7,.9,4],[-40,8,4,.9],[-32,0,.9,5],[-26,-11,4,.9],[-25,12,4,.9],[26,-5,.9,4],[26,6,.9,4],[33,-13,4,.9],[33,13,4,.9],[34,0,.9,5]])on(H,x,z,w,d,1.1,'low',w>d?'sandbag-wall':'t3-sacks');
+ for(const [x,z,h] of [[-48,-14,1],[-48,-12.8,2.1],[-46,15,1],[-36,-16,1],[-30,17,2.1],[24,-17,1],[30,17,1],[40,-16,2.1]])on(H,x,z,1.2,1.2,h,'crate');
+ const M=fin('machine','THE GIANT STUFFING MACHINE',104,40,B,open,W2,[[0,0]]);M.look='machine';M.kit=1;M.drop=H-2.4;return M}
+/* the hot-air shaft: three terraces, each a storey higher, and a vent at the foot of each to float you up */
+function shaft(open){const {B,b,slab,on,ring}=kitB();ring(72,30,28);slab(-3,0,18,30,4);slab(14,0,16,30,8);slab(29,0,14,30,12);
+ for(const [y,x,z,w,d] of [[0,-28,-4,.9,4],[0,-22,6,4,.9],[0,-18,-10,.9,4],[4,-6,0,.9,5],[4,0,-9,4,.9],[4,-2,10,4,.9],[8,11,-4,.9,4],[8,16,5,4,.9],[8,13,-12,4,.9],[12,26,2,.9,4],[12,29,-9,4,.9],[12,29,10,4,.9]])on(y,x,z,w,d,1.1,'low',w>d?'sandbag-wall':'t3-sacks');
+ for(const [y,x,z,h] of [[0,-14,6,2.1],[0,-32,10,1],[0,-31,-12,1],[4,4,-6,2.1],[4,-9,12,1],[8,20,6,2.1],[8,8,-12,1],[12,34,-12,1],[12,34,12,1]])on(y,x,z,1.2,1.2,h,'crate');
+ const M=fin('shaft','THE DRYING SHAFT',72,30,B,open,W2,[[0,0]]);M.look='shaft';M.kit=1;M.vents=[{x:-13.6,z:-8,r:1.25,base:0,top:4,to:[-10,-8]},{x:4.4,z:8,r:1.25,base:4,top:8,to:[8,8]},{x:20.4,z:-8,r:1.25,base:8,top:12,to:[24,-8]}];return M}
+/* the crown of the tower, open to the storm: the Baron, his machine, and the three pads that feed its shield */
+function crown(open){const {B,b,on,ring}=kitB();ring(60,52,3.2);b(25,0,7,9,13,'engine',{p:'t3-engine'});
+ for(const [x,z] of [[-18,-7],[-18,7],[-3,-19],[-3,19],[12,-13],[12,13]])b(x,z,1.8,1.8,5.5,'pillar');
+ for(const [x,z,w,d] of [[-22,0,.9,5],[-12,-8,4,.9],[-12,8,4,.9],[-1,-9,.9,4],[-1,9,.9,4],[10,-5,4,.9],[10,5,4,.9],[16,-20,4,.9],[16,20,4,.9]])b(x,z,w,d,1.1,'low',{p:'t3-rubble'});
+ const M=fin('crown','THE CROWN OF THE TOWER',60,52,B,open,W2,[[0,0]]);M.look='crown';M.kit=1;M.pads=[[-10,-16],[-10,16],[5,0]];return M}
+/* the way out: seven floors, each a storey lower, and the tower coming down behind you */
+function fall(open){const {B,b,slab,on,steps}=kitB();b(0,-13.5,176,1,30,'wall');b(0,13.5,176,1,30,'wall',{nv:1});b(-87.5,0,1,28,30,'wall');b(87.5,0,1,28,30,'wall');
+ for(let i=0;i<6;i++){const x0=-85+i*24,h=18-3*i;slab(x0+9,0,18,26,h);steps('x',x0+21,0,6,26,h,h-3);
+  for(const [dx,z,w,d] of i%2?[[5,-6,.9,4],[11,5,4,.9],[15,-8,.9,3.4]]:[[5,6,.9,4],[10,-5,4,.9],[15,8,.9,3.4]])on(h,x0+dx,z,w,d,1.1,'low','t3-rubble');on(h,x0+8,i%2?10:-10,1.2,1.2,i%3?1:2.1,'crate')}
+ for(const [x,z,w,d] of [[64,-5,.9,4],[70,6,4,.9],[76,-7,4,.9]])b(x,z,w,d,1.1,'low',{p:'t3-rubble'});
+ const M=fin('fall','THE FALLING TOWER',176,26,B,open,W2,[[0,0]]);M.look='fall';M.kit=1;return M}
+export const MAPS={depot,sidings,works,camp,train,tower,gate,ramp,sacks,clock,crane,machine,shaft,crown,fall};
 /* the walking grid: which half-metre squares a soldier's body fits in */
 /* floors can stand at different heights: the top of the highest floor box under a spot (a carriage roof falls away towards its edges) */
 const cvDrop=(b,z)=>{const a=Math.abs(z-b.z)-2.2;return a>0?.7*Math.min(1,a/1.3)**2:0},topOf=(b,z)=>b.cv?b.h-cvDrop(b,z):b.h;
@@ -177,16 +242,17 @@ export function newMatch(o){o=o||{};SEED=(o.seed>>>0)||((Math.random()*1e9)|0)||
  G.ents.push(mkEnt(G,0,{n:o.name||'YOU',model:ch.model||null,tint:ch.tint||0,bot:!!o.auto,hp:(ch.hp||100)+(g.hp||0),slow:(ch.spd||1)*(g.spd||1),armor:g.armor,helm:g.helm,scan:g.scan,nades:2+(g.nades||0),resK,patch:o.patch||0},0,inv));
  if(D){G.st={i:-1,cur:null,t:0,k:0,lives:D.lives==null?3:D.lives,cp:D.start,tg:null,prog:0,txt:'',total:0,killed:0,objs:0,objK:0,wave:0,wt:0,fxq:[],deaths:0,boss:null,out:false,half:false};ROSTER[0].slice(0,2).forEach((d,i)=>G.ents.push(mkEnt(G,0,d,i+1)))}
  else{ROSTER[0].forEach((d,i)=>G.ents.push(mkEnt(G,0,d,i+1)));ROSTER[1].forEach((d,i)=>G.ents.push(mkEnt(G,1,d,i)))}
+ if(D&&D.chase)G.chase={x:D.chase.x,v:D.chase.v};if(D&&D.hpK){const P0=G.ents[0];P0.max0=P0.max;P0.max=Math.round(P0.max*D.hpK)}if(D&&D.floaty)G.ents[0].floaty=true;
  if(o.kite)G.ents[0].have[0]=1;
  for(const e of G.ents)spawn(G,e,true);return G}
 const wOf=e=>wS(e.inv[e.cur]);
-function arise(G,e,x,z,yaw){e.x=x;e.z=z;e.y=floorAt(G.map,x,z);e.climb=0;e.vx=e.vy=e.vz=0;e.yaw=yaw;e.pitch=0;e.rp=e.ry=0;e.hp=e.max;e.alive=true;e.dead=0;e.crouch=false;e.slideT=0;e.h=e.h0;e.hurtT=9;e.relT=0;e.fireT=.3;e.swapT=0;e.bloom=0;e.nades=e.nade0;e.streak=0;e.prot=G.mode==='story'&&e.team===0&&G.phase==='live'?2.5:0;
+function arise(G,e,x,z,yaw){e.x=x;e.z=z;e.y=floorAt(G.map,x,z);e.climb=0;e.lift=null;e.vx=e.vy=e.vz=0;e.yaw=yaw;e.pitch=0;e.rp=e.ry=0;e.hp=e.max;e.alive=true;e.dead=0;e.crouch=false;e.slideT=0;e.h=e.h0;e.hurtT=9;e.relT=0;e.fireT=.3;e.swapT=0;e.bloom=0;e.nades=e.nade0;e.streak=0;e.prot=G.mode==='story'&&e.team===0&&G.phase==='live'?2.5:0;
  for(const s of e.inv){const w=wS(s);s.ammo=w.mag;if(!e.bot)s.res=Math.round((w.res||0)*e.resK)}e.cur=0;e.ai.tg=null;e.ai.path=null;e.ai.lkT=9;G.ev.push({k:'spawn',id:e.id})}
-function spawn(G,e,first){if(G.mode==='story'){const c=G.st.cp,o=e.slot===1?-1.5:e.slot===2?1.5:0,b=e.slot?1.3:0;arise(G,e,c[0]-o*Math.cos(c[2])-b*Math.sin(c[2]),c[1]+o*Math.sin(c[2])-b*Math.cos(c[2]),c[2]);return}
+function spawn(G,e,first){if(G.mode==='story'){if(G.chase&&e.id===0&&!first)G.chase.x=Math.min(G.chase.x,G.st.cp[0]-18);const c=G.st.cp,o=e.slot===1?-1.5:e.slot===2?1.5:0,b=e.slot?1.3:0;arise(G,e,c[0]-o*Math.cos(c[2])-b*Math.sin(c[2]),c[1]+o*Math.sin(c[2])-b*Math.cos(c[2]),c[2]);return}
  const S=G.map.spawn[e.team];let best=S[e.slot%S.length];if(!first){let bd=-1;for(const s of S){let d=1e9;for(const q of G.ents)if(q.alive&&q.id!==e.id)d=Math.min(d,hyp(q.x-s[0],q.z-s[1])*(q.team===e.team?2.5:1));d+=rnd()*3;if(d>bd){bd=d;best=s}}}
  arise(G,e,best[0]+(first?0:gauss()*.4),best[1]+(first?0:gauss()*.4),best[2])}
 /* ---------- moving a body through the map ---------- */
-function move(G,e,wx,wz,dt,acc){const k=Math.min(1,acc*dt);e.vx+=(wx-e.vx)*k;e.vz+=(wz-e.vz)*k;e.vy-=GRAV*dt;let nx=e.x+e.vx*dt,nz=e.z+e.vz*dt,ny=e.y+e.vy*dt;const top=e.y+e.h;
+function move(G,e,wx,wz,dt,acc){const k=Math.min(1,acc*dt);e.vx+=(wx-e.vx)*k;e.vz+=(wz-e.vz)*k;e.vy-=GRAV*(e.floaty?.36:1)*dt;let nx=e.x+e.vx*dt,nz=e.z+e.vz*dt,ny=e.y+e.vy*dt;const top=e.y+e.h;
  for(let it=0;it<2;it++)for(const b of G.map.boxes){if(topOf(b,nz)<=e.y+STEP||top<=0)continue;const cx=clamp(nx,b.x0,b.x1),cz=clamp(nz,b.z0,b.z1),dx=nx-cx,dz=nz-cz,d2=dx*dx+dz*dz;if(d2>=RADIUS*RADIUS)continue;
    if(d2>1e-8){const d=Math.sqrt(d2),p=(RADIUS-d)/d;nx+=dx*p;nz+=dz*p}else{const l=nx-b.x0,r=b.x1-nx,n=nz-b.z0,f=b.z1-nz,m=Math.min(l,r,n,f);if(m===l)nx=b.x0-RADIUS;else if(m===r)nx=b.x1+RADIUS;else if(m===n)nz=b.z0-RADIUS;else nz=b.z1+RADIUS}}
  let ground=0;for(const b of G.map.boxes){const tb=topOf(b,nz);if(tb<=e.y+STEP+.001&&nx>b.x0-RADIUS*.55&&nx<b.x1+RADIUS*.55&&nz>b.z0-RADIUS*.55&&nz<b.z1+RADIUS*.55&&tb>ground)ground=tb}
@@ -198,10 +264,10 @@ const _d=[0,0,0];
 function hitEnt(G,sh,ox,oy,oz,dx,dy,dz,max){let best=null,bt=max,head=false;for(const e of G.ents){if(!e.alive||e.team===sh.team)continue;const s=e.h/1.7,R=e.sc*e.rad,parts=[[e.y+e.h*.86,.25*Math.max(.9,s)*R,e.obj?0:1],[e.y+e.h*.6,.37*R,0],[e.y+e.h*.33,.34*R,0],[e.y+e.h*.12,.27*R,0]];
    for(const [cy,r,hd] of parts){const mx=e.x-ox,my=cy-oy,mz=e.z-oz,tc=mx*dx+my*dy+mz*dz;if(tc<0||tc-r>bt)continue;const d2=mx*mx+my*my+mz*mz-tc*tc;if(d2>r*r)continue;const t=tc-Math.sqrt(r*r-d2);if(t<bt&&t>0){bt=t;best=e;head=!!hd}}}
  return best?{e:best,t:bt,head}:null}
-function hurt(G,v,by,dmg,head,wid,px,py,pz){if(!v.alive||G.phase!=='live'||v.prot>0)return;dmg*=v.armor*(head?v.helm:1);if(G.mode==='story'&&v.team===0&&(!by||by.team===1))dmg*=G.skill.sk;v.hp-=dmg;v.hurtT=0;G.ev.push({k:'hit',v:v.id,by:by?by.id:-1,head,dmg,x:px,y:py,z:pz,fx:by?by.x:px,fz:by?by.z:pz});
+function hurt(G,v,by,dmg,head,wid,px,py,pz){if(!v.alive||G.phase!=='live')return;if(v.prot>0){if(v.prot>1e6&&by)G.ev.push({k:'ping',v:v.id,x:px,y:py,z:pz});return}dmg*=v.armor*(head?v.helm:1);let crit=false;if(by&&v.fk&&FOES[v.fk]&&FOES[v.fk].key){const dx=by.x-v.x,dz=by.z-v.z,d=hyp(dx,dz)||1;if((dx*Math.sin(v.yaw)+dz*Math.cos(v.yaw))/d<-.3){dmg*=2.2;crit=true}}if(G.mode==='story'&&v.team===0&&(!by||by.team===1))dmg*=G.skill.sk;v.hp-=dmg;v.hurtT=0;G.ev.push({k:'hit',v:v.id,by:by?by.id:-1,head:head||crit,dmg,x:px,y:py,z:pz,fx:by?by.x:px,fz:by?by.z:pz});
  if(v.bot&&by&&by.alive){const a=v.ai;a.lkx=by.x;a.lkz=by.z;a.lkT=0;if(!a.tg)a.look=0}
  if(v.hp<=0&&v.patch>0){v.patch--;v.hp=v.max*.5;G.ev.push({k:'patched',id:v.id});return}
- if(v.hp<=0){v.hp=0;v.alive=false;v.dead=0;v.deaths++;v.streak=0;G.score[1-v.team]++;if(G.mode==='story'){const S=G.st;if(v.id===0)S.deaths++;if(v.once){if(v.obj)S.objK++;else S.killed++}}if(by){by.kills++;by.streak++;by.best=Math.max(by.best,by.streak);by.heads+=head?1:0;by.pts+=v.boss?1000:v.obj?60:head?150:100;if(!by.bot)for(let k=0;k<STREAKS.length;k++)if(by.streak===STREAKS[k].need){by.have[k]++;G.ev.push({k:'earn',id:by.id,s:k})}}
+ if(v.hp<=0){v.hp=0;v.alive=false;v.dead=0;v.deaths++;v.streak=0;G.score[1-v.team]++;if(G.mode==='story'){const S=G.st;if(v.id===0)S.deaths++;if(v.once&&v.team===1){if(v.obj)S.objK++;else S.killed++}if(v.obj&&FOES[v.fk]&&FOES[v.fk].free)freeBear(G,v)}if(by){by.kills++;by.streak++;by.best=Math.max(by.best,by.streak);by.heads+=head?1:0;by.pts+=v.boss?1000:v.obj?60:head?150:100;if(!by.bot)for(let k=0;k<STREAKS.length;k++)if(by.streak===STREAKS[k].need){by.have[k]++;G.ev.push({k:'earn',id:by.id,s:k})}}
   G.ev.push({k:'kill',v:v.id,by:by?by.id:-1,head,w:wid,x:v.x,y:v.y,z:v.z});G.feed.push({t:G.t,by:by?by.name:'',bt:by?by.team:-1,v:v.name,vt:v.team,head,w:wid});if(G.feed.length>5)G.feed.shift()}}
 function shipHit(G,H,e,dmg,x,y,z){H.hp-=dmg;G.ev.push({k:'hit',v:-2,by:e?e.id:-1,head:false,dmg,x,y,z,fx:x,fz:z});if(H.hp<=0){G.ev.push({k:'shipdown',x:H.x,y:H.y,z:H.z});G.ev.push({k:'boom',x:H.x,y:H.y,z:H.z,r:7});G.ship=null}}
 function fire(G,e,err){const slot=e.inv[e.cur],w=wS(slot),oy=eyeOf(e);if(!w.melee)slot.ammo--;e.fireT=60/w.rpm;e.shotT=0;
@@ -248,7 +314,7 @@ export function playerStep(G,e,inp,dt){if(!e.alive)return;const slot=e.inv[e.cur
  if(inp.nade&&e.nades>0&&live){e.nades--;aimDir(e,_d);const oy=eyeOf(e);G.shots.push({k:'nade',o:e.id,team:e.team,x:e.x+_d[0]*.5,y:oy-.1,z:e.z+_d[2]*.5,vx:_d[0]*15+e.vx*.5,vy:_d[1]*15+3.2,vz:_d[2]*15+e.vz*.5,g:13,r:5.2,dmg:135,fuse:2.3,bounce:1});G.ev.push({k:'throw',id:e.id})}}
 /* ---------- the computer's soldiers ---------- */
 function botStep(G,e,dt){const a=e.ai,w=wOf(e),slot=e.inv[e.cur],S=G.skill,ey=eyeOf(e);e.fireT-=dt;e.shotT+=dt;a.lkT+=dt;a.look-=dt;a.rep-=dt;a.stT-=dt;
- if(a.look<=0){a.look=.14+rnd()*.06;let best=null,bd=1e9;for(const q of G.ents){if(!q.alive||q.team===e.team)continue;const dx=q.x-e.x,dz=q.z-e.z,d=hyp(dx,dz);if(d>70)continue;let da=Math.atan2(dx,dz)-e.yaw;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
+ if(a.look<=0){a.look=.14+rnd()*.06;let best=null,bd=1e9;for(const q of G.ents){if(!q.alive||q.team===e.team||q.prot>1e6)continue;const dx=q.x-e.x,dz=q.z-e.z,d=hyp(dx,dz);if(d>70)continue;let da=Math.atan2(dx,dz)-e.yaw;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
     if(Math.abs(da)>1.15&&d>5&&a.tg!==q&&e.hurtT>1.2&&!(G.recon[e.team]>0))continue;if(!clear(G,e.x,ey,e.z,q.x,q.y+q.h*.7,q.z))continue;const sc=d*(a.tg===q?.7:1);if(sc<bd){bd=sc;best=q}}
   if(best){if(a.tg!==best){a.react=S.react*(.7+rnd()*.6);a.burst=0}a.tg=best;a.lkx=best.x;a.lkz=best.z;a.lkT=0}else a.tg=null}
  if(a.tg&&!a.tg.alive)a.tg=null;
@@ -261,14 +327,19 @@ function botStep(G,e,dt){const a=e.ai,w=wOf(e),slot=e.inv[e.cur],S=G.skill,ey=ey
   let da=wantYaw-e.yaw;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
   if(G.phase==='live'&&a.react<=0&&Math.abs(da)<.16&&e.relT<=0&&e.fireT<=0&&slot.ammo>0&&d<(w.melee?w.rng:w.max||(w.proj?(w.r1||34):w.r1+12))){if(a.rest>0)a.rest-=dt;else{const err=S.err*(1+hyp(q.vx,q.vz)*.11)*(q.crouch?1.12:1)*(.75+d*.012);fire(G,e,err*.55);if(w.auto){a.burst++;if(a.burst>=4+((rnd()*5)|0)){a.burst=0;a.rest=.22+rnd()*.4}}else{e.pitch+=gauss()*S.err*.01;e.yaw+=gauss()*S.err*.012}}}
   else if(a.rest>0)a.rest-=dt}
- else{if(a.lkT<5&&hyp(a.lkx-e.x,a.lkz-e.z)>1.5&&e.id!==0){gx=a.lkx;gz=a.lkz}else if(G.mode==='story'){const g=storyGoal(G,e);gx=g[0];gz=g[1]}else{if(!a.goal||hyp(a.goal[0]-e.x,a.goal[1]-e.z)<1.6||a.stuck>1.5){const H=G.map.hot;let pick=H[(rnd()*H.length)|0];for(let k=0;k<2;k++){const c=H[(rnd()*H.length)|0];if((e.team===0?c[0]:-c[0])>(e.team===0?pick[0]:-pick[0])-6&&rnd()<.6)pick=c}a.goal=[pick[0]+gauss()*1.2,pick[1]+gauss()*1.2];a.path=null;a.stuck=0}gx=a.goal[0];gz=a.goal[1]}
+ else{if(a.lkT<5&&hyp(a.lkx-e.x,a.lkz-e.z)>1.5&&e.id!==0){gx=a.lkx;gz=a.lkz}else if(G.mode==='story'){const g=storyGoal(G,e);gx=g[0];gz=g[1];if(G.map.vents){const fy=floorAt(G.map,e.x,e.z);if(floorAt(G.map,gx,gz)>fy+1)for(const v of G.map.vents)if(Math.abs(v.base-fy)<.6){gx=v.x;gz=v.z;break}}}else{if(!a.goal||hyp(a.goal[0]-e.x,a.goal[1]-e.z)<1.6||a.stuck>1.5){const H=G.map.hot;let pick=H[(rnd()*H.length)|0];for(let k=0;k<2;k++){const c=H[(rnd()*H.length)|0];if((e.team===0?c[0]:-c[0])>(e.team===0?pick[0]:-pick[0])-6&&rnd()<.6)pick=c}a.goal=[pick[0]+gauss()*1.2,pick[1]+gauss()*1.2];a.path=null;a.stuck=0}gx=a.goal[0];gz=a.goal[1]}
   if(!a.path||a.rep<=0||a.pi>=a.path.length){a.path=path(G,e.x,e.z,gx,gz);a.pi=0;a.rep=.9+rnd()*.5}
   let wp=a.path[Math.min(a.pi,a.path.length-1)];if(hyp(wp[0]-e.x,wp[1]-e.z)<.55&&a.pi<a.path.length-1){a.pi++;wp=a.path[a.pi]}const dx=wp[0]-e.x,dz=wp[1]-e.z,d=hyp(dx,dz)||1;mvx=dx/d;mvz=dz/d;wantYaw=Math.atan2(dx,dz);speed=(a.lkT<5?5.2:4.4)*e.slow;if(hyp(gx-e.x,gz-e.z)<.7){mvx=mvz=0;wantYaw=null}}
  /* keep apart from others */
  for(const q of G.ents){if(q===e||!q.alive)continue;const dx=e.x-q.x,dz=e.z-q.z,d=hyp(dx,dz);if(d<1.1&&d>1e-4){mvx+=dx/d*(1.1-d)*2;mvz+=dz/d*(1.1-d)*2}}
  const ml=hyp(mvx,mvz);if(ml>1){mvx/=ml;mvz/=ml}
+ /* never walk off a ledge: if the floor ahead is a storey lower, stop and think again */
+ {const N=G.nav,h0=N.h[N.cj(e.z)*N.nx+N.ci(e.x)],drop=(mx,mz)=>N.h[N.cj(e.z+mz*.75)*N.nx+N.ci(e.x+mx*.75)]<h0-1;
+  if(e.onGround&&(mvx||mvz)&&drop(mvx,mvz)){if(a.tg){/* he cannot go straight at his man, so he goes round by the path */a.st=-a.st;if(!a.path||a.rep<=0||a.pi>=a.path.length){a.path=path(G,e.x,e.z,a.tg.x,a.tg.z);a.pi=0;a.rep=.9}
+    let wp=a.path[Math.min(a.pi,a.path.length-1)];if(hyp(wp[0]-e.x,wp[1]-e.z)<.55&&a.pi<a.path.length-1){a.pi++;wp=a.path[a.pi]}const dx=wp[0]-e.x,dz=wp[1]-e.z,d=hyp(dx,dz)||1;mvx=dx/d;mvz=dz/d;if(drop(mvx,mvz))mvx=mvz=0}
+   else{mvx=mvz=0;a.rep=Math.min(a.rep,.25)}}}
  /* do not strafe into a wall */
- if(a.tg){const N=G.nav,tx=e.x+mvx*.7,tz=e.z+mvz*.7;if(N.g[N.cj(tz)*N.nx+N.ci(tx)]){a.st=-a.st;mvx*=.1;mvz*=.1}}
+ if(a.tg){const N=G.nav,tx=e.x+mvx*.7,tz=e.z+mvz*.7,c=N.cj(tz)*N.nx+N.ci(tx);if(N.g[c]||Math.abs(N.h[c]-N.h[N.cj(e.z)*N.nx+N.ci(e.x)])>1){a.st=-a.st;mvx*=.1;mvz*=.1}}
  if(wantYaw!=null){let da=wantYaw-e.yaw;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;const k=Math.min(1,S.turn*dt);e.yaw+=da*k;e.pitch+=(wantPitch-e.pitch)*k}
  e.sprint=!a.tg&&speed>4.8;move(G,e,mvx*speed,mvz*speed,dt,12);
  const mvd=hyp(e.x-a.px,e.z-a.pz);a.px=e.x;a.pz=e.z;if(!a.tg&&mvd<dt*1.2)a.stuck+=dt;else a.stuck=Math.max(0,a.stuck-dt*2)}
@@ -277,7 +348,7 @@ export function useStreak(G,e,k,tx,tz){if(!e.alive||e.have[k]<=0||G.phase!=='liv
  if(id==='recon')G.recon[e.team]=30;else if(id==='barrage'){for(let i=0;i<7;i++)G.shells.push({t:1.1+i*.42,x:tx+gauss()*3.2,z:tz+gauss()*3.2,by:e.id})}else if(id==='gunship'){if(G.ship)return false;G.ship={team:e.team,by:e.id,t:22,a:rnd()*TAU,x:0,y:15,z:0,ft:1.5,tg:null}}
  e.have[k]--;G.ev.push({k:'streak',id:e.id,s:k,x:tx,z:tz});return true}
 function streakStep(G,dt){for(let t=0;t<2;t++)G.recon[t]=Math.max(0,G.recon[t]-dt);
- for(const s of G.shells){const was=s.t;s.t-=dt;if(was>.9&&s.t<=.9)G.ev.push({k:'incoming',x:s.x,z:s.z});if(s.t<=0){boom(G,s.x,floorAt(G.map,s.x,s.z)+.2,s.z,5.5,s.dmg||150,G.ents[s.by]);s.dead=true}}G.shells=G.shells.filter(s=>!s.dead);
+ for(const s of G.shells){const was=s.t;s.t-=dt;if(was>.9&&s.t<=.9)G.ev.push({k:'incoming',x:s.x,z:s.z,r:s.r||5.5});if(s.t<=0){boom(G,s.x,floorAt(G.map,s.x,s.z)+.2,s.z,s.r||5.5,s.dmg||150,G.ents[s.by],s.q);s.dead=true}}G.shells=G.shells.filter(s=>!s.dead);
  const H=G.ship;if(H){H.t-=dt;H.a+=dt*.42;H.x=Math.sin(H.a)*19;H.z=Math.cos(H.a)*15;H.ft-=dt;if(H.ft<=0){H.ft=.13;if(!H.tg||!H.tg.alive||rnd()<.06){H.tg=null;let bd=1e9;for(const q of G.ents){if(!q.alive||q.team===H.team)continue;const d=hyp(q.x-H.x,q.z-H.z);if(d<bd&&clear(G,H.x,H.y,H.z,q.x,q.y+1,q.z)){bd=d;H.tg=q}}}
     const q=H.tg,own=G.ents[H.by]||null;if(q&&clear(G,H.x,H.y,H.z,q.x,q.y+1,q.z)){const tx=q.x+gauss()*.9,ty=q.y+.9+gauss()*.5,tz=q.z+gauss()*.9,dx=tx-H.x,dy=ty-H.y,dz=tz-H.z,d=hyp(dx,dy,dz),r=ray(G,H.x,H.y,H.z,dx/d,dy/d,dz/d,d+3),he=hitEnt(G,own||H,H.x,H.y,H.z,dx/d,dy/d,dz/d,r.t),t=he?he.t:r.t;
      G.ev.push({k:'shot',id:-2,w:'ship',x:H.x,y:H.y,z:H.z,tx:H.x+dx/d*t,ty:H.y+dy/d*t,tz:H.z+dz/d*t,first:true});if(he)hurt(G,he.e,own,H.dmg||19,false,'ship',he.e.x,he.e.y+1,he.e.z);else if(r.hit)G.ev.push({k:'impact',x:H.x+dx/d*t,y:H.y+dy/d*t,z:H.z+dz/d*t,nx:0,ny:1,nz:0,m:'floor'})}}
@@ -286,8 +357,8 @@ function streakStep(G,dt){for(let t=0;t<2;t++)G.recon[t]=Math.max(0,G.recon[t]-d
 /* ---------- story missions ---------- */
 export const FOES={grunt:{n:'GRUNT',model:'grunt',w:'hr',hp:100},mook:{n:'MOOK',model:'grunt',w:'hr',hp:100,tint:1},thug:{n:'THUG',model:'grunt',w:'hsg',hp:100,tint:2},sneak:{n:'SNEAK',model:'sneak',w:'hsmg',hp:75,slow:1.15},
  brute:{n:'BRUTE',model:'brute',w:'hsg',hp:170,slow:.86},gunner:{n:'GUNNER',model:'brute',w:'hcan',hp:190,slow:.8,tint:1},boss:{n:'IRONSIDE',model:'brute',w:'hcan2',hp:4200,slow:.72,sc:1.75,tint:2,boss:1},
- windup:{n:'WINDUP',model:'windup',w:'hlaser',hp:120,slow:.9,nogun:1},baron:{n:'BARON MOTHBALL',model:'baron',w:'hneedle',hp:5000,slow:.95,sc:1.6,boss:1,nogun:1},
- cache:{n:'SUPPLY CACHE',obj:'cache',hp:260,h:1.8,rad:1.7},valve:{n:'BRAKE VALVE',obj:'valve',hp:320,h:1.6,rad:1.5},
+ windup:{n:'WINDUP',model:'windup',w:'hlaser',hp:120,slow:.9,nogun:1,key:1},keeper:{n:'THE KEYMASTER',model:'windup',w:'hlaser',hp:2800,slow:.8,sc:1.6,boss:1,nogun:1,key:1,tint:1},baron:{n:'BARON MOTHBALL',model:'baron',w:'hneedle',hp:5000,slow:.95,sc:1.6,boss:1,nogun:1},
+ cache:{n:'SUPPLY CACHE',obj:'cache',hp:260,h:1.8,rad:1.7},lock:{n:'CAGE LOCK',obj:'cage',hp:240,h:2.6,rad:1.7,free:1},nozzle:{n:'STUFFING CANNON',obj:'nozzle',hp:300,h:2.6,rad:1.6,lob:[7.5,48]},tank:{n:'STUFFING TANK',obj:'tank',hp:520,h:3.6,rad:1.6},ctrl:{n:'CRANE CONTROL',obj:'ctrl',hp:300,h:2.4,rad:1.4},valve:{n:'BRAKE VALVE',obj:'valve',hp:320,h:1.6,rad:1.5},
  mast:{n:'SIGNAL MAST',obj:'mast',hp:260,h:3.4,rad:1.5},pump:{n:'STUFFING PUMP',obj:'pump',hp:380,h:2.4,rad:2.2}};
 const Q=Math.PI/2;
 /* a mission: where you start, and its stages in order. Stage types: reach a place, clear everyone, hold a place for T seconds, survive T seconds,
@@ -327,22 +398,92 @@ export const MISSIONS=[
   {type:'clear',t:'Fight up the train',cp:[-31,0,Q],spawn:[{m:'brute',n:1,at:[-16,0],climb:1},{m:'grunt',n:1,at:[-16,1],climb:1},{m:'windup',n:1,at:[-4,-2],guard:1}],more:[[{m:'sneak',n:2,at:[7,0],climb:1}]]},
   {type:'clear',t:'Clear the front carriages',cp:[-8,0,Q],spawn:[{m:'grunt',n:2,at:[30,0],climb:1},{m:'windup',n:1,at:[24,2],guard:1}]},
   {type:'destroy',t:'Break the two brake valves',cp:[15,0,Q],spawn:[{m:'valve',at:[48,2.4]},{m:'valve',at:[52.5,-2.2]},{m:'gunner',n:1,at:[43,-1],guard:1},{m:'grunt',n:2,at:[37,1]}],fxEnd:[{k:'say',txt:'Brakes are on. The train is stopping.'}]}]},
- {id:'tower',act:2,n:'THE TOWER OF BEARBUL',sub:'Face Baron Mothball',brief:'Three storeys stand between you and the Baron. Clear the entrance hall, blow the door at the top of the book stairs, fight through the gear hall, and climb again to the top floor where he is waiting with a fistful of needles.',map:'tower',start:[-39,0,Q],pay:700,par:420,lives:5,stages:[
+ {id:'gate',act:3,n:'THE TOWER GATE',sub:'Gates on a timer',brief:'The way in is through two gates of giant knitting needles that rise and fall on a clockwork timer. Clear the outer yard, slip under each gate as it lifts, then hold the winch long enough to jam them open for everyone behind you.',map:'gate',start:[-50,0,Q],pay:520,par:300,lives:4,stages:[
+  {type:'clear',t:'Clear the outer yard',spawn:[{m:'grunt',n:3,at:[-30,3],guard:1},{m:'thug',n:1,at:[-24,-8],guard:1}],more:[[{m:'sneak',n:2,at:[-22,12]}]]},
+  {type:'reach',t:'Under the needle gate as it lifts',fx:[{k:'say',txt:'The needle gate rises and falls. Go as it lifts.'}],at:[-10,0],r:4,cp:[-26,0,Q]},
+  {type:'clear',t:'Cross the killing ground',cp:[-12,0,Q],spawn:[{m:'brute',n:1,at:[6,2],guard:1},{m:'grunt',n:3,at:[4,-10]},{m:'windup',n:1,at:[10,11],guard:1}],more:[[{m:'sneak',n:2,at:[12,-12]}]]},
+  {type:'reach',t:'Through the second gate',at:[24,0],r:4,cp:[8,0,Q],spawn:[{m:'grunt',n:2,at:[30,7]},{m:'gunner',n:1,at:[42,3],guard:1}]},
+  {type:'hold',t:'Hold the winch and jam the gates',at:[42,0],r:6.5,T:40,every:9,cp:[26,0,Q],fx:[{k:'say',txt:'Get on the winch. Keep them off it.'}],spawn:[{m:'grunt',n:2,at:[51,-8]}],more:[[{m:'sneak',n:2,at:[51,10]}],[{m:'windup',n:2,at:[52,-2]}],[{m:'grunt',n:3,at:[51,-10]}],[{m:'brute',n:1,at:[52,4]},{m:'grunt',n:2,at:[51,9]}]],fxEnd:[{k:'jam'},{k:'say',txt:'Gates are jammed open. We are in.'}]}]},
+ {id:'ramp',act:3,n:'THE SPIRAL RAMP',sub:'Round the outside, a long way up',brief:'The only way up is the ramp that winds round the outside of the tower. Four flights, a rail in some places and none in others, and the Baron\'s mob tipping whatever they have over the edge. Step off and it is a long way down.',map:'ramp',start:[-33,-15,Q],pay:560,par:330,lives:5,stages:[
+  {type:'reach',t:'Cross the bridge to the ramp',at:[-15,-15],r:3.5,fx:[{k:'say',txt:'Mind the edge. It is a long way down.'}],spawn:[{m:'grunt',n:2,at:[-5,-15],guard:1},{m:'sneak',n:1,at:[9,-15],guard:1}]},
+  {type:'clear',t:'Clear the first flight',cp:[-15,-15,Q],spawn:[{m:'thug',n:1,at:[15,-15],guard:1},{m:'grunt',n:2,at:[15,-6]},{m:'windup',n:1,at:[15,9],guard:1}]},
+  {type:'reach',t:'Round the corner and up',at:[15,15],r:3.5,cp:[15,-13,0],fx:[{k:'say',txt:'They are tipping crates over the rail. Watch the shadows!'},{k:'barrage',from:[15,-8],to:[15,10],n:5,gap:.8,d:2,dmg:70}],spawn:[{m:'brute',n:1,at:[8,15],guard:1},{m:'sneak',n:2,at:[4,14],guard:1}]},
+  {type:'clear',t:'Fight along the north face',cp:[14,15,-Q],spawn:[{m:'gunner',n:1,at:[-9,15],guard:1},{m:'grunt',n:2,at:[-15,14]},{m:'windup',n:1,at:[-15,6],guard:1}],more:[[{m:'sneak',n:2,at:[-15,2]}]]},
+  {type:'hold',t:'Hold the top landing while the door is forced',at:[-21,-5],r:5,T:30,every:8,cp:[-15,10,Math.PI],fx:[{k:'say',txt:'Charge is on the door. Hold them off.'}],spawn:[{m:'grunt',n:2,at:[-15,9]}],more:[[{m:'sneak',n:2,at:[-15,10]}],[{m:'grunt',n:2,at:[-15,9]},{m:'thug',n:1,at:[-15,12]}],[{m:'windup',n:2,at:[-15,10]}]],fxEnd:[{k:'say',txt:'Door is open. Inside, quick!'}]}]},
+ {id:'sacks',act:3,n:'THE SACK ROOM',sub:'Caged bears to set free',brief:'Dozens of cages, and a face at every one. This is where the Baron keeps the bears he stole. Shoot the locks off the four big cages: every bear you free picks up a weapon and fights beside you. Then hold the lift while they get out.',map:'sacks',start:[-31,0,Q],pay:600,par:300,lives:4,stages:[
+  {type:'clear',t:'Clear the sack room door',spawn:[{m:'windup',n:1,at:[-17,-9],guard:1},{m:'windup',n:1,at:[-17,9],guard:1},{m:'grunt',n:2,at:[-14,3]}]},
+  {type:'destroy',t:'Break the four cage locks',every:14,cp:[-26,0,Q],fx:[{k:'say',txt:'Shoot the locks. Every bear you free fights beside you.'}],spawn:[{m:'lock',at:[-10,-14]},{m:'lock',at:[-10,14]},{m:'lock',at:[12,-14]},{m:'lock',at:[12,14]},{m:'brute',n:1,at:[3,3],guard:1},{m:'grunt',n:2,at:[9,-6]},{m:'sneak',n:2,at:[9,8]}],more:[[{m:'grunt',n:2,at:[33,-9]}],[{m:'windup',n:2,at:[33,9]}],[{m:'sneak',n:3,at:[29,4]}]]},
+  {type:'hold',t:'Hold the lift while the bears get out',at:[28,0],r:6.5,T:35,every:8,cp:[10,-2,Q],spawn:[{m:'grunt',n:2,at:[-30,-8]}],more:[[{m:'brute',n:1,at:[-30,8]},{m:'sneak',n:2,at:[-30,4]}],[{m:'windup',n:3,at:[-30,-3]}],[{m:'gunner',n:1,at:[-31,6]},{m:'grunt',n:2,at:[-30,-9]}],[{m:'grunt',n:3,at:[-30,2]}]],fxEnd:[{k:'say',txt:'Lift is away. Every bear is out.'}]}]},
+ {id:'clock',act:3,n:'THE CLOCKWORK GUARD',sub:'Guards that march in step',brief:'They march in step, keys turning in their backs. A shot to the key in a clockwork guard\'s back does double damage, so get round behind them, or let your squad draw them while you do. Break the ranks, hold the gallery, then stop the Keymaster.',map:'clock',start:[-44,0,Q],pay:640,par:330,lives:5,stages:[
+  {type:'clear',t:'Break the first rank',fx:[{k:'say',txt:'They march in step. The key in the back is the weak spot.'}],spawn:[{m:'windup',n:6,at:[-12,0],form:3}]},
+  {type:'reach',t:'Into the long gallery',fx:[{k:'say',txt:'Charge is on the door. Stand clear.'},{k:'breach',g:1,d:1.6}],at:[7,0],r:4,cp:[-22,0,Q]},
+  {type:'hold',t:'Hold the line against the march',at:[11,0],r:8,T:45,every:9,cp:[3,0,Q],spawn:[{m:'windup',n:4,at:[38,0],form:2}],more:[[{m:'windup',n:6,at:[42,0],form:3}],[{m:'windup',n:4,at:[42,-4],form:2},{m:'grunt',n:2,at:[44,9]}],[{m:'windup',n:6,at:[42,0],form:3}],[{m:'brute',n:1,at:[44,-8]},{m:'windup',n:4,at:[42,3],form:2}]]},
+  {type:'boss',t:'Stop the Keymaster',cp:[13,0,Q],every:14,fx:[{k:'say',txt:'That is the Keymaster. He winds the rest. Get behind him!'}],spawn:[{m:'keeper',at:[38,0]},{m:'windup',n:4,at:[31,0],form:2}],more:[[{m:'windup',n:4,at:[45,6],form:2}],[{m:'grunt',n:3,at:[45,-8]}],[{m:'windup',n:6,at:[44,0],form:3}],[{m:'sneak',n:3,at:[45,8]}]],half:[{k:'say',txt:'He is winding them faster!'},{k:'barrage',from:[14,-8],to:[40,8],n:6,gap:.6,d:1,dmg:80}]}]},
+ {id:'crane',act:3,n:'THE CLAW CRANE',sub:'A claw to ride between ledges',brief:'The great claw swings out over empty air, and it is the only way across. Clear the loading ledge, step onto the cargo platform and ride it over while the far ledge shoots at you. There is nowhere to hide on the way, and nothing underneath.',map:'crane',start:[-46,2,Q],pay:680,par:330,lives:5,stages:[
+  {type:'clear',t:'Clear the loading ledge',spawn:[{m:'grunt',n:3,at:[-27,5]},{m:'thug',n:1,at:[-20,-6],guard:1},{m:'windup',n:1,at:[-18,5],guard:1}]},
+  {type:'reach',t:'Step onto the claw platform',at:[-10.75,0],r:2.4,cp:[-30,0,Q],spawn:[{m:'gunner',n:1,at:[19,-3],guard:1},{m:'grunt',n:2,at:[22,4],guard:1}]},
+  {type:'ride',t:'Ride the claw across. Stay on!',every:9,fx:[{k:'ride'},{k:'say',txt:'The claw has us. Hold on and shoot back.'}],more:[[{m:'sneak',n:2,at:[24,-2],guard:1}],[{m:'grunt',n:2,at:[25,9],guard:1}]]},
+  {type:'clear',t:'Clear the far ledge',cp:[17,0,Q],spawn:[{m:'brute',n:1,at:[33,3],guard:1},{m:'grunt',n:2,at:[40,10]}],more:[[{m:'windup',n:2,at:[44,-9]}]]},
+  {type:'destroy',t:'Smash the two crane controls',cp:[24,0,Q],spawn:[{m:'ctrl',at:[44,9]},{m:'ctrl',at:[44,-9]},{m:'sneak',n:2,at:[40,0]}],fxEnd:[{k:'say',txt:'The claw is dead. Nobody follows us that way.'}]}]},
+ {id:'tower',act:3,n:'THE THRONE ROOM',sub:'Three halls up to the Baron',brief:'Three halls stand between you and the Baron\'s throne. Clear the entrance hall, blow the door at the top of the book stairs, fight through the gear hall, and climb again to the top floor where he is waiting with a fistful of needles.',map:'tower',start:[-39,0,Q],pay:700,par:420,lives:5,stages:[
   {type:'clear',t:'Clear the entrance hall',spawn:[{m:'windup',n:1,at:[-23,-8],guard:1},{m:'windup',n:1,at:[-22,5],guard:1},{m:'grunt',n:3,at:[-18,0]}],more:[[{m:'sneak',n:2,at:[-17,-10]}]]},
   {type:'reach',t:'Up to the gear hall',fx:[{k:'say',txt:'Charge is on the door. Stand clear.'},{k:'breach',g:1,d:1.6}],at:[-10,0],r:4,cp:[-22,0,Q]},
   {type:'clear',t:'Clear the gear hall',cp:[-11,0,Q],spawn:[{m:'brute',n:1,at:[5,1],guard:1},{m:'windup',n:1,at:[6,-9],guard:1},{m:'grunt',n:2,at:[11,8]}],more:[[{m:'sneak',n:2,at:[12,-10]}]]},
-  {type:'boss',t:'Bring down Baron Mothball',cp:[6,0,Q],fx:[{k:'say',txt:'Last door. He is up there.'},{k:'breach',g:2,d:1.6}],spawn:[{m:'baron',at:[33,0]},{m:'windup',n:2,at:[22,-10]}],every:16,more:[[{m:'grunt',n:2,at:[40,10]}],[{m:'sneak',n:2,at:[40,-10]}],[{m:'windup',n:2,at:[40,10]}],[{m:'grunt',n:3,at:[40,-10]}],[{m:'sneak',n:3,at:[40,10]}]],half:[{k:'say',txt:'He is bringing the roof down. Keep moving!'},{k:'barrage',from:[18,-9],to:[40,9],n:9,gap:.45,d:1}]}]}];
+  {type:'boss',t:'Bring down Baron Mothball',cp:[6,0,Q],fx:[{k:'say',txt:'Last door. He is up there.'},{k:'breach',g:2,d:1.6}],spawn:[{m:'baron',at:[33,0]},{m:'windup',n:2,at:[22,-10]}],every:16,more:[[{m:'grunt',n:2,at:[40,10]}],[{m:'sneak',n:2,at:[40,-10]}],[{m:'windup',n:2,at:[40,10]}],[{m:'grunt',n:3,at:[40,-10]}],[{m:'sneak',n:3,at:[40,10]}]],half:[{k:'say',txt:'He is bringing the roof down. Keep moving!'},{k:'barrage',from:[18,-9],to:[40,9],n:9,gap:.45,d:1}],fxEnd:[{k:'say',txt:'He is down. No! The floor opens, and his machine swallows him.'}]}]},
+ {id:'machine',act:3,n:'THE GIANT STUFFING MACHINE',sub:'Stuffing cannons, and pipes to cross',brief:'Three drums, four cannons, and every one of them aimed at you. The cannons lob stuffing that lands hard: keep moving and watch for the shadow. Knock them out, cross the pipes over the vat and break the three pumps that drive the machine.',map:'machine',start:[-46,0,Q],pay:720,par:360,lives:5,stages:[
+  {type:'clear',t:'Clear the feed deck',spawn:[{m:'grunt',n:3,at:[-33,3]},{m:'brute',n:1,at:[-25,8],guard:1},{m:'sneak',n:2,at:[-27,-9]}]},
+  {type:'destroy',t:'Knock out the four stuffing cannons',every:13,cp:[-38,0,Q],fx:[{k:'say',txt:'Those cannons lob stuffing. Keep moving and watch for the shadow.'}],spawn:[{m:'nozzle',at:[0,-4.2]},{m:'nozzle',at:[0,4.2]},{m:'nozzle',at:[22.5,-16]},{m:'nozzle',at:[22.5,16]},{m:'gunner',n:1,at:[24,2],guard:1},{m:'grunt',n:2,at:[27,9],guard:1}],more:[[{m:'sneak',n:2,at:[29,-10]}],[{m:'grunt',n:3,at:[29,10]}],[{m:'windup',n:2,at:[30,0]}]]},
+  {type:'reach',t:'Cross the pipes',at:[25,0],r:4,cp:[-24,0,Q],fx:[{k:'say',txt:'Cannons are down. Over the pipes, and do not look at the vat.'}],spawn:[{m:'brute',n:1,at:[31,8],guard:1},{m:'grunt',n:2,at:[32,-8],guard:1}]},
+  {type:'destroy',t:'Break the three pumps that drive it',every:12,cp:[24,0,Q],spawn:[{m:'pump',at:[42,-11]},{m:'pump',at:[41,0]},{m:'pump',at:[42,11]},{m:'windup',n:2,at:[36,6]}],more:[[{m:'grunt',n:3,at:[24,-14]}],[{m:'sneak',n:2,at:[24,14]}],[{m:'brute',n:1,at:[23,-4]},{m:'grunt',n:2,at:[24,10]}]],fxEnd:[{k:'say',txt:'It is running down. No, wait: the hatch is open. It is pulling us in!'}]}]},
+ {id:'shaft',act:3,n:'UNSTUFFED',sub:'A light, floaty bear',brief:'The machine took most of your stuffing. You are thin, light and easy to knock down, but you jump three times as high, and the hot air in the drying shaft will carry you: step on a vent and float up to the next floor. Your stuffing is in the tank at the top. Go and get it back.',map:'shaft',start:[-31,0,Q],pay:760,par:360,lives:5,floaty:1,hpK:.7,stages:[
+  {type:'reach',t:'Float up the first vent',at:[-9,-8],r:3,fx:[{k:'say',txt:'No stuffing, no weight. Step on a vent and the hot air lifts you.'}],spawn:[{m:'sneak',n:1,at:[-22,-6],guard:1},{m:'grunt',n:1,at:[-20,8],guard:1}]},
+  {type:'clear',t:'Clear the drying floor',cp:[-9,-8,Q],spawn:[{m:'grunt',n:2,at:[0,1]},{m:'windup',n:1,at:[2,-11],guard:1},{m:'sneak',n:1,at:[-2,12],guard:1}]},
+  {type:'reach',t:'Up the second vent',at:[9,8],r:3,cp:[-2,6,Q],spawn:[{m:'brute',n:1,at:[14,0],guard:1},{m:'sneak',n:2,at:[17,-9],guard:1}]},
+  {type:'reach',t:'Up to the tank gantry',at:[25,-8],r:3,cp:[9,8,Q],spawn:[{m:'grunt',n:2,at:[28,4],guard:1},{m:'gunner',n:1,at:[32,10],guard:1}]},
+  {type:'destroy',t:'Break the tank and take your stuffing back',every:12,cp:[25,-8,Q],spawn:[{m:'tank',at:[32,0]}],more:[[{m:'sneak',n:2,at:[27,11]}],[{m:'grunt',n:2,at:[27,-12]}]],fxEnd:[{k:'restuff'},{k:'say',txt:'Stuffed again! Full weight, full strength.'}]},
+  {type:'clear',t:'Fight your way off the gantry',cp:[25,-6,Q],spawn:[{m:'brute',n:2,at:[31,-7]},{m:'windup',n:2,at:[33,7]},{m:'grunt',n:2,at:[27,12]}]}]},
+ {id:'crown',act:3,n:'BARON MOTHBALL',sub:'The last fight',brief:'Tin-funnel helmet, biscuit-tin armour, and a cane levelled at you. At the crown of the tower his machine wraps him in a shield nothing gets through. Three pads feed it: stand on each lit pad until it fills and the shield drops. Then finish it.',map:'crown',start:[-25,0,Q],pay:900,par:420,lives:5,stages:[
+  {type:'hold',t:'Fill the first pad to drain his shield',at:[-10,-16],r:4,T:9,every:12,fx:[{k:'say',txt:'His machine shields him. Stand on each lit pad until it fills.'}],spawn:[{m:'baron',at:[15,0],shield:1},{m:'grunt',n:2,at:[2,-14]},{m:'windup',n:1,at:[3,10],guard:1}],more:[[{m:'grunt',n:2,at:[20,-20]}],[{m:'sneak',n:2,at:[20,20]}]]},
+  {type:'hold',t:'Fill the second pad',at:[-10,16],r:4,T:9,every:11,cp:[-17,-14,Q],spawn:[{m:'sneak',n:2,at:[8,18]}],more:[[{m:'windup',n:2,at:[20,-20]}],[{m:'grunt',n:2,at:[20,20]}]]},
+  {type:'hold',t:'Fill the third pad',at:[5,0],r:4,T:10,every:11,cp:[-17,14,Q],spawn:[{m:'brute',n:1,at:[15,-12]}],more:[[{m:'grunt',n:2,at:[20,20]}],[{m:'sneak',n:2,at:[20,-20]}]],fxEnd:[{k:'unshield'},{k:'say',txt:'Shield is down. Give him everything!'}]},
+  {type:'boss',t:'Bring down Baron Mothball',cp:[-14,0,Q],every:15,more:[[{m:'grunt',n:2,at:[20,20]}],[{m:'windup',n:2,at:[20,-20]}],[{m:'sneak',n:3,at:[20,20]}],[{m:'brute',n:1,at:[20,-20]},{m:'grunt',n:2,at:[20,20]}],[{m:'windup',n:3,at:[20,-20]}]],half:[{k:'say',txt:'He is calling the storm down. Keep moving!'},{k:'barrage',from:[-20,-18],to:[16,18],n:10,gap:.45,d:1}],fxEnd:[{k:'say',txt:'He is finished. And so is the tower: the whole thing is shaking!'}]}]},
+ {id:'fall',act:3,n:'THE FALLING TOWER',sub:'Down, against the clock',brief:'The tower is coming apart from the top, and everything behind you is going with it. Seven floors down to the gate. Do not stop to fight anyone you can run past: what the collapse reaches is gone, and that includes you.',map:'fall',start:[-80,0,Q],pay:800,par:150,lives:5,chase:{x:-100,v:2.7},stages:[
+  {type:'reach',t:'Run! Down the first stair',at:[-49,0],r:5,cp:[-81,0,Q],fx:[{k:'barrage',from:[-58,-9],to:[-46,9],n:4,gap:.9,d:2.5,dmg:70},{k:'say',txt:'The tower is coming down. Run!'}],spawn:[{m:'grunt',n:2,at:[-48,-5],guard:1}]},
+  {type:'reach',t:'Keep going: the floor is breaking up',at:[-25,0],r:5,cp:[-57,0,Q],fx:[{k:'barrage',from:[-34,-9],to:[-22,9],n:3,gap:.9,d:2.5,dmg:70}],spawn:[{m:'sneak',n:2,at:[-24,5],guard:1}]},
+  {type:'reach',t:'Through the sack stores',at:[-1,0],r:5,cp:[-33,0,Q],fx:[{k:'barrage',from:[-10,-9],to:[2,9],n:4,gap:.9,d:2.5,dmg:70}],spawn:[{m:'windup',n:2,at:[0,-5],guard:1}]},
+  {type:'reach',t:'Past the clockwork hall',at:[23,0],r:5,cp:[-9,0,Q],fx:[{k:'barrage',from:[14,-9],to:[26,9],n:3,gap:.9,d:2.5,dmg:70}],spawn:[{m:'grunt',n:3,at:[24,5],guard:1}]},
+  {type:'reach',t:'Down through the gatehouse',at:[47,0],r:5,cp:[15,0,Q],fx:[{k:'barrage',from:[38,-9],to:[50,9],n:4,gap:.9,d:2.5,dmg:70}],spawn:[{m:'brute',n:1,at:[48,-5],guard:1}]},
+  {type:'reach',t:'Last stair. Do not stop',at:[67,0],r:5,cp:[39,0,Q],fx:[{k:'barrage',from:[62,-9],to:[74,9],n:3,gap:.9,d:2.5,dmg:70}],spawn:[{m:'sneak',n:2,at:[68,-1],guard:1}]},
+  {type:'reach',t:'Out through the gate!',at:[80,0],r:5,cp:[62,0,Q],spawn:[{m:'gunner',n:1,at:[74,4],guard:1}],fxEnd:[{k:'say',txt:'Clear! The Tower of Bearbul is down.'}]}]}];
 function foes(G,g){const S=G.st,d=FOES[g.m],P=G.ents[0];for(let k=0;k<(g.n||1);k++){let e=null;for(const q of G.ents)if(q.once&&!q.alive&&q.dead>5&&q.fk===g.m&&!q.obj){e=q;break}
-  if(!e){e=mkEnt(G,1,{...d,fk:g.m,once:true},0);G.ents.push(e)}e.guard=!!g.guard;const a=k*2.4,x=g.at[0]+(k?Math.sin(a)*1.3*Math.sqrt(k):0),z=g.at[1]+(k?Math.cos(a)*1.3*Math.sqrt(k):0);arise(G,e,x,z,Math.atan2(P.x-x,P.z-z));e.hx=x;e.hz=z;if(g.climb){e.climb=1;G.ev.push({k:'climb',id:e.id})}if(d.obj)S.objs++;else S.total++;if(d.boss)S.boss=e}}
+  if(!e){e=mkEnt(G,1,{...d,fk:g.m,once:true},0);G.ents.push(e)}e.guard=!!g.guard;let x,z;if(g.form){/* in ranks, facing the player */const ax=P.x-g.at[0],az=P.z-g.at[1],ad=hyp(ax,az)||1,ux=ax/ad,uz=az/ad,row=(k/g.form)|0,col=k%g.form-(g.form-1)/2;x=g.at[0]-ux*row*1.7-uz*col*1.6;z=g.at[1]-uz*row*1.7+ux*col*1.6}else{const a=k*2.4;x=g.at[0]+(k?Math.sin(a)*1.3*Math.sqrt(k):0);z=g.at[1]+(k?Math.cos(a)*1.3*Math.sqrt(k):0)}arise(G,e,x,z,Math.atan2(P.x-x,P.z-z));e.hx=x;e.hz=z;if(g.shield)e.prot=1e9;if(d.lob)e.fireT=2+rnd()*3;if(g.climb){e.climb=1;G.ev.push({k:'climb',id:e.id})}if(d.obj)S.objs++;else S.total++;if(d.boss)S.boss=e}}
+/* a cage lock is off: the bear inside picks up a weapon and joins you for the rest of the mission */
+const FREED=[['PATCH','apoc-shotgun','armsg',1],['DARN','apoc-cannon','cannon',1],['HEM','apoc-shotgun','armsg',2],['TACK','apoc-cannon','cannon',2]];
+function freeBear(G,v){const n=G.ents.filter(q=>q.fk==='freed').length,d=FREED[n%FREED.length],e=mkEnt(G,0,{n:d[0],model:d[1],w:d[2],tint:d[3],fk:'freed',once:true,hp:120},3+n),P=G.ents[0];G.ents.push(e);arise(G,e,v.x+(P.x>v.x?1.7:-1.7),v.z+(v.z>0?-1.7:1.7),Math.atan2(P.x-v.x,P.z-v.z));e.prot=2;G.ev.push({k:'freed',id:e.id,x:v.x,z:v.z,n:d[0]})}
+/* needle gates on a timer: open, they are not there; shut, they are a wall, and hard on anyone underneath */
+function gateStep(G,dt){let ch=false;for(const q of G.map.cyc){const open=!!G.jam||((G.t+q.cyc[2])%q.cyc[0])<q.cyc[1];if(open===!!q.open)continue;q.open=open;ch=true;if(open)q.x0=q.x1=q.z0=q.z1=1e9;else{q.x0=q.x-q.w/2;q.x1=q.x+q.w/2;q.z0=q.z-q.d/2;q.z1=q.z+q.d/2;for(const e of G.ents)if(e.alive&&!e.obj&&e.x>q.x0-.3&&e.x<q.x1+.3&&e.z>q.z0-.3&&e.z<q.z1+.3&&e.y<q.h)hurt(G,e,null,55,false,'gate',e.x,e.y+1,e.z)}G.ev.push({k:'gate',x:q.x,z:q.z,open})}if(ch)G.nav=grid(G.map)}
+/* the claw's platform crossing the gap, carrying whoever stands on it */
+const onBox=(e,b)=>e.x>b.x0-.3&&e.x<b.x1+.3&&e.z>b.z0-.3&&e.z<b.z1+.3&&Math.abs(e.y-b.h)<.9;
+function rideStep(G,dt){const r=G.ride,R=G.map.ride,b=R.box;r.t=Math.min(r.T,r.t+dt);const u=r.t/r.T,nx=R.from+(R.to-R.from)*u*u*(3-2*u),dx=nx-b.x;for(const e of G.ents)if(e.alive&&!e.obj&&onBox(e,b))e.x+=dx;b.x=nx;b.x0+=dx;b.x1+=dx;if(G.st)G.st.cp=[b.x,b.z,Math.PI/2];if(r.t>=r.T){r.on=false;r.done=true;G.nav=grid(G.map);G.ev.push({k:'rideend'})}}
+/* the tower coming down behind you: whatever the collapse reaches is gone */
+function chaseStep(G,dt){const c=G.chase;if(G.st.i<0)return;c.x+=c.v*dt;for(const e of G.ents)if(e.alive&&!e.obj&&e.x<c.x-1.5){e.prot=0;hurt(G,e,null,1e6,false,'fall',e.x,e.y,e.z)}}
+/* a hot-air vent lifts whoever steps on it to the floor above, and sets him down there */
+function ventStep(G,e,dt){let v=e.lift;if(!v){if(!e.onGround)return false;for(const q of G.map.vents)if(hyp(e.x-q.x,e.z-q.z)<q.r&&Math.abs(e.y-q.base)<.5){v=e.lift=q;G.ev.push({k:'lift',id:e.id});break}if(!v)return false}
+ if(e.y<v.top+.12){e.y=Math.min(v.top+.12,e.y+3.6*dt);const k=Math.min(1,dt*4);e.x+=(v.x-e.x)*k;e.z+=(v.z-e.z)*k}else{const dx=v.to[0]-e.x,dz=v.to[1]-e.z,d=hyp(dx,dz),st=3.4*dt;if(d<=st+.05){e.x=v.to[0];e.z=v.to[1];e.y=v.top;e.lift=null;e.onGround=true;if(e.ai)e.ai.path=null;e.vx=e.vy=e.vz=0;return false}e.x+=dx/d*st;e.z+=dz/d*st}
+ e.vx=e.vy=e.vz=0;return true}
 function doFx(G,f){for(const x of Array.isArray(f)?f:[f])G.st.fxq.push({...x,t:x.d||0})}
 function runFx(G,f){if(f.k==='say')G.ev.push({k:'say',txt:f.txt});
+ else if(f.k==='jam')G.jam=true;
+ else if(f.k==='unshield'){for(const q of G.ents)if(q.alive&&q.boss&&q.prot>1e6){q.prot=0;G.ev.push({k:'unshield',id:q.id})}}
+ else if(f.k==='restuff'){const P=G.ents[0];P.floaty=false;if(P.max0)P.max=P.max0;P.hp=P.max;G.ev.push({k:'restuff'})}
+ else if(f.k==='ride'){const b=G.map.ride.box;G.ride={t:0,T:G.map.ride.T,on:true,done:false};let n=0;for(const e of G.ents){if(!e.alive||e.obj||e.team!==0||e.id===0)continue;n++;e.x=b.x+(n%2?-1.8:1.8);e.z=b.z+(n>2?1.8:-1.8);e.y=b.h;e.vx=e.vy=e.vz=0;if(e.ai)e.ai.path=null}G.ev.push({k:'ride'})}
  else if(f.k==='barrage'){for(let i=0;i<f.n;i++){const u=f.n>1?i/(f.n-1):0;G.shells.push({t:1.1+i*f.gap,x:f.from[0]+(f.to[0]-f.from[0])*u+gauss()*1.4,z:f.from[1]+(f.to[1]-f.from[1])*u+gauss()*1.4,by:-1,dmg:f.dmg||90})}}
  else if(f.k==='depart'){/* the train pulls out: the yard is left behind, friends are hauled up, anyone still down there is gone */G.moving=true;for(const b of G.map.boxes)if(b.yard&&!b.gone){b.gone=true;b.h=0;b.x0=b.x1=b.z0=b.z1=1e9}G.nav=grid(G.map);const P=G.ents[0],R=G.map.roof;for(const e of G.ents){if(!e.alive||e.obj||e.y>R-1)continue;if(e.team===0){e.x=clamp(P.x-1.6*(e.slot||1),-57,60);e.z=clamp(P.z,-2,2);e.y=floorAt(G.map,e.x,e.z);e.vx=e.vy=e.vz=0;if(e.ai)e.ai.path=null}else{e.alive=false;e.dead=99;e.x=-999}}G.ev.push({k:'depart'})}
  else if(f.k==='breach'){let x=0,z=0,n=0;for(const b of G.map.boxes)if(b.br===f.g&&!b.gone){b.gone=true;x+=b.x;z+=b.z;n++;b.h=0;b.x0=b.x1=b.z0=b.z1=1e9}if(n){G.nav=grid(G.map);G.ev.push({k:'breach',g:f.g,x:x/n,z:z/n});G.ev.push({k:'boom',x:x/n,y:floorAt(G.map,x/n+1,z/n)+1.6,z:z/n,r:7,q:''});for(const e of G.ents)if(e.alive&&hyp(e.x-x/n,e.z-z/n)<4.5&&!e.obj)hurt(G,e,null,45,false,'boom',e.x,e.y+1,e.z)}}}
-function nearest(G,P,obj){let b=null,bd=1e9;for(const q of G.ents)if(q.once&&q.alive&&!!q.obj===obj){const d=hyp(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?[b.x,b.z]:null}
+function nearest(G,P,obj){let b=null,bd=1e9;for(const q of G.ents)if(q.once&&q.team===1&&q.alive&&!!q.obj===obj){const d=hyp(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?[b.x,b.z]:null}
 function stageGo(G,i){const S=G.st,D=G.story;if(i>=D.stages.length){S.cur=null;S.i=i;G.phase='over';G.win=0;G.ev.push({k:'over',w:0});return}const s=D.stages[i];
  Object.assign(S,{i,cur:s,t:0,k:0,total:0,killed:0,objs:0,objK:0,wave:0,wt:s.every||0,txt:s.t,boss:null,out:false,half:false,prog:0});if(s.cp)S.cp=s.cp;S.tg=s.at||S.tg||S.cp;
- if(s.spawn)for(const g of s.spawn)foes(G,g);if(s.fx)doFx(G,s.fx);
+ if(s.spawn)for(const g of s.spawn)foes(G,g);if(s.fx)doFx(G,s.fx);if(s.type==='boss'&&!S.boss)S.boss=G.ents.find(q=>q.once&&q.alive&&q.boss&&q.team===1)||null;
  if(s.type==='escort')G.cart={x:s.path[0][0],z:s.path[0][1],pi:1,path:s.path,yaw:Math.atan2(s.path[1][0]-s.path[0][0],s.path[1][1]-s.path[0][1]),go:false,done:false};
  if(s.type==='ship')G.ship={team:1,by:-1,t:1e9,a:rnd()*TAU,x:0,y:14,z:0,ft:3,tg:null,hp:s.hp||850,max:s.hp||850,dmg:8};
  G.ev.push({k:'stage',i,txt:s.t})}
@@ -351,7 +492,9 @@ function storyGoal(G,e){const P=G.ents[0],S=G.st;if(e.team===0){if(e.id===0)retu
 function storyStep(G,dt){const S=G.st,s=S.cur,P=G.ents[0];for(const f of S.fxq){f.t-=dt;if(f.t<=0){runFx(G,f);f.dead=1}}if(S.fxq.length)S.fxq=S.fxq.filter(f=>!f.dead);if(!s)return;S.t+=dt;
  const left=S.total-S.killed,spent=!s.more||S.wave>=s.more.length;let done=false,prog=0;S.out=false;
  if(s.more&&!spent&&s.type!=='escort'){if(s.every){S.wt-=dt;if(S.wt<=0){S.wt=s.every;for(const g of s.more[S.wave++])foes(G,g)}}else if(left<=(s.low==null?1:s.low))for(const g of s.more[S.wave++])foes(G,g)}
+ for(const q of G.ents)if(q.alive&&q.obj&&q.fk&&FOES[q.fk].lob){q.fireT-=dt;if(q.fireT<=0&&P.alive){const L=FOES[q.fk].lob;q.fireT=L[0]*(.75+rnd()*.5);G.shells.push({t:1.3,x:P.x+P.vx*.8+gauss()*1.3,z:P.z+P.vz*.8+gauss()*1.3,by:-1,dmg:L[1],r:3.4,q:'puff'});G.ev.push({k:'lob',id:q.id,x:q.x,y:q.y+q.h,z:q.z})}}
  switch(s.type){
+  case 'ride':{const r=G.ride;prog=r?r.t/r.T:0;done=!!r&&r.done;S.tg=[G.map.ride.box.x,G.map.ride.z];break}
   case 'reach':S.tg=s.at;done=P.alive&&hyp(P.x-s.at[0],P.z-s.at[1])<(s.r||3.5);break;
   case 'clear':prog=S.total?S.killed/S.total:0;done=left<=0&&spent;S.tg=nearest(G,P,false)||S.tg;break;
   case 'hold':case 'survive':{const inz=s.type==='survive'||hyp(P.x-s.at[0],P.z-s.at[1])<(s.r||7);if(inz&&P.alive)S.k+=dt;prog=S.k/s.T;done=S.k>=s.T;S.tg=s.at||S.cp;S.out=!inz;break}
@@ -367,14 +510,18 @@ export function step(G,inp,dt){G.ev.length=0;G.t+=dt;const story=G.mode==='story
  if(G.phase==='warm'){G.pt-=dt;if(G.pt<=0){G.phase='live';G.ev.push({k:'go'});if(story)stageGo(G,0)}}
  else if(G.phase==='live'){if(story)storyStep(G,dt);else{G.time-=dt;if(G.score[0]>=G.limit||G.score[1]>=G.limit||G.time<=0){G.phase='over';G.win=G.score[0]===G.score[1]?-1:G.score[0]>G.score[1]?0:1;G.ev.push({k:'over',w:G.win})}}}
  const frozen=G.phase==='over';
+ if(G.phase==='live'){if(G.map.cyc)gateStep(G,dt);if(G.ride&&G.ride.on)rideStep(G,dt);if(G.chase&&story)chaseStep(G,dt)}
  for(const e of G.ents){e.hurtT+=dt;if(e.prot>0)e.prot-=dt;if(!e.alive){e.dead+=dt;if(frozen||e.once)continue;
    if(story&&e.id===0){if(e.dead>=3){if(G.st.lives>0){G.st.lives--;spawn(G,e)}else{G.phase='over';G.win=1;G.ev.push({k:'over',w:1})}}}else if(e.dead>=(e.bot?(story?6:3.5):3))spawn(G,e);continue}
   if(e.obj)continue;
   if(e.climb>0){e.climb-=dt;if(e.bot)continue}
-  if(e.y<-6||(G.moving&&e.y<G.map.roof-2.4)){e.prot=0;hurt(G,e,null,1e6,false,'fall',e.x,e.y,e.z);continue}
+  if(e.y<-6||(G.moving?e.y<G.map.roof-2.4:G.map.drop!=null&&e.y<G.map.drop)){e.prot=0;hurt(G,e,null,1e6,false,'fall',e.x,e.y,e.z);continue}
   if(e.hurtT>4.2&&e.hp<e.max&&!e.boss)e.hp=Math.min(e.max,e.hp+38*dt);
   if(frozen){move(G,e,0,0,dt,10);continue}
-  if(e.bot){if(G.phase==='live')botStep(G,e,dt);else move(G,e,0,0,dt,10)}else if(e.id===0)playerStep(G,e,G.phase==='warm'?{...inp,fire:false,nade:false}:inp,dt);else move(G,e,0,0,dt,10)}
+  /* carried by a vent or by the claw: he may turn and shoot, but where he stands is not his to choose */
+  const lifted=!!G.map.vents&&ventStep(G,e,dt),held=!lifted&&e.bot&&G.ride&&G.ride.on&&onBox(e,G.map.ride.box),px=e.x,py=e.y,pz=e.z;
+  if(e.bot){if(G.phase==='live')botStep(G,e,dt);else move(G,e,0,0,dt,10)}else if(e.id===0)playerStep(G,e,G.phase==='warm'?{...inp,fire:false,nade:false}:inp,dt);else move(G,e,0,0,dt,10)
+  if(lifted){e.x=px;e.y=py;e.z=pz;e.vx=e.vy=e.vz=0}else if(held){e.x=px;e.z=pz;e.vx=e.vz=0}}
  if(!frozen){shotsStep(G,dt);streakStep(G,dt)}return G}
 
 /* where the player's aim meets the world (for calling in a barrage) */
