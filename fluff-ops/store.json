@@ -1,0 +1,10 @@
+{
+  "title": "Fluff Ops",
+  "currency": "usd",
+  "products": [
+    {"id": "starter", "name": "Starter Stash", "price": 199},
+    {"id": "quarter", "name": "Quartermaster Pack", "price": 399},
+    {"id": "field", "name": "Field Gear Pack", "price": 399},
+    {"id": "vault", "name": "Baron's Vault", "price": 799}
+  ]
+}

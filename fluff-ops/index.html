@@ -64,7 +64,42 @@ body.touch #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:max(4px,e
 #tJump{right:calc(max(26px,env(safe-area-inset-right)) + 12px);bottom:186px}#tCr{right:calc(max(26px,env(safe-area-inset-right)) + 86px);bottom:150px}#tRel{right:calc(max(26px,env(safe-area-inset-right)) + 172px);bottom:18px}#tSw{right:calc(max(26px,env(safe-area-inset-right)) + 104px);bottom:2px;--s:48px}#tNd{right:calc(max(26px,env(safe-area-inset-right)) + 182px);bottom:92px;--s:48px}
 #tFire2{--s:62px;left:max(18px,env(safe-area-inset-left));top:34%;background:rgba(220,70,50,.6);color:#fff}
 #turn{position:fixed;inset:0;z-index:30;background:#0c0c0e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;letter-spacing:.08em;color:var(--y);text-align:center;padding:20px}
+/* ---------- build 2: profiles, the arsenal, missions ---------- */
+input{-webkit-user-select:text;user-select:text}
+#pName{font-family:var(--f);font-size:22px;letter-spacing:.08em;text-align:center;color:var(--ink);background:var(--c);border:3px solid #000;border-radius:8px;padding:8px 10px;width:min(100%,300px)}
+.pchip{font-family:var(--f);font-size:clamp(13px,3vw,17px);letter-spacing:.08em;color:var(--c);background:rgba(0,0,0,.45);border:2px solid var(--y);border-radius:999px;padding:7px 18px;cursor:pointer}.pchip b{color:var(--y);font-weight:400}
+.col{display:flex;flex-direction:column;gap:7px;width:100%;max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;width:100%}.grid.two{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-width:760px}
+.tile{font-family:var(--f);color:var(--c);background:#2a2530;border:2px solid #000;border-radius:8px;padding:7px 6px;font-size:14px;letter-spacing:.05em;cursor:pointer;text-align:center}.tile small{display:block;font-family:system-ui,sans-serif;font-size:10px;letter-spacing:0;opacity:.8;margin-top:2px}.tile.on{background:var(--y);color:var(--ink)}.tile.lock{opacity:.4}.tile.own{border-color:var(--y)}
+.card{background:rgba(0,0,0,.4);border:2px solid #000;border-radius:10px;padding:8px 10px;text-align:left;font-family:system-ui,sans-serif;font-size:12.5px;line-height:1.4;color:#ddd5c4}.card h3{margin:0 0 2px;font-family:var(--f);font-weight:400;font-size:16px;letter-spacing:.06em;color:var(--y)}.card h3 span{float:right;color:var(--c);font-size:13px}.card .row{justify-content:flex-start;margin-top:6px;gap:5px}
+.card.m{cursor:pointer}.card.m.lock{opacity:.45;cursor:default}.card.m h3 span{color:var(--y);letter-spacing:.1em}
+.mini{font-family:var(--f);font-size:12px;letter-spacing:.05em;color:var(--ink);background:var(--y);border:2px solid #000;border-radius:6px;padding:5px 9px;cursor:pointer}.mini.alt{background:#3a3440;color:var(--c)}.mini.off{opacity:.4;cursor:default}.mini.on,.mini.alt.on{background:var(--c);color:var(--ink)}
+.pips{display:inline-block;letter-spacing:2px;color:var(--y)}.bar{display:block;height:8px;background:#000;border-radius:4px;overflow:hidden;margin:3px 0}.bar u{display:block;height:100%;background:var(--y)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-family:var(--f);letter-spacing:.05em;font-size:13px;color:var(--c)}.stats small{display:block;font-family:system-ui,sans-serif;font-size:10px;opacity:.65;letter-spacing:0}
+.scr.split{align-items:flex-start;background:linear-gradient(90deg,#17121d 0%,rgba(23,18,29,.96) 48%,rgba(23,18,29,0) 66%)}.pane{display:flex;flex-direction:column;align-items:center;gap:9px;width:min(56%,620px)}
+@media (orientation:portrait){.scr.split{align-items:center;background:linear-gradient(0deg,#17121d 0%,rgba(23,18,29,.97) 60%,rgba(23,18,29,0) 74%);padding-top:34vh}.scr.split:before{flex:0 0 0}.pane{width:100%}}
+#eStar{font-size:34px;letter-spacing:8px;color:var(--y);text-shadow:0 3px 0 #000}#eStar i{font-style:normal;opacity:.25}
+#obj{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);min-width:min(60vw,330px);text-align:center;background:rgba(0,0,0,.5);border-radius:8px;padding:4px 12px 5px;text-shadow:0 2px 0 #000}#obj b{display:block;font-weight:400;font-size:clamp(13px,2.8vw,19px);letter-spacing:.06em;color:var(--y)}#obj i{display:block;height:6px;background:#000;border-radius:3px;overflow:hidden;margin:3px 0}#obj u{display:block;height:100%;width:0;background:var(--y)}#obj span{font-size:11px;letter-spacing:.14em;opacity:.85}#obj.warn b{color:var(--r)}
+#say{position:absolute;left:50%;top:34%;transform:translateX(-50%);max-width:86vw;font-family:system-ui,sans-serif;font-size:clamp(12px,2.6vw,16px);font-weight:600;color:#fff;background:rgba(0,0,0,.55);border-left:4px solid var(--y);border-radius:4px;padding:5px 12px;opacity:0;transition:opacity .3s;text-align:left}
 @media (max-height:500px){.scr{gap:7px}h1{font-size:min(13vw,15vh)}h1 b{display:inline;margin-left:.22em}h2{font-size:24px}.btn{padding:8px 26px;font-size:19px}.btn.sm{padding:6px 14px;font-size:13px}.chip{padding:5px 12px;font-size:13px}.panel{padding:6px 10px}.how{font-size:12px;line-height:1.35}table.sb td,table.sb th{padding:1px 10px}table.sb{font-size:13px}}
+/* ---------- a quieter display: less on screen, and only when it matters ---------- */
+#wn{transition:opacity .4s}#hpw{transition:opacity .5s}#feed{transition:opacity .6s}
+#top{font-size:clamp(15px,3vw,22px);gap:6px}#top .s{min-width:38px;padding:1px 8px;background:rgba(0,0,0,.35)}#top small{display:none}#tm{min-width:44px}
+#bPause{left:auto;right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));transform:none;width:32px;height:26px;padding:0;font-size:12px;letter-spacing:.12em;background:rgba(0,0,0,.35);border-width:1px}
+#feed{top:max(38px,calc(env(safe-area-inset-top) + 36px));font-size:clamp(10px,2vw,13px)}#feed div{background:rgba(0,0,0,.28)}
+#mini{width:clamp(76px,12vw,128px);opacity:.8;border-width:1px;background:rgba(0,0,0,.3)}body.nomap #mini{display:none}
+#obj{min-width:0;padding:3px 12px 4px;background:rgba(0,0,0,.35)}#obj b{font-size:clamp(12px,2.4vw,16px)}#obj i{height:4px;margin:2px 0}#obj span{font-size:10px}
+#ammo b{font-size:clamp(26px,5.5vw,44px)}#ammo span{font-size:clamp(12px,2.4vw,18px)}#nd{opacity:.7}body.touch #nd{display:none}body.touch #ammo b{font-size:26px}
+#hpw{width:clamp(96px,18vw,180px)}#hpw small{font-size:9px;opacity:.6}#hp{height:7px}
+.sk{background:var(--y);color:var(--ink)}body.touch #strk{top:max(58px,calc(env(safe-area-inset-top) + 56px))}
+@media (max-height:520px){#strk{top:max(58px,calc(env(safe-area-inset-top) + 56px))}}
+.tb{--s:44px;flex-direction:column;line-height:1.05;font-size:10px;color:#fff;text-shadow:0 1px 0 #000;background:rgba(243,234,214,.26);box-shadow:0 0 0 1.5px rgba(0,0,0,.4)}.tb small{font-size:9px;opacity:.9}
+#tFire{--s:78px;font-size:13px;background:rgba(220,70,50,.55);right:max(22px,env(safe-area-inset-right));bottom:70px}
+#tAds{--s:56px;background:rgba(255,204,36,.42);right:calc(max(22px,env(safe-area-inset-right)) + 92px);bottom:54px}#tAds.on{background:rgba(255,255,255,.85);color:#111;text-shadow:none}
+#tJump{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 14px);bottom:160px}#tCr{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 104px);bottom:120px}
+#tRel{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 160px);bottom:8px}#tSw{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 100px);bottom:2px}#tNd{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 158px);bottom:62px}
+#tFire2{display:none;--s:56px;background:rgba(220,70,50,.4)}body.lf #tFire2{display:flex}
+#stick{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}#stick b{background:rgba(243,234,214,.4)}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -73,7 +108,8 @@ body.touch #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:max(4px,e
  <div id="cross"><i class="d"></i><i class="l"></i><i class="r"></i><i class="u"></i><i class="w"></i></div><div id="hitm"></div><div id="dmg"></div>
  <canvas id="mini" width="192" height="144"></canvas>
  <div id="top"><div class="s" id="sA">0<small>BEARS</small></div><div id="tm">5:00</div><div class="s" id="sB">0<small>MOB</small></div></div>
- <button id="bPause">PAUSE</button>
+ <button id="bPause" aria-label="Pause">II</button>
+ <div id="obj" class="hide"><b></b><i><u></u></i><span></span></div><div id="say"></div>
  <div id="feed"></div><div id="big"></div><div id="hint"></div><div id="msg"></div><div id="dead"></div>
  <div id="strk"></div>
  <div id="hpw"><small>STUFFING</small><div id="hp"><u></u></div></div>
@@ -82,18 +118,25 @@ body.touch #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:max(4px,e
 <div id="tc" class="hide"><div class="z" id="zl"></div><div class="z" id="zr"></div><div id="stick"><b></b></div>
  <div class="tb" id="tFire">FIRE</div><div class="tb" id="tFire2">FIRE</div><div class="tb" id="tAds">AIM</div><div class="tb" id="tJump">JUMP</div><div class="tb" id="tCr">DUCK</div><div class="tb" id="tRel">LOAD</div><div class="tb" id="tSw">SWAP</div><div class="tb" id="tNd">NADE</div></div>
 <div id="title" class="scr"><div class="haz t"></div><div class="haz b"></div>
- <div class="tag">THE TOY WORLD IS AT WAR</div><h1 id="logo">FLUFF<b>OPS</b></h1><div class="tag">TEAM DEATHMATCH · BEARS vs THE BARON'S MOB</div>
- <div id="rank"></div>
- <button class="btn" id="bPlay">DEPLOY</button>
- <div class="row"><button class="btn alt sm" id="bLoad">LOADOUT</button><button class="btn alt sm" id="bHow">HOW TO PLAY</button><button class="btn alt sm" id="bSnd">SOUND ON</button></div>
+ <div class="tag">THE TOY WORLD IS AT WAR</div><h1 id="logo">FLUFF<b>OPS</b></h1>
+ <button class="pchip" id="bProf"></button><div id="note" class="tag" style="color:var(--y)"></div>
+ <div class="row"><button class="btn" id="bStory">STORY</button><button class="btn alt" id="bPlay">BOT MATCH</button></div>
+ <div class="row"><button class="btn alt sm" id="bArs">ARSENAL</button><button class="btn alt sm" id="bHow">HOW TO PLAY</button><button class="btn alt sm" id="bSnd">SOUND ON</button></div>
  <div class="row" id="skills"><div class="lab">ENEMY SKILL</div></div>
- <div class="tag" style="opacity:.55;font-size:11px">STORY MISSIONS AND ONLINE MATCHES ARE COMING NEXT · BUILD 1</div></div>
-<div id="load" class="scr hide"><div class="haz t"></div><h2>LOADOUT</h2><div class="panel"><div class="row" id="prim"><div class="lab">PRIMARY</div></div></div><div class="panel"><div class="row" id="seco"><div class="lab">SIDEARM</div></div></div>
- <div class="panel how" id="winfo"></div><div class="panel how"><b>STREAK REWARDS</b> (kills without falling): <span id="sinfo"></span></div><button class="btn" id="bLoadOk">DONE</button></div>
-<div id="how" class="scr hide"><div class="haz t"></div><h2>HOW TO PLAY</h2><div class="panel how" id="howT"></div><div class="panel how"><label style="display:flex;gap:10px;align-items:center"><b>LOOK SPEED</b><input id="sens" type="range" min="3" max="20" value="10" style="flex:1"></label><label id="afw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>AUTO FIRE</b><input id="af" type="checkbox" checked> fires by itself when your aim is on an enemy (phones)</label></div><button class="btn" id="bHowOk">DONE</button></div>
-<div id="pause" class="scr glass hide"><h2>PAUSED</h2><button class="btn" id="bRes">RESUME</button><button class="btn alt sm" id="bHow2">CONTROLS</button><button class="btn alt sm" id="bQuit">QUIT MATCH</button></div>
-<div id="end" class="scr glass hide"><h2 id="eT">VICTORY</h2><div class="tag" id="eS"></div><div class="panel"><table class="sb" id="eB"></table></div><div id="eX" class="tag"></div><div class="row"><button class="btn" id="bAgain">PLAY AGAIN</button><button class="btn alt sm" id="bMenu">MENU</button></div></div>
+ <div class="tag" style="opacity:.55;font-size:11px">ONLINE MATCHES ARE COMING NEXT · BUILD 2</div></div>
+<div id="profs" class="scr hide"><div class="haz t"></div><h2>WHO IS PLAYING</h2><div id="pList" class="col"></div><div class="row"><button class="btn" id="bNewP">NEW SOLDIER</button><button class="btn alt sm" id="bProfsBack">BACK</button></div></div>
+<div id="newp" class="scr split hide"><div class="pane"><h2 id="npT">NEW SOLDIER</h2><input id="pName" maxlength="14" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <div class="lab">START AS ONE OF THE WEAPON BEARS, OR MAKE YOUR OWN</div><div id="pick" class="grid"></div><div class="panel how" id="pickInfo"></div><div id="styles" class="row"></div><div id="furs" class="row"></div>
+ <div class="row"><button class="btn" id="bMake">ENLIST</button><button class="btn alt sm" id="bNewBack">BACK</button></div></div></div>
+<div id="prof" class="scr split hide"><div class="pane"><h2 id="prName"></h2><div id="prBody" class="col"></div>
+ <div class="row"><button class="btn sm" id="bPrArs">ARSENAL</button><button class="btn alt sm" id="bPrChar">CHANGE BEAR</button><button class="btn alt sm" id="bPrSw">SWITCH</button><button class="btn alt sm" id="bPrDel">DELETE</button><button class="btn alt sm" id="bPrBack">BACK</button></div></div></div>
+<div id="ars" class="scr split hide"><div class="pane"><h2>ARSENAL</h2><div id="arScrap" class="tag"></div><div class="row" id="arTabs"></div><div id="arBody" class="col"></div><button class="btn" id="bArsBack">DONE</button></div></div>
+<div id="story" class="scr hide"><div class="haz t"></div><div class="tag">ACT ONE</div><h2>OPERATION LOOSE THREAD</h2><div id="mList" class="grid two"></div><button class="btn alt sm" id="bStBack">BACK</button></div>
+<div id="brief" class="scr hide"><div class="haz t"></div><div class="tag" id="bfS"></div><h2 id="bfT"></h2><div class="panel how" id="bfB"></div><div class="panel how" id="bfL"></div><div class="row" id="bfSup"></div><div class="row"><button class="btn" id="bGo">DEPLOY</button><button class="btn alt sm" id="bBfBack">BACK</button></div></div>
+<div id="how" class="scr hide"><div class="haz t"></div><h2>HOW TO PLAY</h2><div class="panel how" id="howT"></div><div class="panel how"><label style="display:flex;gap:10px;align-items:center"><b>LOOK SPEED</b><input id="sens" type="range" min="3" max="20" value="10" style="flex:1"></label><label id="afw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>AUTO FIRE</b><input id="af" type="checkbox" checked> fires by itself when your aim is on an enemy (phones)</label><label id="lfw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>LEFT FIRE</b><input id="lf" type="checkbox"> a second fire button under your left thumb (phones)</label><label style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>SHOW MAP</b><input id="mp" type="checkbox" checked> the small map in the corner</label></div><button class="btn" id="bHowOk">DONE</button></div>
+<div id="pause" class="scr glass hide"><h2>PAUSED</h2><button class="btn" id="bRes">RESUME</button><button class="btn alt sm" id="bHow2">CONTROLS</button><button class="btn alt sm" id="bQuit">QUIT</button></div>
+<div id="end" class="scr glass hide"><h2 id="eT">VICTORY</h2><div id="eStar"></div><div class="tag" id="eS"></div><div class="panel"><table class="sb" id="eB"></table></div><div id="eX" class="tag"></div><div class="row"><button class="btn" id="bAgain">PLAY AGAIN</button><button class="btn alt sm" id="bNext">NEXT MISSION</button><button class="btn alt sm" id="bMenu">MENU</button></div></div>
 <div id="lock" class="scr glass hide"><h2>CLICK TO AIM</h2><div class="tag">YOUR MOUSE STEERS THE VIEW · ESC FREES IT</div></div>
 <div id="turn" class="hide">TURN YOUR PHONE SIDEWAYS<div class="tag">FLUFF OPS PLAYS IN LANDSCAPE</div></div>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body></html>
