@@ -14,6 +14,11 @@ function rec(k,v,pan,rate){if(!ac||!on||!bufs[k])return false;const s=ac.createB
 export function gun(k,dist,pan){if(!ac||!on)return;const v=1/(1+(dist||0)*.11),far=Math.min(1,(dist||0)/40),lp=1-far*.6;
  if(k==='ar'||k==='hr'){hiss(.11,2600*lp,500,.75*v,'bandpass',.7,pan);tone(190,55,.09,'triangle',.7*v,pan);hiss(.32,900,200,.16*v,'lowpass',.5,pan,.02)}
  else if(k==='smg'){hiss(.07,3400*lp,800,.6*v,'bandpass',.8,pan);tone(240,80,.06,'triangle',.5*v,pan)}
+ else if(k==='mpk'){hiss(.055,3800*lp,900,.55*v,'bandpass',.9,pan);tone(270,90,.05,'triangle',.45*v,pan)}
+ else if(k==='sk'){hiss(.15,2400*lp,300,.85*v,'bandpass',.6,pan);tone(165,45,.13,'triangle',.8*v,pan);hiss(.45,800,150,.18*v,'lowpass',.5,pan,.03)}
+ else if(k==='ak'){hiss(.13,2100*lp,380,.85*v,'bandpass',.65,pan);tone(150,45,.11,'triangle',.8*v,pan);hiss(.36,800,160,.2*v,'lowpass',.5,pan,.02)}
+ else if(k==='fifty'){hiss(.28,1600*lp,120,1*v,'bandpass',.5,pan);tone(95,26,.4,'sine',1*v,pan);tone(60,30,.5,'triangle',.7*v,pan,.02);hiss(1.1,500,80,.3*v,'lowpass',.5,pan,.05)}
+ else if(k==='gat'){if(due('gat',.045)){hiss(.05,3000*lp,700,.5*v,'bandpass',.8,pan);tone(200,90,.045,'sawtooth',.4*v,pan)}}
  else if(k==='dmr'){hiss(.18,2200*lp,260,.95*v,'bandpass',.6,pan);tone(150,40,.16,'triangle',.9*v,pan);hiss(.6,700,120,.22*v,'lowpass',.5,pan,.03)}
  else if(k==='pistol'){hiss(.09,2900*lp,600,.65*v,'bandpass',.9,pan);tone(210,70,.07,'triangle',.55*v,pan)}
  else if(k==='sg'||k==='armsg'||k==='hsg'){if(!rec('shotgun',.8*v,pan,k==='sg'?1:.92)){hiss(.2,1800*lp,180,.95*v,'bandpass',.5,pan);tone(120,36,.2,'triangle',.9*v,pan)}}
@@ -40,5 +45,6 @@ export function sfx(n,pan,dist){if(!ac||!on)return;const v=1/(1+(dist||0)*.1);
  case 'earn':tone(660,660,.09,'square',.2);tone(880,880,.09,'square',.2,0,.1);tone(1320,1320,.18,'square',.2,0,.2);break;case 'go':tone(440,440,.12,'square',.25);tone(880,880,.3,'square',.25,0,.14);break;
  case 'beep':tone(660,660,.08,'square',.18);break;case 'win':tone(523,523,.14,'square',.22);tone(659,659,.14,'square',.22,0,.15);tone(784,784,.14,'square',.22,0,.3);tone(1047,1047,.4,'square',.22,0,.45);break;case 'lose':tone(392,392,.2,'square',.2);tone(330,330,.2,'square',.2,0,.22);tone(262,262,.5,'square',.2,0,.44);break;
  case 'incoming':tone(1400,400,.8,'sawtooth',.18*v,pan);break;
+ case 'spinup':tone(110,520,.8,'sawtooth',.16);hiss(.8,400,2600,.14,'bandpass',2);break;
  case 'clang':tone(190,70,.35,'square',.4*v,pan);hiss(.25,1800,300,.5*v,'bandpass',1.5,pan);break;case 'winch':for(let k=0;k<6;k++)tone(420,380,.04,'square',.12*v,pan,k*.09);hiss(.6,900,500,.18*v,'bandpass',2,pan);break;case 'lift':hiss(1.1,300,2400,.3,'bandpass',1.2);tone(220,520,1,'sine',.12);break;
  case 'zap':tone(1800,120,.5,'sawtooth',.35);hiss(.5,5000,600,.4,'highpass');tone(90,40,.6,'sine',.5,0,.05);break;case 'ping':tone(2400,1900,.06,'triangle',.14);break;case 'lob':tone(160,70,.22,'sine',.4*v,pan);hiss(.18,700,200,.3*v,'lowpass',.7,pan);break;case 'rumble':hiss(.9,160,50,.5*v,'lowpass',.6,(Math.random()-.5));tone(55,32,.8,'sine',.35*v);break;case 'ok':tone(700,900,.06,'square',.14);break}}

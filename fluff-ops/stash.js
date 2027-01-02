@@ -1,8 +1,8 @@
 /* Fluff Ops: the player's side of things. Profiles, each soldier's arsenal and stock, scrap, packs, and what a fight pays. */
-import {CHARS,WEAPONS,upgOf,MISSIONS,rankOf} from './game.js?v=4';
+import {CHARS,WEAPONS,upgOf,MISSIONS,rankOf} from './game.js?v=5';
 const KEY='fluffops_profiles',GAME='fluff-ops';
 /* the stash guns any soldier can buy and carry, and what each costs in scrap */
-export const GUNS={pistol:{cost:0},ar:{cost:400},smg:{cost:450},sg:{cost:500},dmr:{cost:650}};
+export const GUNS={pistol:{cost:0},ar:{cost:400},smg:{cost:450},sg:{cost:500},dmr:{cost:650},mpk:{cost:500},sk:{cost:600},ak:{cost:800},fifty:{cost:1500},gat:{cost:1800}};
 export const UPCOST=[120,260,480],MAXUP=3;
 /* gear is worn, one piece to a place on the body; fx is what it does in a fight */
 export const GEAR={helmet:{n:'THIMBLE HELMET',slot:'head',t:'Headshots on you do 35% less.',cost:350,fx:{helm:.65}},goggles:{n:'RECON GOGGLES',slot:'face',t:'Enemies within 16 metres show on your map.',cost:300,fx:{scan:16}},
@@ -11,9 +11,10 @@ export const GEAR={helmet:{n:'THIMBLE HELMET',slot:'head',t:'Headshots on you do
 export const SUPPLY={kite:{n:'KITE VOUCHER',t:'Start with a recon kite ready to fly.',cost:60},patch:{n:'PATCH KIT',t:'Stitches you back up once when you would fall.',cost:90}};
 /* packs: bought with scrap where a scrap price is given, or with a card where the shop is open */
 export const PACKS=[{id:'starter',n:'STARTER STASH',t:'1,200 scrap to spend as you like.',usd:'1.99',give:{scrap:1200}},
- {id:'quarter',n:'QUARTERMASTER PACK',t:'Every stash gun: rifle, SMG, shotgun and marksman rifle.',usd:'3.99',scrap:1500,give:{guns:['ar','smg','sg','dmr']}},
+ {id:'quarter',n:'QUARTERMASTER PACK',t:'The four standard stash guns: rifle, SMG, shotgun and marksman rifle.',usd:'3.99',scrap:1500,give:{guns:['ar','smg','sg','dmr']}},
+ {id:'heavy',n:'HEAVY ARMS PACK',t:'The five heavy hitters: MPK, SK Carbine, AK, Big Fifty and Gatling Gun.',scrap:3900,give:{guns:['mpk','sk','ak','fifty','gat']}},
  {id:'field',n:'FIELD GEAR PACK',t:'All five pieces of gear, with 3 patch kits and 3 kite vouchers.',usd:'3.99',scrap:1500,give:{gear:['helmet','goggles','pack','plate','satchel'],supply:{patch:3,kite:3}}},
- {id:'vault',n:'BARON\'S VAULT',t:'Every gun, every piece of gear, 5 of each supply and 3,000 scrap.',usd:'7.99',give:{scrap:3000,guns:['ar','smg','sg','dmr'],gear:['helmet','goggles','pack','plate','satchel'],supply:{patch:5,kite:5}}}];
+ {id:'vault',n:'BARON\'S VAULT',t:'The four standard stash guns, every piece of gear, 5 of each supply and 3,000 scrap.',usd:'7.99',give:{scrap:3000,guns:['ar','smg','sg','dmr'],gear:['helmet','goggles','pack','plate','satchel'],supply:{patch:5,kite:5}}}];
 /* the bears you can make your own from: the first is free, the others stay locked until bought with scrap or earned in the story */
 export const STYLES=[{id:'brass',n:'BRASSWORK',model:'cyborg',t:'Half patchwork plush, half brass machine.'},{id:'frost',n:'FROSTLINE',model:'cyborg-frost',t:'White plush and cold chrome, with ice-blue eyes.',scrap:900},{id:'night',n:'NIGHTSHIFT',model:'cyborg-night',t:'Black plush, gunmetal and red.',story:true}];
 export const FURS=[['ORIGINAL',0xffffff],['HONEY',0xd9a860],['COCOA',0x8a5a36],['CREAM',0xf0e2c4],['ASH',0x9a9aa2],['RUST',0xc0623a],['MOSS',0x7f9a5c]];

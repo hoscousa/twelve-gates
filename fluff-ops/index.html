@@ -57,9 +57,9 @@ body.touch #strk{top:max(90px,calc(env(safe-area-inset-top) + 88px));left:50%;ri
 body.touch #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:max(4px,env(safe-area-inset-bottom));text-align:center}body.touch #ammo b{font-size:30px}body.touch #msg{top:70%}body.touch #big{top:46%}
 @media (max-height:520px){#strk{top:max(90px,calc(env(safe-area-inset-top) + 88px));left:50%;right:auto;transform:translateX(-50%);flex-direction:row}.sk{width:78px;padding:3px 4px}}
 /* ---------- touch controls ---------- */
-#tc{position:fixed;inset:0;z-index:7;pointer-events:none}#tc .z{position:absolute;top:0;bottom:0;pointer-events:auto}#zl{left:0;width:42%}#zr{right:0;width:58%}
+#tc{position:fixed;inset:0;z-index:7;pointer-events:none}#tc .z{position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none}#zl{left:0;width:42%}#zr{right:0;width:58%}
 #stick{position:absolute;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.2);left:16%;top:70%;pointer-events:none}#stick b{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(243,234,214,.6)}
-.tb{position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f);font-size:12px;letter-spacing:.04em;color:#111;background:rgba(243,234,214,.72);box-shadow:0 0 0 2px rgba(0,0,0,.6);width:var(--s,54px);height:var(--s,54px)}.tb.dn{filter:brightness(1.5)}
+.tb{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:absolute;pointer-events:auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f);font-size:12px;letter-spacing:.04em;color:#111;background:rgba(243,234,214,.72);box-shadow:0 0 0 2px rgba(0,0,0,.6);width:var(--s,54px);height:var(--s,54px)}.tb.dn{filter:brightness(1.5)}
 #tFire{--s:86px;right:max(26px,env(safe-area-inset-right));bottom:84px;background:rgba(220,70,50,.8);color:#fff;font-size:15px}#tAds{--s:62px;right:calc(max(26px,env(safe-area-inset-right)) + 104px);bottom:66px;background:rgba(255,204,36,.8)}#tAds.on{background:#fff}
 #tJump{right:calc(max(26px,env(safe-area-inset-right)) + 12px);bottom:186px}#tCr{right:calc(max(26px,env(safe-area-inset-right)) + 86px);bottom:150px}#tRel{right:calc(max(26px,env(safe-area-inset-right)) + 172px);bottom:18px}#tSw{right:calc(max(26px,env(safe-area-inset-right)) + 104px);bottom:2px;--s:48px}#tNd{right:calc(max(26px,env(safe-area-inset-right)) + 182px);bottom:92px;--s:48px}
 #tFire2{--s:62px;left:max(18px,env(safe-area-inset-left));top:34%;background:rgba(220,70,50,.6);color:#fff}
@@ -125,7 +125,7 @@ input{-webkit-user-select:text;user-select:text}
  <div class="row"><button class="btn" id="bStory">STORY</button><button class="btn alt" id="bPlay">BOT MATCH</button></div>
  <div class="row"><button class="btn alt sm" id="bArs">ARSENAL</button><button class="btn alt sm" id="bHow">HOW TO PLAY</button><button class="btn alt sm" id="bSnd">SOUND ON</button><button class="btn alt sm hide" id="bAdm">ADMIN</button></div>
  <div class="row" id="skills"><div class="lab">ENEMY SKILL</div></div>
- <div class="tag" style="opacity:.55;font-size:11px">ONLINE MATCHES ARE COMING NEXT · BUILD 4</div></div>
+ <div class="tag" style="opacity:.55;font-size:11px">ONLINE MATCHES ARE COMING NEXT · BUILD 5</div></div>
 <div id="profs" class="scr hide"><div class="haz t"></div><h2>WHO IS PLAYING</h2><div id="pList" class="col"></div><div class="row"><button class="btn" id="bNewP">NEW SOLDIER</button><button class="btn alt sm" id="bProfsBack">BACK</button></div></div>
 <div id="newp" class="scr split hide"><div class="pane"><h2 id="npT">NEW SOLDIER</h2><input id="pName" maxlength="14" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" spellcheck="false">
  <div class="lab">START AS ONE OF THE WEAPON BEARS, OR MAKE YOUR OWN</div><div id="pick" class="grid"></div><div class="panel how" id="pickInfo"></div><div id="styles" class="row"></div><div id="furs" class="row"></div>
@@ -144,5 +144,5 @@ input{-webkit-user-select:text;user-select:text}
 <div id="end" class="scr glass hide"><h2 id="eT">VICTORY</h2><div id="eStar"></div><div class="tag" id="eS"></div><div class="panel"><table class="sb" id="eB"></table></div><div id="eX" class="tag"></div><div class="row"><button class="btn" id="bAgain">PLAY AGAIN</button><button class="btn alt sm" id="bNext">NEXT MISSION</button><button class="btn alt sm" id="bMenu">MENU</button></div></div>
 <div id="lock" class="scr glass hide"><h2>CLICK TO AIM</h2><div class="tag">YOUR MOUSE STEERS THE VIEW · ESC FREES IT</div></div>
 <div id="turn" class="hide">TURN YOUR PHONE SIDEWAYS<div class="tag">FLUFF OPS PLAYS IN LANDSCAPE</div></div>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body></html>

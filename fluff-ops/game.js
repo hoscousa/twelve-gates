@@ -13,6 +13,12 @@ export const WEAPONS={
  sg:{n:'BUCKSHOT 12',cls:'Shotgun',auto:0,dmg:13,head:1.2,rpm:78,mag:6,res:36,rel:.55,shell:1,hip:4.2,ads:3.2,kick:3.2,kh:.8,r0:7,r1:17,adsT:.2,zoom:1.15,move:.98,pel:9,snd:'sg',lvl:3},
  dmr:{n:'NEEDLE DMR',cls:'Marksman rifle',auto:0,dmg:62,head:2.0,rpm:230,mag:10,res:60,rel:2.4,hip:4.5,ads:.04,kick:2.3,kh:.5,r0:60,r1:90,adsT:.3,zoom:3.2,scope:1,move:.92,pel:1,snd:'dmr',lvl:4},
  pistol:{n:'THIMBLE 9',cls:'Pistol',auto:0,dmg:30,head:1.5,rpm:420,mag:12,res:72,rel:1.3,hip:1.8,ads:.3,kick:1.3,kh:.4,r0:14,r1:30,adsT:.12,zoom:1.15,move:1.06,pel:1,snd:'pistol',sec:1,lvl:1},
+ /* five more for the stash. xr, xd: the round bursts where it lands (radius, damage); spin: seconds the barrels take to come up to speed before it fires */
+ mpk:{n:'MPK',cls:'Machine pistol',auto:1,dmg:17,head:1.4,rpm:1000,mag:30,res:180,rel:1.5,hip:1.7,ads:.6,kick:.7,kh:.55,r0:9,r1:22,adsT:.13,zoom:1.15,move:1.08,pel:1,snd:'mpk',lvl:2},
+ sk:{n:'SK CARBINE',cls:'Semi-auto carbine',auto:0,dmg:46,head:1.8,rpm:330,mag:10,res:70,rel:2.1,hip:3.2,ads:.08,kick:1.7,kh:.4,r0:40,r1:70,adsT:.22,zoom:1.8,move:.96,pel:1,snd:'sk',lvl:3},
+ ak:{n:'AK',cls:'Heavy assault rifle',auto:1,dmg:34,head:1.5,rpm:560,mag:30,res:150,rel:2.3,hip:2.8,ads:.3,kick:1.35,kh:.6,r0:26,r1:50,adsT:.25,zoom:1.35,move:.93,pel:1,snd:'ak',lvl:4},
+ fifty:{n:'BIG FIFTY',cls:'.50 rifle, explosive rounds',auto:0,dmg:120,head:2.0,rpm:48,mag:5,res:25,rel:3.2,hip:6,ads:.03,kick:5.5,kh:.8,r0:80,r1:120,adsT:.42,zoom:4,scope:1,move:.84,pel:1,snd:'fifty',xr:3.2,xd:70,lvl:6},
+ gat:{n:'GATLING GUN',cls:'Rotary machine gun',auto:1,dmg:15,head:1.3,rpm:1300,mag:200,res:400,rel:4.2,hip:3.6,ads:2.4,kick:.32,kh:.5,r0:20,r1:42,adsT:.4,zoom:1.12,move:.78,pel:1,snd:'gat',spin:.8,lvl:7},
  /* what the computer's soldiers carry: the bears fire their own arms, the henchmen carry scrap guns */
  armsg:{n:'Shotgun arm',auto:0,dmg:11,head:1.2,rpm:66,mag:6,rel:2.2,hip:4.6,r0:7,r1:16,pel:8,snd:'sg',pref:[3,11]},
  cannon:{n:'Cannon arm',auto:0,proj:'ball',rpm:32,mag:1,rel:1.9,snd:'cannon',pref:[9,26]},
@@ -39,7 +45,7 @@ const BALL={sp:21,up:.16,g:9,r:3.4,dmg:85};
 /* upgrades: up to three levels on each line */
 export const UPG={dmg:{n:'Damage',t:'+8% damage a level'},mag:{n:'Capacity',t:'+15% rounds a level'},hand:{n:'Handling',t:'10% faster reload and aim a level'},stab:{n:'Stability',t:'12% less recoil and spread a level'},reach:{n:'Reach',t:'+7% reach a level'},rate:{n:'Tempo',t:'+7% swing speed a level'}};
 export const upgOf=w=>w.melee?['dmg','reach','rate']:w.mag===1&&!w.flame?['dmg','hand','stab','mag']:['dmg','mag','hand','stab'];
-export function tune(id,u){const b=WEAPONS[id];if(!u)return b;const w={...b},d=1+.08*(u.dmg||0);w.dmg=b.dmg*d;if(b.pv)w.pv={...b.pv,dmg:b.pv.dmg*d,direct:(b.pv.direct||0)*d};
+export function tune(id,u){const b=WEAPONS[id];if(!u)return b;const w={...b},d=1+.08*(u.dmg||0);w.dmg=b.dmg*d;if(b.pv)w.pv={...b.pv,dmg:b.pv.dmg*d,direct:(b.pv.direct||0)*d};if(b.xd)w.xd=b.xd*d;
  if(u.mag&&!b.melee){if(b.mag>1)w.mag=Math.round(b.mag*(1+.15*u.mag));w.res=Math.round(b.res*(1+.15*u.mag))}
  if(u.hand){const k=1-.1*u.hand;w.rel=b.rel*k;w.adsT=b.adsT*k}if(u.stab){const k=1-.12*u.stab;w.kick=b.kick*k;w.kh=b.kh*k;w.hip=b.hip*k;w.ads=b.ads*k}
  if(u.reach)w.rng=b.rng*(1+.07*u.reach);if(u.rate)w.rpm=b.rpm*(1+.07*u.rate);return w}
@@ -281,6 +287,7 @@ function fire(G,e,err){const slot=e.inv[e.cur],w=wS(slot),oy=eyeOf(e);if(!w.mele
   if(H&&G.ship){const mx=H.x-e.x,my=H.y-oy,mz=H.z-e.z,tc=mx*dx+my*dy+mz*dz,d2=mx*mx+my*my+mz*mz-tc*tc;if(tc>0&&tc<t&&d2<7.3){t=tc;air=true;shipHit(G,H,e,w.dmg,e.x+dx*t,oy+dy*t,e.z+dz*t)}}
   const hx=e.x+dx*t,hy=oy+dy*t,hz=e.z+dz*t;
   if(air){}else if(he){const f=t<=w.r0?1:t>=w.r1?.55:1-.45*(t-w.r0)/(w.r1-w.r0);hurt(G,he.e,e,w.dmg*f*(he.head?w.head:1),he.head,slot.id,hx,hy,hz);if(w.pull&&he.e.alive&&!he.e.obj&&!he.e.boss){he.e.vx-=dx*w.pull;he.e.vz-=dz*w.pull;he.e.vy=Math.max(he.e.vy,3)}}else if(wr.hit)G.ev.push({k:'impact',x:hx,y:hy,z:hz,nx:wr.nx,ny:wr.ny,nz:wr.nz,m:wr.hit==='floor'?'floor':wr.hit.k});
+  if(w.xr&&!air&&(he||wr.hit))boom(G,hx,Math.max(.1,hy),hz,w.xr,w.xd,e);
   G.ev.push({k:'shot',id:e.id,w:slot.id,x:e.x,y:oy,z:e.z,tx:hx,ty:hy,tz:hz,first:k===0,fl:w.flame?1:0})}
  kickback()}
 function boom(G,x,y,z,r,dmg,by,q){G.ev.push({k:'boom',x,y,z,r,q:q||''});for(const e of G.ents){if(!e.alive||(by&&e.team===by.team&&(e.id!==by.id||q)))continue;const cy=e.y+e.h*.55,d=hyp(e.x-x,cy-y,e.z-z);if(d>r||!clear(G,x,y+.25,z,e.x,cy,e.z))continue;hurt(G,e,by,dmg*(1-.75*d/r)*(by&&e.id===by.id?.5:1),false,'boom',e.x,cy,e.z)}}
@@ -307,10 +314,11 @@ export function playerStep(G,e,inp,dt){if(!e.alive)return;const slot=e.inv[e.cur
  /* the gun */
  e.fireT-=dt;e.shotT+=dt;e.swapT-=dt;e.bloom=Math.max(0,e.bloom-dt*(w.auto?2.6:3.4));const rec=Math.min(1,dt*(e.shotT>.1?9:2.5));e.rp-=e.rp*rec*.8;e.ry-=e.ry*rec;
  if(e.rp>.001&&e.shotT<.1){/* the climb stays in the aim while the burst goes on */const k=e.rp*Math.min(1,dt*5);e.pitch=clamp(e.pitch+k,-1.45,1.45);e.rp-=k}
- if(inp.swap&&e.inv.length>1){e.cur=1-e.cur;e.swapT=.45;e.relT=0;e.adsK=0;G.ev.push({k:'swap',id:e.id});return}
+ if(inp.swap&&e.inv.length>1){e.cur=1-e.cur;e.swapT=.45;e.relT=0;e.adsK=0;e.spinK=0;G.ev.push({k:'swap',id:e.id});return}
  if(e.relT>0){e.relT-=dt;if(w.shell&&inp.fire&&slot.ammo>0&&e.relT<w.rel-.12){e.relT=0}else if(e.relT<=0){if(w.shell){slot.ammo++;slot.res--;G.ev.push({k:'shell',id:e.id});if(slot.ammo<w.mag&&slot.res>0)e.relT=w.rel}else{const n=Math.min(w.mag-slot.ammo,slot.res);slot.ammo+=n;slot.res-=n}}}
  else if((inp.reload||(slot.ammo<=0&&(inp.fire||e.shotT>.25)))&&slot.ammo<w.mag&&slot.res>0&&e.swapT<=0){e.relT=w.shell?w.rel+.3:w.rel;e.adsK=Math.min(e.adsK,.3);G.ev.push({k:'reload',id:e.id,w:slot.id})}
- const pull=!!inp.fire&&live;if(pull&&e.relT<=0&&e.swapT<=0&&e.fireT<=0&&(e.sprT||0)<=0&&e.slideT<=.25&&(w.auto||!e.trig)){if(slot.ammo>0)fire(G,e,0);else if(!e.trig)G.ev.push({k:'dry',id:e.id})}e.trig=pull;
+ const pull=!!inp.fire&&live;if(w.spin){const was=e.spinK||0;e.spinK=clamp(was+(pull&&e.relT<=0&&e.swapT<=0&&slot.ammo>0?dt:-dt*1.6)/w.spin,0,1);if(was===0&&e.spinK>0)G.ev.push({k:'spin',id:e.id})}else e.spinK=0;
+ if(pull&&e.relT<=0&&e.swapT<=0&&e.fireT<=0&&(e.sprT||0)<=0&&e.slideT<=.25&&(w.auto||!e.trig)&&(!w.spin||e.spinK>=1)){if(slot.ammo>0)fire(G,e,0);else if(!e.trig)G.ev.push({k:'dry',id:e.id})}e.trig=pull;
  if(inp.nade&&e.nades>0&&live){e.nades--;aimDir(e,_d);const oy=eyeOf(e);G.shots.push({k:'nade',o:e.id,team:e.team,x:e.x+_d[0]*.5,y:oy-.1,z:e.z+_d[2]*.5,vx:_d[0]*15+e.vx*.5,vy:_d[1]*15+3.2,vz:_d[2]*15+e.vz*.5,g:13,r:5.2,dmg:135,fuse:2.3,bounce:1});G.ev.push({k:'throw',id:e.id})}}
 /* ---------- the computer's soldiers ---------- */
 function botStep(G,e,dt){const a=e.ai,w=wOf(e),slot=e.inv[e.cur],S=G.skill,ey=eyeOf(e);e.fireT-=dt;e.shotT+=dt;a.lkT+=dt;a.look-=dt;a.rep-=dt;a.stT-=dt;

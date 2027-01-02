@@ -1,12 +1,23 @@
 /* Fluff Ops: menus, profiles and the arsenal screens, controls for keyboard, mouse and touch, the heads-up display,
    and the loop that runs a bot match or a story mission. */
-import * as V from './view.js?v=4';
-import * as F from './game.js?v=4';
-import * as Snd from './sound.js?v=4';
-import * as St from './stash.js?v=4';
+import * as V from './view.js?v=5';
+import * as F from './game.js?v=5';
+import * as Snd from './sound.js?v=5';
+import * as St from './stash.js?v=5';
 const $=id=>document.getElementById(id),TOUCH=V.SMALL||('ontouchstart' in window&&navigator.maxTouchPoints>0),TEST=location.search.includes('fotest'),W=F.WEAPONS,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='fluffops_save';let save={xp:0,skill:'regular',sens:10,af:true,snd:true,lf:false,map:true};try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 let G=null,state='menu',paused=false,frozen=false,last=0,locked=false,mission=null,pend=null;
+/* phones: a double tap or a pinch must never zoom the page. While a match is on, every touch belongs to the game; in the menus a quick second tap is swallowed unless it lands on something to press */
+const VP=document.querySelector('meta[name=viewport]'),VPC='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';let lastTap=0;
+const ours=e=>state==='play'&&!paused&&!(e.target&&e.target.closest&&e.target.closest('button,input,select,label'));
+for(const ev of ['touchstart','touchmove'])document.addEventListener(ev,e=>{if(e.cancelable&&(ours(e)||ev==='touchmove'&&e.touches.length>1))e.preventDefault()},{passive:false});
+document.addEventListener('touchend',e=>{const t=e.target,inp=t&&(t.tagName==='INPUT'||t.tagName==='SELECT'),now=performance.now(),quick=now-lastTap<420;lastTap=now;if(e.cancelable&&!inp&&(ours(e)||quick&&!(t&&t.closest&&t.closest('button,.card,.chip,.mini,.sk,#logo,label,a,[data-act],[data-i]'))))e.preventDefault()},{passive:false});
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+/* and if the browser zooms the page anyway, the game shrinks itself by the same amount and moves to the part of the page on show, so the whole screen stays in view */
+const vv=window.visualViewport;function unzoom(){if(!VP)return;VP.setAttribute('content',VPC+',shrink-to-fit=no');requestAnimationFrame(()=>VP.setAttribute('content',VPC))}
+function fitZoom(){if(!vv)return;const z=vv.scale||1,b=document.body.style;if(z>1.01){b.transformOrigin='0 0';b.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/z)+')';if(!fitZoom.t){fitZoom.t=1;unzoom()}}else{b.transform='';fitZoom.t=0}}
+if(vv){vv.addEventListener('resize',fitZoom);vv.addEventListener('scroll',fitZoom)}
 const keys=new Set(),taps={},T={mx:0,mz:0,fire:false,fire2:false,ads:false,spr:false};let fireM=false,adsM=false,onT=0,hitT=0,hurtF=0,bigT=0,lastFeed=-1,hintS='',sayT=0;
 document.body.classList.toggle('touch',!!TOUCH);const prefs=()=>{document.body.classList.toggle('lf',!!save.lf);document.body.classList.toggle('nomap',save.map===false)};prefs();V.init($('cv'));if(typeof save.fx==='boolean')V.setGlow(save.fx);function layout(){V.resize(innerWidth,innerHeight);$('turn').classList.toggle('hide',!(TOUCH&&innerHeight>innerWidth&&state==='play'))}addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,200));layout();
 /* ---------- screens ---------- */
@@ -14,7 +25,7 @@ const SCR=['title','profs','newp','prof','ars','story','brief','how','pause','en
 function show(id){scr=id;for(const s of SCR)$(s).classList.toggle('hide',s!==id);if(!SHOWS[id])V.showcase(null)}
 const me=()=>St.cur(),click=()=>{Snd.unlock();Snd.sfx('ok')},nope=()=>{Snd.unlock();Snd.sfx('dry')};
 function chips(host,list,cur,pick){for(const c of [...host.querySelectorAll('.chip')])c.remove();for(const [id,label,sub,lock] of list){const b=document.createElement('button');b.className='chip'+(id===cur?' on':'')+(lock?' lock':'');b.innerHTML=label+(sub?`<small>${sub}</small>`:'');b.onclick=()=>{if(lock){nope();return}click();pick(id)};host.appendChild(b)}}
-const wLine=(w)=>w.melee?`${Math.round(w.dmg)} a hit · reach ${w.rng.toFixed(1)} m · ${Math.round(w.rpm)} swings a minute`:w.proj?`${Math.round(w.pv.dmg||w.pv.direct)} ${w.pv.r?'blast':'a blade'} · ${w.mag} loaded, ${w.res} spare · reload ${w.rel.toFixed(1)} s`:`${Math.round(w.dmg*10)/10}${w.pel>1?' × '+w.pel:''} damage · ${Math.round(w.rpm)} a minute · ${w.mag} loaded, ${w.res} spare · reload ${w.rel.toFixed(1)} s${w.shell?' a shell':''}`;
+const wLine=(w)=>w.melee?`${Math.round(w.dmg)} a hit · reach ${w.rng.toFixed(1)} m · ${Math.round(w.rpm)} swings a minute`:w.proj?`${Math.round(w.pv.dmg||w.pv.direct)} ${w.pv.r?'blast':'a blade'} · ${w.mag} loaded, ${w.res} spare · reload ${w.rel.toFixed(1)} s`:`${Math.round(w.dmg*10)/10}${w.pel>1?' × '+w.pel:''} damage · ${Math.round(w.rpm)} a minute · ${w.mag} loaded, ${w.res} spare · reload ${w.rel.toFixed(1)} s${w.shell?' a shell':''}${w.xr?' · bursts on impact':''}${w.spin?' · barrels spin up first':''}`;
 function menu(){state='menu';paused=false;mission=null;show('title');$('hud').classList.add('hide');$('tc').classList.add('hide');const p=me();
  $('bProf').innerHTML=p?`<b>${esc(p.name)}</b> · ${St.bearOf(p)?St.bearOf(p).n:St.styleOf(p).n} · RANK ${F.rankOf(p.xp)} · ${p.scrap} SCRAP${St.admin()?' · <b>ADMIN</b>':''}`:'<b>ENLIST</b> · MAKE YOUR SOLDIER';$('bAdm').classList.toggle('hide',!St.admin());
  chips($('skills'),Object.entries(F.SKILL).map(([id,s])=>[id,s.n.toUpperCase()]),save.skill,id=>{save.skill=id;store();menu()});$('bSnd').textContent=save.snd?'SOUND ON':'SOUND OFF';if(document.exitPointerLock&&locked)document.exitPointerLock();layout()}
@@ -55,7 +66,7 @@ function arsenal(back){if(back)arBack=back;const p=me();show('ars');V.showcase(S
    if(!own)h+=`<div class="row">${btn('gun',id,'BUY '+St.GUNS[id].cost,can(St.GUNS[id].cost))}</div>`;else{h+=`<div class="row">${b?btn('eq',id,on?'CARRIED':'CARRY','alt'+(on?' on':'')):btn('eq',id,'IN THE PAW','alt'+(on==='prim'?' on':''),'prim')+btn('eq',id,'ON THE BACK','alt'+(on==='sec'?' on':''),'sec')}</div>${ups(id)}`}h+='</div>'}}
  else if(arTab==='gear'){for(const id in St.GEAR){const g=St.GEAR[id],own=St.ownsGear(p,id),on=p.on[g.slot]===id;h+=`<div class="card"><h3>${g.n}<span>${own?(on?'WORN':'OWNED'):g.cost+' SCRAP'}</span></h3>${g.t}<div class="row">${own?btn('wear',id,on?'TAKE OFF':'WEAR','alt'+(on?' on':'')):btn('gear',id,'BUY '+g.cost,can(g.cost))}</div></div>`}}
  else if(arTab==='supply'){for(const id in St.SUPPLY){const g=St.SUPPLY[id];h+=`<div class="card"><h3>${g.n}<span>${St.allOn()?'NO LIMIT':(p.supply[id]||0)+' IN STOCK'}</span></h3>${g.t} Used up when you bring it.<div class="row">${btn('sup',id,'BUY '+g.cost,can(g.cost))}</div></div>`}}
- else{for(const k of St.PACKS){const all=St.hasAll(p,k);h+=`<div class="card"><h3>${k.n}<span>${all?'OWNED':'$'+k.usd}</span></h3>${k.t}<div class="row">${all?'':(k.scrap?btn('pack',k.id,k.scrap+' SCRAP',can(k.scrap)):'')+btn('card',k.id,'$'+k.usd+' BY CARD',shop?'':'off')}</div></div>`}
+ else{for(const k of St.PACKS){const all=St.hasAll(p,k);h+=`<div class="card"><h3>${k.n}<span>${all?'OWNED':k.usd?'$'+k.usd:k.scrap+' SCRAP'}</span></h3>${k.t}<div class="row">${all?'':(k.scrap?btn('pack',k.id,k.scrap+' SCRAP',can(k.scrap)):'')+(k.usd?btn('card',k.id,'$'+k.usd+' BY CARD',shop?'':'off'):'')}</div></div>`}
   h+=`<div class="tag" style="font-size:11px;opacity:.7">${shop===null?'CHECKING THE CARD SHOP…':shop?(shop.test?'CARD SHOP OPEN · TEST PAYMENTS':'CARD SHOP OPEN'):'CARD PAYMENTS ARE NOT OPEN AT THIS ADDRESS · SCRAP PRICES WORK EVERYWHERE'}</div>`;if(shop===null)St.shopOpen().then(o=>{shop=o;if(scr==='ars'&&arTab==='packs')arsenal()})}
  $('arBody').innerHTML=h}
 $('arBody').onclick=e=>{const b=e.target.closest('.mini');if(!b)return;const p=me(),a=b.dataset.a,x=b.dataset.b;if(b.classList.contains('off')){nope();return}let ok=true;
@@ -89,7 +100,7 @@ $('bHowOk').onclick=()=>{save.sens=+$('sens').value;save.af=$('af').checked;save
 $('bRes').onclick=()=>pause(false);$('bQuit').onclick=()=>menu();$('bAgain').onclick=()=>start({mission});$('bMenu').onclick=()=>{if(mission)story();else menu()};$('bPause').onclick=()=>pause(true);$('lock').onclick=()=>grab();
 $('bNext').onclick=()=>{const i=F.MISSIONS.indexOf(mission);if(i>=0&&F.MISSIONS[i+1])brief(F.MISSIONS[i+1])};
 /* ---------- a match or a mission ---------- */
-function start(o){o=o||{};const p=me();mission=o.mission||null;Snd.mute(!save.snd);const sup=o.nosup?{}:St.spend(p);
+function start(o){unzoom();o=o||{};const p=me();mission=o.mission||null;Snd.mute(!save.snd);const sup=o.nosup?{}:St.spend(p);
  G=F.newMatch({skill:save.skill,char:o.char||St.charOf(p),name:p.name,story:mission,limit:30,time:360,seed:o.seed,kite:sup.kite,patch:sup.patch?1:0,auto:o.auto});V.buildMap(G);state='play';paused=false;show('');$('hud').classList.remove('hide');$('tc').classList.toggle('hide',!TOUCH);$('feed').innerHTML='';$('msg').innerHTML='';$('say').style.opacity=0;lastFeed=-1;hud.n=0;hud.w=hud.nd=null;hud.fT=0;hud.hT=0;T.ads=false;$('tAds').classList.remove('on');
  $('top').classList.toggle('hide',!!mission);$('obj').classList.toggle('hide',!mission);streakUI();last=performance.now();layout();if(!TOUCH&&!TEST)grab()}
 function grab(){const c=$('cv');if(c.requestPointerLock&&!TOUCH){try{const p=c.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}}
@@ -155,6 +166,7 @@ function happened(){const P=G.ents[0],sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),wher
  if(G.chase&&G.phase==='live'&&Math.random()<.025)Snd.sfx('rumble',0,Math.max(0,P.x-G.chase.x));
  for(const e of G.ev){if(e.k==='depart')Snd.horn();switch(e.k){
   case 'gate':{const [d,p]=where(e.x,e.z);Snd.sfx(e.open?'winch':'clang',p,d);break}case 'freed':msg(e.n+' IS FREE AND FIGHTING','y');Snd.sfx('earn');break;case 'lift':if(e.id===0)Snd.sfx('lift');break;case 'ride':Snd.sfx('winch');Snd.sfx('clang');break;case 'rideend':Snd.sfx('clang');msg('ACROSS','y');break;
+  case 'spin':if(e.id===0)Snd.sfx('spinup');break;
   case 'unshield':big('SHIELD DOWN','var(--y)',1.2);Snd.sfx('zap');break;case 'restuff':big('STUFFED AGAIN','var(--y)',1.2);Snd.sfx('earn');break;case 'ping':Snd.sfx('ping');break;case 'lob':{const [d,p]=where(e.x,e.z);Snd.sfx('lob',p,d);break}
   case 'shot':if(e.first||e.proj){if(e.id===0)Snd.gun(snd(e.w),0,0);else{const [d,p]=where(e.x,e.z);Snd.gun(snd(e.w),d,p)}}break;
   case 'swing':if(e.id===0)Snd.gun(snd(e.w),0,0);else{const [d,p]=where(e.x,e.z);Snd.gun(snd(e.w),d,p)}break;
