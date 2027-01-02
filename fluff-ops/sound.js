@@ -19,6 +19,7 @@ export function gun(k,dist,pan){if(!ac||!on)return;const v=1/(1+(dist||0)*.11),f
  else if(k==='sg'||k==='armsg'||k==='hsg'){if(!rec('shotgun',.8*v,pan,k==='sg'?1:.92)){hiss(.2,1800*lp,180,.95*v,'bandpass',.5,pan);tone(120,36,.2,'triangle',.9*v,pan)}}
  else if(k==='cannon'){if(!rec('cannon',.8*v,pan)){hiss(.3,900,90,.9*v,'lowpass',.6,pan);tone(90,28,.35,'sine',.9*v,pan)}}
  else if(k==='rocket'){if(!rec('rocket',.8*v,pan)){hiss(.5,700,2400,.6*v,'bandpass',1,pan);tone(140,60,.3,'sawtooth',.4*v,pan)}}
+ else if(k==='laser'){tone(1900,320,.16,'sawtooth',.4*v,pan);tone(2600,900,.09,'square',.18*v,pan)}
  else if(k==='blade'){if(!rec('blade',.7*v,pan)){hiss(.16,3000,6000,.4*v,'bandpass',3,pan)}}
  else if(k==='flame'){if(due('flame',.5)&&!rec('flame',.6*v,pan))hiss(.55,900,300,.5*v,'lowpass',.5,pan)}
  else if(k==='saw'){if(due('saw',.3)&&!rec('saw',.55*v,pan))hiss(.3,1800,900,.5*v,'bandpass',3,pan)}
@@ -27,6 +28,8 @@ export function gun(k,dist,pan){if(!ac||!on)return;const v=1/(1+(dist||0)*.11),f
  else if(k==='whoosh'){if(!rec('flail',.8*v,pan))hiss(.25,400,1600,.4*v,'bandpass',1,pan)}
  else if(k==='harpoon'){if(!rec('harpoon',.8*v,pan)){hiss(.14,2000,300,.8*v,'bandpass',.7,pan);tone(300,90,.12,'triangle',.6*v,pan)}}
  else if(k==='ship'){hiss(.08,1500,300,.5*v,'bandpass',.7,pan);tone(120,45,.08,'square',.3*v,pan)}}
+/* the engine's horn as she pulls out */
+export function horn(){tone(277,277,1.5,'sawtooth',.45,0);tone(349,349,1.5,'sawtooth',.36,0);tone(415,412,1.5,'square',.16,0);hiss(1.8,900,220,.45,'lowpass',.6,0)}
 export function boom(dist,pan){const v=1/(1+(dist||0)*.06);if(!rec('boom',1*v,pan)){hiss(.7,1200,60,1*v,'lowpass',.5,pan);tone(80,24,.8,'sine',1*v,pan)}}
 export function sfx(n,pan,dist){if(!ac||!on)return;const v=1/(1+(dist||0)*.1);
  switch(n){case 'hit':tone(1500,1100,.05,'square',.16);hiss(.04,5200,3000,.18,'highpass');break;case 'head':tone(1900,1300,.07,'square',.2);tone(2600,2000,.09,'sine',.16,0,.03);break;

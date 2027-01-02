@@ -2,6 +2,8 @@
    how guns behave, how the computer's soldiers think, streak rewards and the score. No drawing here. */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,TAU=Math.PI*2;
 export const EYE=1.5,EYEC=1.0,RADIUS=.42,GRAV=16,STEP=.36;
+/* a map with decks has floor only on them: step off and you fall */
+const onDeck=(M,x,z,m)=>{m=m||0;for(const d of M.decks)if(x>=d.x0+m&&x<=d.x1-m&&z>=d.z0+m&&z<=d.z1-m)return true;return false};
 /* dmg: per pellet; head: headshot multiplier; rpm; mag; res: spare rounds; rel: reload seconds (per shell for a shotgun);
    hip / ads: spread in degrees from the hip and down the sights; kick / kh: recoil up and sideways in degrees;
    r0..r1: damage falls to 55% between these distances; zoom: how far the sights zoom; move: speed while carrying it. */
@@ -18,6 +20,8 @@ export const WEAPONS={
  hsg:{n:'Scrap scattergun',auto:0,dmg:10,head:1.2,rpm:62,mag:5,rel:2.5,hip:4.8,r0:6,r1:15,pel:8,snd:'sg',pref:[3,10]},
  hsmg:{n:'Scrap buzzer',auto:1,dmg:9,head:1.3,rpm:640,mag:24,rel:2.0,hip:2.8,r0:10,r1:22,pel:1,snd:'smg',pref:[4,14]},
  hcan:{n:'Scrap mortar',auto:0,proj:'ball',pv:{sp:21,up:.16,g:9,r:3.2,dmg:70},rpm:26,mag:1,rel:2.4,snd:'cannon',r1:34,pref:[10,26]},
+ hlaser:{n:'Laser eye',auto:0,dmg:20,head:1.2,rpm:64,mag:6,rel:2.2,hip:1.6,r0:30,r1:50,pel:1,snd:'laser',pref:[8,26]},
+ hneedle:{n:'Needles',auto:0,proj:'needle',pv:{sp:30,up:.01,g:1,r:0,dmg:0,direct:24},rpm:120,mag:5,rel:2.1,snd:'blade',r1:40,pref:[7,22]},
  hcan2:{n:'Ironside launcher',auto:0,proj:'rocket',pv:{sp:23,up:0,g:0,r:3.6,dmg:62},rpm:58,mag:3,rel:2.7,snd:'rocket',r1:42,pref:[9,24]},
  /* the ten bears' own weapons: what each is built with. arm: part of the body; melee: a swing with reach (rng) and half-angle (arc);
     proj + pv: it throws something (speed, lift, gravity, blast radius, blast damage, damage of a direct hit); flame: short, wide, constant */
@@ -89,19 +93,61 @@ function works(open){const B=[],b=(x,z,w,d,h,k,br)=>{B.push({x,z,w,d,h,k,br:br||
  for(const [x,z,h] of [[-10,-20,1],[-10,-21.2,2.1],[10,20,1],[10,21.2,2.1],[-24,8,1],[24,-8,1],[-5,10,1],[5,-10,1],[-18,-5,2.1],[18,5,2.1],[-24,-10,1],[24,10,1]])b(x,z,1.2,1.2,h,'crate');
  for(const [x,z] of [[-12,4],[12,-4],[-3,-22],[3,22]])b(x,z,1,1,1.1,'barrel');
  return fin('works','MOTHBALL WORKS',56,56,B,open,[[[-25,-17,Math.PI/2],[-25,-14,Math.PI/2],[-25,-20,Math.PI/2]],[[25,17,-Math.PI/2],[25,14,-Math.PI/2],[25,20,-Math.PI/2]]],[[-18,-18],[18,18],[-18,18],[18,-18],[0,-22],[0,22],[-22,0],[22,0]])}
-export const MAPS={depot,sidings,works};
+/* the henchmen's camp at night: tents, fires and watchtowers inside a hedge */
+function camp(open){const B=[],b=(x,z,w,d,h,k,p)=>{B.push({x,z,w,d,h,k,p:p||'',br:0})};
+ b(0,-24.5,62,1,4,'wall');b(0,24.5,62,1,4,'wall');b(-30.5,0,1,50,4,'wall');b(30.5,0,1,50,4,'wall');
+ for(const [x,z,t] of [[-12,-10,0],[-10,9,1],[4,17,1],[12,-6,1],[22,-16,1],[24,3,0]])b(x,z,t?3:3.6,t?3.6:3,2.3,'tent','camp-tent');
+ b(0,-18,5.2,5,3,'tent','camp-bigtent');b(16.5,10.5,5,5.2,3,'tent','camp-bigtent');b(-24,-2.6,.7,2.4,4.5,'post');b(-24,2.6,.7,2.4,4.5,'post');
+ for(const [x,z] of [[-22,3],[-9,-5],[-1,2.5],[9,-3],[13,4],[21,-11],[3,13],[23,8]])b(x,z,.7,.85,3.2,'lamp','camp-lantern');
+ for(const [x,z] of [[-20,-18],[-20,18],[27,19],[27,-21]])b(x,z,2.2,2.2,5.5,'wtower','camp-watchtower');
+ for(const [x,z] of [[-4,-4],[6,5],[16,-12],[19,-1]])b(x,z,1.4,1.4,.75,'fire','camp-fire');
+ for(const [x,z,w,d] of [[-16,0,.9,5],[-2,7,4,.9],[8,-10,.9,4],[12,15,4,.9],[22,-8,4,.9],[-8,-17,4,.9],[2,-8,.9,3.4]])b(x,z,w,d,1.1,'low','camp-barricade');
+ for(const [x,z,h] of [[-22,-6,1],[-22,-4.8,2.1],[-14,14,1],[-6,0,1],[10,0,1],[10,1.2,1],[14,-18,2.1],[20,14,1],[26,-10,1],[-3,20,1],[25,10,2.1]])b(x,z,1.2,1.2,h,'crate');
+ for(const [x,z] of [[-10,-2],[2,12],[18,6],[8,-19]])b(x,z,1,1,1.1,'barrel');
+ const M=fin('camp','HENCHMEN\'S CAMP',60,48,B,open,[[[-27,-4,Math.PI/2],[-27,0,Math.PI/2],[-27,4,Math.PI/2],[-26,-12,Math.PI/2],[-26,12,Math.PI/2]],[[27,4,-Math.PI/2],[27,0,-Math.PI/2],[27,-4,-Math.PI/2],[26,12,-Math.PI/2],[26,-12,-Math.PI/2]]],[[8,0],[0,0],[-8,-14],[12,12],[20,-6],[-14,6],[4,-12],[22,8]]);M.look='night';M.flag=[8,0];return M}
+/* the night train: a yard to fight through, steps up to the last carriage, then five carriage roofs and the tender with a plank across each gap */
+function train(open){const B=[],H=4.5,D=[],b=(x,z,w,d,h,k,p,o)=>{const q=Object.assign({x,z,w,d,h,k,p:p||'',br:0},o||{});B.push(q);return q},r=(x,z,w,d,h,k,p)=>b(x,z,w,d,H+h,k,p,{y0:H}),y=(x,z,w,d,h,k,p,o)=>b(x,z,w,d,h,k,p,Object.assign({yard:1},o||{}));
+ for(let i=0;i<5;i++){const x0=-58+i*23;D.push({x0,x1:x0+20.5,z0:-3.5,z1:3.5,car:1});b(x0+10.25,0,20.5,7,H,'car','',{fl:1,cv:1});if(i<4){D.push({x0:x0+19.7,x1:x0+23.8,z0:-.8,z1:.8,plank:1});b(x0+21.75,0,2.5,1.6,H,'plank','',{fl:1})}}
+ D.push({x0:54.5,x1:61,z0:-3,z1:3,car:2});b(57.75,0,6.5,6,H,'car','',{fl:1});r(58.6,0,4,4.2,2.8,'cab','train-vent');
+ for(const [x,z,h] of [[-48,1.8,1],[-44,-2,2.1],[-26,2,1],[-24.8,2,1],[-7,-2,2.1],[4,2,1],[19,2.2,1],[19,-2.2,1],[23,0,2.1],[38,-2,1],[45,2,2.1]])r(x,z,1.2,1.2,h,'crate');
+ let lw=0;for(const [x,z,w,d] of [[-41,0,.9,3],[-30,-1.5,.9,3],[-18,1,3,.9],[-3,1.5,.9,3],[6,-1,3,.9],[15,0,.9,3.4],[28,-1.5,.9,3],[41,1.5,.9,3]])r(x,z,w,d,1.1,'low',lw++%2?'sandbag-wall':'train-crates');
+ for(const [x,z] of [[-20,-2],[1,-1.5],[27,2],[50,-2.2]])r(x,z,1,1,1.1,'barrel');
+ /* the yard behind the train; all of it is left behind when she pulls out */
+ y(-72,-15.5,30,1,3,'wall');y(-72,15.5,30,1,3,'wall');y(-87.5,0,1,32,3,'wall');y(-57,-9.75,1,12.5,3,'wall');y(-57,9.75,1,12.5,3,'wall');
+ for(let i=0;i<13;i++)y(-64.25+i*.5,0,.5,3.4,H/13*(i+1),'stair','',{fl:1});
+ y(-79,-10.5,5.4,4.2,6,'hut','town-signalbox');y(-73,9.5,11,3.4,4.4,'flat','town-goods');y(-66,-9,4,.9,1.1,'low','sandbag-wall');y(-76,1.5,.9,4,1.1,'low','train-crates');y(-69,4,3.6,.9,1.1,'low','sandbag-wall');y(-70,-4.5,.9,3.4,1.1,'low','train-crates');
+ for(const [x,z,h] of [[-83,8,1],[-83,9.2,2.1],[-80,-3,1],[-74,-7,2.1],[-66,10,1],[-62,-5,1],[-62,5.6,2.1],[-84,-12,1]])y(x,z,1.2,1.2,h,'crate');for(const [x,z] of [[-78,6],[-71,-11],[-64,-12],[-67,7.5]])y(x,z,1,1,1.1,'barrel');
+ const M=fin('train','THE NIGHT TRAIN',176,32,B,open,[[[-55,-1.5,Math.PI/2],[-55,1.5,Math.PI/2],[-52,0,Math.PI/2]],[[51,1.5,-Math.PI/2],[51,-1.5,-Math.PI/2],[48,0,-Math.PI/2]]],[[-46,0],[-25,0],[-2,0],[21,0],[44,0]]);M.look='train';M.decks=D;M.roof=H;return M}
+/* the Baron's tower: three halls, each a storey higher than the last, with ten book steps up to each door; the doors must be blown */
+function tower(open){const B=[],WH=15,lv=x=>x<-14.5?0:x<13.5?3:6,b=(x,z,w,d,h,k,br,p,o)=>{const raw=k==='wall'||k==='floor'||k==='stair',y0=raw?0:lv(x),q=Object.assign({x,z,w,d,h:y0+h,k,br:br||0,p:p||''},o||{});if(y0)q.y0=y0;B.push(q);return q};
+ b(0,-13.5,88,1,WH,'wall');b(0,13.5,88,1,WH,'wall');b(-43.5,0,1,28,WH,'wall');b(43.5,0,1,28,WH,'wall');
+ b(-.5,0,28,26,3,'floor',0,'',{fl:1});b(28.25,0,29.5,26,6,'floor',0,'',{fl:1});
+ for(let i=0;i<10;i++){b(-19.25+i*.5,0,.5,8,.3*(i+1),'stair',0,'',{fl:1});b(8.75+i*.5,0,.5,8,3+.3*(i+1),'stair',0,'',{fl:1})}
+ for(const [gx,g] of [[-14,1],[14,2]]){b(gx,-8.5,1,9,WH,'wall');b(gx,8.5,1,9,WH,'wall');b(gx,0,1,8,6,'gate',g)}
+ for(const [x,z,h] of [[-34,-5,1.2],[-34,5,2.2],[-26,0,1.2],[-20,-7,1.2],[-20,7,2.2],[-9,5,1.2],[0,0,2.2],[2,-4.5,2.2],[-7,-8,1.2],[22,-6,1.2],[22,6,2.2],[26,-9,1.2],[26,9,1.2]])b(x,z,2.4,2.4,h,'books',0,'book-stack-platform');
+ for(const [x,z] of [[-6,-6],[-6,6],[6,-6],[6,6],[38,-9],[38,9]])b(x,z,1.6,1.6,WH-lv(x),'pillar');
+ b(34,0,8,10,.34,'dais');for(const [x,z,w,d] of [[-24,-4,.9,4],[-29,7,4,.9],[-3,9,4,.9],[3,-9,4,.9],[20,0,.9,5]])b(x,z,w,d,1.1,'low',0,'sandbag-wall');b(34,-5.25,8,.45,1.15,'low',0,'tower-railing');b(34,5.25,8,.45,1.15,'low',0,'tower-railing');b(40.4,0,3.2,3.6,5.2,'throne',0,'tower-throne').ry=-Math.PI/2;
+ b(0,-12,6.5,1.3,3,'rack');b(0,12,6.5,1.3,3,'rack');b(-36,11,7.2,2.7,2.8,'cont');
+ for(const [x,z,h] of [[-30,-10,1],[-30,-8.8,2.1],[-17,11,1],[11,10,1],[11,-11,2.1],[18,-11,1],[18,11,1],[-39,-3,1]])b(x,z,1.2,1.2,h,'crate');
+ for(const [x,z] of [[-28,3],[-10,-3],[4,4],[30,-11],[30,11]])b(x,z,1,1,1.1,'barrel');
+ const M=fin('tower','TOWER OF BEARBUL',86,26,B,open,[[[-39,-3,Math.PI/2],[-39,0,Math.PI/2],[-39,3,Math.PI/2]],[[39,3,-Math.PI/2],[39,0,-Math.PI/2],[39,-3,-Math.PI/2]]],[[-28,0],[-22,5],[0,5],[5,8],[24,0],[36,-4]]);M.look='tower';M.storeys=[[-43,-14.5,0],[-14.5,13.5,3],[13.5,43,6]];M.wallH=WH;return M}
+export const MAPS={depot,sidings,works,camp,train,tower};
 /* the walking grid: which half-metre squares a soldier's body fits in */
-function grid(M){const C=.5,nx=Math.round(M.w/C),nz=Math.round(M.d/C),g=new Uint8Array(nx*nz);
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=-M.w/2+(i+.5)*C,z=-M.d/2+(j+.5)*C;let bl=0;for(const b of M.boxes)if(b.h>STEP&&x>b.x0-RADIUS-.08&&x<b.x1+RADIUS+.08&&z>b.z0-RADIUS-.08&&z<b.z1+RADIUS+.08){bl=1;break}g[j*nx+i]=bl}
- return {C,nx,nz,g,ci:x=>clamp(Math.floor((x+M.w/2)/C),0,nx-1),cj:z=>clamp(Math.floor((z+M.d/2)/C),0,nz-1),cx:i=>-M.w/2+(i+.5)*C,cz:j=>-M.d/2+(j+.5)*C}}
-function freeCell(N,i,j){if(!N.g[j*N.nx+i])return [i,j];for(let r=1;r<8;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const a=i+di,b=j+dj;if(a>=0&&b>=0&&a<N.nx&&b<N.nz&&!N.g[b*N.nx+a])return [a,b]}return [i,j]}
-function walk(N,x0,z0,x1,z1){const d=hyp(x1-x0,z1-z0),n=Math.ceil(d/.25);for(let k=1;k<=n;k++){const t=k/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(N.g[N.cj(z)*N.nx+N.ci(x)])return false}return true}
+/* floors can stand at different heights: the top of the highest floor box under a spot (a carriage roof falls away towards its edges) */
+const cvDrop=(b,z)=>{const a=Math.abs(z-b.z)-2.2;return a>0?.7*Math.min(1,a/1.3)**2:0},topOf=(b,z)=>b.cv?b.h-cvDrop(b,z):b.h;
+export function floorAt(M,x,z){let h=0;for(const b of M.boxes)if(b.fl&&x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1){const t=topOf(b,z);if(t>h)h=t}return h}
+function grid(M){const C=.5,nx=Math.round(M.w/C),nz=Math.round(M.d/C),g=new Uint8Array(nx*nz),hh=new Float32Array(nx*nz);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=-M.w/2+(i+.5)*C,z=-M.d/2+(j+.5)*C;const fh=floorAt(M,x,z);hh[j*nx+i]=fh;let bl=0;for(const b of M.boxes)if(topOf(b,z)>fh+STEP&&x>b.x0-RADIUS-.08&&x<b.x1+RADIUS+.08&&z>b.z0-RADIUS-.08&&z<b.z1+RADIUS+.08){bl=1;break}g[j*nx+i]=bl}
+ return {C,nx,nz,g,h:hh,ci:x=>clamp(Math.floor((x+M.w/2)/C),0,nx-1),cj:z=>clamp(Math.floor((z+M.d/2)/C),0,nz-1),cx:i=>-M.w/2+(i+.5)*C,cz:j=>-M.d/2+(j+.5)*C}}
+/* the nearest open square to a spot, on the same floor as the one standing there (not up on the stairs beside him) */
+function freeCell(N,i,j,h){const ok=q=>!N.g[q]&&(h==null||Math.abs(N.h[q]-h)<.6);if(ok(j*N.nx+i))return [i,j];for(let r=1;r<8;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const a=i+di,b=j+dj;if(a>=0&&b>=0&&a<N.nx&&b<N.nz&&ok(b*N.nx+a))return [a,b]}return h==null?[i,j]:freeCell(N,i,j)}
+function walk(N,x0,z0,x1,z1){const d=hyp(x1-x0,z1-z0),n=Math.ceil(d/.25);let ph=N.h[N.cj(z0)*N.nx+N.ci(x0)];for(let k=1;k<=n;k++){const t=k/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t,c=N.cj(z)*N.nx+N.ci(x);if(N.g[c]||Math.abs(N.h[c]-ph)>STEP+.02)return false;ph=N.h[c]}return true}
 /* the shortest way on foot from one spot to another, as a few straight legs */
-export function path(G,x0,z0,x1,z1){const N=G.nav,[si,sj]=freeCell(N,N.ci(x0),N.cj(z0)),[ti,tj]=freeCell(N,N.ci(x1),N.cj(z1)),nx=N.nx,S=sj*nx+si,E=tj*nx+ti;if(S===E)return [[x1,z1]];
+export function path(G,x0,z0,x1,z1){const N=G.nav,[si,sj]=freeCell(N,N.ci(x0),N.cj(z0),floorAt(G.map,x0,z0)),[ti,tj]=freeCell(N,N.ci(x1),N.cj(z1),floorAt(G.map,x1,z1)),nx=N.nx,S=sj*nx+si,E=tj*nx+ti;if(S===E)return [[x1,z1]];
  const gs=G._gs||(G._gs=new Float32Array(nx*N.nz)),from=G._from||(G._from=new Int32Array(nx*N.nz)),st=G._st||(G._st=new Uint32Array(nx*N.nz)),tag=G._tag=(G._tag||0)+1,heap=[[0,S]];gs[S]=0;st[S]=tag;from[S]=-1;let found=false,guard=0;
  const push=(f,c)=>{heap.push([f,c]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}},pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<heap.length&&heap[a][0]<heap[m][0])m=a;if(b<heap.length&&heap[b][0]<heap[m][0])m=b;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return t};
  while(heap.length&&guard++<9000){const [,c]=pop();if(c===E){found=true;break}const ci=c%nx,cj=(c-ci)/nx,g0=gs[c];
-  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=ci+di,b=cj+dj;if(a<0||b<0||a>=nx||b>=N.nz)continue;const q=b*nx+a;if(N.g[q])continue;if(di&&dj&&(N.g[cj*nx+a]||N.g[b*nx+ci]))continue;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=ci+di,b=cj+dj;if(a<0||b<0||a>=nx||b>=N.nz)continue;const q=b*nx+a;if(N.g[q]||Math.abs(N.h[q]-N.h[c])>STEP+.02)continue;if(di&&dj&&(N.g[cj*nx+a]||N.g[b*nx+ci]||Math.abs(N.h[cj*nx+a]-N.h[c])>STEP+.02||Math.abs(N.h[b*nx+ci]-N.h[c])>STEP+.02))continue;
    const g1=g0+(di&&dj?1.414:1);if(st[q]===tag&&gs[q]<=g1)continue;st[q]=tag;gs[q]=g1;from[q]=c;push(g1+hyp(a-ti,b-tj),q)}}
  if(!found)return [[x1,z1]];const pts=[];for(let c=E;c>=0;c=from[c]){const ci=c%nx;pts.push([N.cx(ci),N.cz((c-ci)/nx)])}pts.reverse();pts[pts.length-1]=[N.cx(ti),N.cz(tj)];
  /* pull the string tight */
@@ -119,7 +165,7 @@ let SEED=1;const rnd=()=>{SEED=(SEED*1664525+1013904223)>>>0;return SEED/4294967
 /* ---------- a match ---------- */
 const ROSTER=[[{n:'BUCK',model:'apoc-shotgun',w:'armsg'},{n:'MORTAR',model:'apoc-cannon',w:'cannon'},{n:'SLUG',model:'apoc-shotgun',w:'armsg',tint:1}],
  [{n:'GRUNT',model:'grunt',w:'hr'},{n:'MOOK',model:'grunt',w:'hr',tint:1},{n:'BRUTE',model:'brute',w:'hsg',hp:130,slow:.86},{n:'THUG',model:'grunt',w:'hr',tint:2}]];
-function mkEnt(G,team,d,slot,inv){const sc=d.sc||1,h=(d.h||1.7)*sc,wid=d.w||'hr';return {id:G.ents.length,team,name:d.n,model:d.model||null,tint:d.tint||0,bot:d.bot!==undefined?d.bot:!!d.model,fk:d.fk||null,obj:d.obj||null,rad:d.rad||1,sc,boss:!!d.boss,once:!!d.once,guard:false,hx:0,hz:0,
+function mkEnt(G,team,d,slot,inv){const sc=d.sc||1,h=(d.h||1.7)*sc,wid=d.w||'hr';return {id:G.ents.length,team,name:d.n,model:d.model||null,tint:d.tint||0,bot:d.bot!==undefined?d.bot:!!d.model,fk:d.fk||null,obj:d.obj||null,rad:d.rad||1,sc,boss:!!d.boss,once:!!d.once,nogun:!!d.nogun,guard:false,hx:0,hz:0,
   x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,rp:0,ry:0,hp:100,max:d.hp||100,slow:d.slow||1,armor:d.armor||1,helm:d.helm||1,scan:d.scan||0,nade0:d.nades==null?2:d.nades,resK:d.resK||1,patch:d.patch||0,alive:false,dead:0,h,h0:h,onGround:true,crouch:false,sprint:false,slideT:0,slx:0,slz:0,hurtT:9,kills:0,deaths:0,streak:0,best:0,pts:0,heads:0,
   inv:inv||[{id:wid,ammo:d.obj?0:WEAPONS[wid].mag,res:d.obj?0:1e9}],cur:0,fireT:0,relT:0,swapT:0,adsK:0,bloom:0,nades:2,trig:false,shotT:9,have:[0,0,0],
   prot:0,ai:{tg:null,seen:0,lkx:0,lkz:0,lkT:9,look:rnd()*.15,path:null,pi:0,rep:0,goal:null,st:rnd()<.5?1:-1,stT:0,burst:0,rest:0,react:0,stuck:0,px:0,pz:0},slot}}
@@ -134,16 +180,16 @@ export function newMatch(o){o=o||{};SEED=(o.seed>>>0)||((Math.random()*1e9)|0)||
  if(o.kite)G.ents[0].have[0]=1;
  for(const e of G.ents)spawn(G,e,true);return G}
 const wOf=e=>wS(e.inv[e.cur]);
-function arise(G,e,x,z,yaw){e.x=x;e.z=z;e.y=0;e.vx=e.vy=e.vz=0;e.yaw=yaw;e.pitch=0;e.rp=e.ry=0;e.hp=e.max;e.alive=true;e.dead=0;e.crouch=false;e.slideT=0;e.h=e.h0;e.hurtT=9;e.relT=0;e.fireT=.3;e.swapT=0;e.bloom=0;e.nades=e.nade0;e.streak=0;e.prot=G.mode==='story'&&e.team===0&&G.phase==='live'?2.5:0;
+function arise(G,e,x,z,yaw){e.x=x;e.z=z;e.y=floorAt(G.map,x,z);e.climb=0;e.vx=e.vy=e.vz=0;e.yaw=yaw;e.pitch=0;e.rp=e.ry=0;e.hp=e.max;e.alive=true;e.dead=0;e.crouch=false;e.slideT=0;e.h=e.h0;e.hurtT=9;e.relT=0;e.fireT=.3;e.swapT=0;e.bloom=0;e.nades=e.nade0;e.streak=0;e.prot=G.mode==='story'&&e.team===0&&G.phase==='live'?2.5:0;
  for(const s of e.inv){const w=wS(s);s.ammo=w.mag;if(!e.bot)s.res=Math.round((w.res||0)*e.resK)}e.cur=0;e.ai.tg=null;e.ai.path=null;e.ai.lkT=9;G.ev.push({k:'spawn',id:e.id})}
 function spawn(G,e,first){if(G.mode==='story'){const c=G.st.cp,o=e.slot===1?-1.5:e.slot===2?1.5:0,b=e.slot?1.3:0;arise(G,e,c[0]-o*Math.cos(c[2])-b*Math.sin(c[2]),c[1]+o*Math.sin(c[2])-b*Math.cos(c[2]),c[2]);return}
  const S=G.map.spawn[e.team];let best=S[e.slot%S.length];if(!first){let bd=-1;for(const s of S){let d=1e9;for(const q of G.ents)if(q.alive&&q.id!==e.id)d=Math.min(d,hyp(q.x-s[0],q.z-s[1])*(q.team===e.team?2.5:1));d+=rnd()*3;if(d>bd){bd=d;best=s}}}
  arise(G,e,best[0]+(first?0:gauss()*.4),best[1]+(first?0:gauss()*.4),best[2])}
 /* ---------- moving a body through the map ---------- */
 function move(G,e,wx,wz,dt,acc){const k=Math.min(1,acc*dt);e.vx+=(wx-e.vx)*k;e.vz+=(wz-e.vz)*k;e.vy-=GRAV*dt;let nx=e.x+e.vx*dt,nz=e.z+e.vz*dt,ny=e.y+e.vy*dt;const top=e.y+e.h;
- for(let it=0;it<2;it++)for(const b of G.map.boxes){if(b.h<=e.y+STEP||top<=0)continue;const cx=clamp(nx,b.x0,b.x1),cz=clamp(nz,b.z0,b.z1),dx=nx-cx,dz=nz-cz,d2=dx*dx+dz*dz;if(d2>=RADIUS*RADIUS)continue;
+ for(let it=0;it<2;it++)for(const b of G.map.boxes){if(topOf(b,nz)<=e.y+STEP||top<=0)continue;const cx=clamp(nx,b.x0,b.x1),cz=clamp(nz,b.z0,b.z1),dx=nx-cx,dz=nz-cz,d2=dx*dx+dz*dz;if(d2>=RADIUS*RADIUS)continue;
    if(d2>1e-8){const d=Math.sqrt(d2),p=(RADIUS-d)/d;nx+=dx*p;nz+=dz*p}else{const l=nx-b.x0,r=b.x1-nx,n=nz-b.z0,f=b.z1-nz,m=Math.min(l,r,n,f);if(m===l)nx=b.x0-RADIUS;else if(m===r)nx=b.x1+RADIUS;else if(m===n)nz=b.z0-RADIUS;else nz=b.z1+RADIUS}}
- let ground=0;for(const b of G.map.boxes)if(b.h<=e.y+STEP+.001&&nx>b.x0-RADIUS*.55&&nx<b.x1+RADIUS*.55&&nz>b.z0-RADIUS*.55&&nz<b.z1+RADIUS*.55&&b.h>ground)ground=b.h;
+ let ground=0;for(const b of G.map.boxes){const tb=topOf(b,nz);if(tb<=e.y+STEP+.001&&nx>b.x0-RADIUS*.55&&nx<b.x1+RADIUS*.55&&nz>b.z0-RADIUS*.55&&nz<b.z1+RADIUS*.55&&tb>ground)ground=tb}
  if(ny<=ground){ny=ground;if(e.vy<0)e.vy=0;e.onGround=true}else e.onGround=false;/* what a wall took away is gone from his speed too */if(dt>1e-5){e.vx=(nx-e.x)/dt;e.vz=(nz-e.z)/dt}e.x=nx;e.z=nz;e.y=ny}
 const eyeOf=e=>e.sc>1?e.y+e.h*.86:e.y+(e.h>1.5?EYE:e.h>1.2?EYEC:.7);
 export const aimDir=(e,o)=>{const p=e.pitch+e.rp,y=e.yaw+e.ry,c=Math.cos(p);o[0]=Math.sin(y)*c;o[1]=Math.sin(p);o[2]=Math.cos(y)*c;return o};
@@ -231,7 +277,7 @@ export function useStreak(G,e,k,tx,tz){if(!e.alive||e.have[k]<=0||G.phase!=='liv
  if(id==='recon')G.recon[e.team]=30;else if(id==='barrage'){for(let i=0;i<7;i++)G.shells.push({t:1.1+i*.42,x:tx+gauss()*3.2,z:tz+gauss()*3.2,by:e.id})}else if(id==='gunship'){if(G.ship)return false;G.ship={team:e.team,by:e.id,t:22,a:rnd()*TAU,x:0,y:15,z:0,ft:1.5,tg:null}}
  e.have[k]--;G.ev.push({k:'streak',id:e.id,s:k,x:tx,z:tz});return true}
 function streakStep(G,dt){for(let t=0;t<2;t++)G.recon[t]=Math.max(0,G.recon[t]-dt);
- for(const s of G.shells){const was=s.t;s.t-=dt;if(was>.9&&s.t<=.9)G.ev.push({k:'incoming',x:s.x,z:s.z});if(s.t<=0){boom(G,s.x,.2,s.z,5.5,s.dmg||150,G.ents[s.by]);s.dead=true}}G.shells=G.shells.filter(s=>!s.dead);
+ for(const s of G.shells){const was=s.t;s.t-=dt;if(was>.9&&s.t<=.9)G.ev.push({k:'incoming',x:s.x,z:s.z});if(s.t<=0){boom(G,s.x,floorAt(G.map,s.x,s.z)+.2,s.z,5.5,s.dmg||150,G.ents[s.by]);s.dead=true}}G.shells=G.shells.filter(s=>!s.dead);
  const H=G.ship;if(H){H.t-=dt;H.a+=dt*.42;H.x=Math.sin(H.a)*19;H.z=Math.cos(H.a)*15;H.ft-=dt;if(H.ft<=0){H.ft=.13;if(!H.tg||!H.tg.alive||rnd()<.06){H.tg=null;let bd=1e9;for(const q of G.ents){if(!q.alive||q.team===H.team)continue;const d=hyp(q.x-H.x,q.z-H.z);if(d<bd&&clear(G,H.x,H.y,H.z,q.x,q.y+1,q.z)){bd=d;H.tg=q}}}
     const q=H.tg,own=G.ents[H.by]||null;if(q&&clear(G,H.x,H.y,H.z,q.x,q.y+1,q.z)){const tx=q.x+gauss()*.9,ty=q.y+.9+gauss()*.5,tz=q.z+gauss()*.9,dx=tx-H.x,dy=ty-H.y,dz=tz-H.z,d=hyp(dx,dy,dz),r=ray(G,H.x,H.y,H.z,dx/d,dy/d,dz/d,d+3),he=hitEnt(G,own||H,H.x,H.y,H.z,dx/d,dy/d,dz/d,r.t),t=he?he.t:r.t;
      G.ev.push({k:'shot',id:-2,w:'ship',x:H.x,y:H.y,z:H.z,tx:H.x+dx/d*t,ty:H.y+dy/d*t,tz:H.z+dz/d*t,first:true});if(he)hurt(G,he.e,own,H.dmg||19,false,'ship',he.e.x,he.e.y+1,he.e.z);else if(r.hit)G.ev.push({k:'impact',x:H.x+dx/d*t,y:H.y+dy/d*t,z:H.z+dz/d*t,nx:0,ny:1,nz:0,m:'floor'})}}
@@ -240,6 +286,8 @@ function streakStep(G,dt){for(let t=0;t<2;t++)G.recon[t]=Math.max(0,G.recon[t]-d
 /* ---------- story missions ---------- */
 export const FOES={grunt:{n:'GRUNT',model:'grunt',w:'hr',hp:100},mook:{n:'MOOK',model:'grunt',w:'hr',hp:100,tint:1},thug:{n:'THUG',model:'grunt',w:'hsg',hp:100,tint:2},sneak:{n:'SNEAK',model:'sneak',w:'hsmg',hp:75,slow:1.15},
  brute:{n:'BRUTE',model:'brute',w:'hsg',hp:170,slow:.86},gunner:{n:'GUNNER',model:'brute',w:'hcan',hp:190,slow:.8,tint:1},boss:{n:'IRONSIDE',model:'brute',w:'hcan2',hp:4200,slow:.72,sc:1.75,tint:2,boss:1},
+ windup:{n:'WINDUP',model:'windup',w:'hlaser',hp:120,slow:.9,nogun:1},baron:{n:'BARON MOTHBALL',model:'baron',w:'hneedle',hp:5000,slow:.95,sc:1.6,boss:1,nogun:1},
+ cache:{n:'SUPPLY CACHE',obj:'cache',hp:260,h:1.8,rad:1.7},valve:{n:'BRAKE VALVE',obj:'valve',hp:320,h:1.6,rad:1.5},
  mast:{n:'SIGNAL MAST',obj:'mast',hp:260,h:3.4,rad:1.5},pump:{n:'STUFFING PUMP',obj:'pump',hp:380,h:2.4,rad:2.2}};
 const Q=Math.PI/2;
 /* a mission: where you start, and its stages in order. Stage types: reach a place, clear everyone, hold a place for T seconds, survive T seconds,
@@ -266,13 +314,31 @@ export const MISSIONS=[
   {type:'destroy',t:'Wreck the four stuffing pumps',cp:[-21,-10,Q],low:2,spawn:[{m:'pump',at:[-18,6]},{m:'pump',at:[18,-6]},{m:'pump',at:[-6,21]},{m:'pump',at:[6,-21]},{m:'brute',n:1,at:[16,-2],guard:1},{m:'grunt',n:2,at:[10,10],guard:1},{m:'sneak',n:2,at:[-4,17]},{m:'gunner',n:1,at:[21,10],guard:1}],more:[[{m:'grunt',n:3,at:[24,-25]}],[{m:'sneak',n:2,at:[-24,25]},{m:'brute',n:1,at:[24,25]}]]},
   {type:'clear',t:'Break the counter-attack',fx:[{k:'say',txt:'Pumps are down. Here they come.'}],spawn:[{m:'brute',n:2,at:[24,0]},{m:'grunt',n:3,at:[0,-25]},{m:'sneak',n:2,at:[0,25]}]}]},
  {id:'ironside',n:'IRONSIDE',sub:'The Baron\'s champion',brief:'The Baron has sent his biggest brute to take the Works back. Ironside does not stagger and does not stop. Keep moving, use the cover, and bring him down.',map:'works',start:[-25,-17,Q],pay:500,par:300,stages:[
-  {type:'boss',t:'Bring down IRONSIDE',spawn:[{m:'boss',at:[18,10]},{m:'grunt',n:2,at:[10,-12]}],every:18,more:[[{m:'sneak',n:2,at:[24,-25]}],[{m:'grunt',n:3,at:[-24,25]}],[{m:'brute',n:1,at:[24,25]}],[{m:'sneak',n:3,at:[24,-25]}],[{m:'grunt',n:3,at:[-24,25]}]],half:[{k:'say',txt:'He is calling the guns in. Move!'},{k:'barrage',from:[-20,-20],to:[20,20],n:9,gap:.45,d:1}]}]}];
+  {type:'boss',t:'Bring down IRONSIDE',spawn:[{m:'boss',at:[18,10]},{m:'grunt',n:2,at:[10,-12]}],every:18,more:[[{m:'sneak',n:2,at:[24,-25]}],[{m:'grunt',n:3,at:[-24,25]}],[{m:'brute',n:1,at:[24,25]}],[{m:'sneak',n:3,at:[24,-25]}],[{m:'grunt',n:3,at:[-24,25]}]],half:[{k:'say',txt:'He is calling the guns in. Move!'},{k:'barrage',from:[-20,-20],to:[20,20],n:9,gap:.45,d:1}]}]},
+ {id:'watch',act:2,n:'NIGHT WATCH',sub:'Raid the henchmen\'s camp',brief:'The mob sleeps in a camp at the edge of the garden. Get up to the fires, burn the three supply caches, then hold their flagpole until the camp breaks.',map:'camp',start:[-27,0,Q],pay:380,par:300,stages:[
+  {type:'reach',t:'Get up to the first fire',at:[-15,-4],r:4,spawn:[{m:'grunt',n:2,at:[-5,-8],guard:1},{m:'mook',n:1,at:[-4,10],guard:1}]},
+  {type:'destroy',t:'Burn the three supply caches',cp:[-17,-4,Q],low:2,spawn:[{m:'cache',at:[4,-13]},{m:'cache',at:[10,12]},{m:'cache',at:[21,-4]},{m:'grunt',n:2,at:[5,0],guard:1},{m:'sneak',n:2,at:[14,-9]},{m:'brute',n:1,at:[15,6],guard:1}],more:[[{m:'grunt',n:3,at:[26,14]}]]},
+  {type:'hold',t:'Hold the flagpole',at:[8,0],r:8,T:45,every:12,cp:[4,-2,Q],fx:[{k:'say',txt:'The whole camp is awake. Hold the flag!'}],spawn:[{m:'sneak',n:2,at:[26,-14]}],more:[[{m:'brute',n:1,at:[27,14]},{m:'mook',n:2,at:[26,10]}],[{m:'grunt',n:3,at:[-26,15]}],[{m:'sneak',n:3,at:[27,-4]}]]}]},
+ {id:'train',act:2,n:'NIGHT TRAIN',sub:'Catch the train and stay on it',brief:'The stolen bears are on the night train to the tower. Fight through the yard and climb the steps onto the last carriage. Once you are up she sounds her horn and moves. Henchmen will climb up between the carriages: stay on the roof, fight to the engine and break the brake valves.',map:'train',start:[-84,0,Q],pay:460,par:360,lives:4,stages:[
+  {type:'reach',t:'Fight through the yard to the train',at:[-66.5,0],r:3,spawn:[{m:'grunt',n:2,at:[-73,-4],guard:1},{m:'mook',n:1,at:[-70,8],guard:1},{m:'sneak',n:1,at:[-63,-9]}]},
+  {type:'reach',t:'Climb onto the roof',at:[-54,0],r:3,cp:[-68,0,Q],spawn:[{m:'grunt',n:1,at:[-49,1],guard:1}]},
+  {type:'clear',t:'She is moving: hold the roof',cp:[-54,0,Q],fx:[{k:'depart'},{k:'say',txt:'She is moving! Stay on the roof.'}],spawn:[{m:'grunt',n:2,at:[-39,0],climb:1},{m:'mook',n:1,at:[-43,1],guard:1}],more:[[{m:'sneak',n:1,at:[-39,0],climb:1}]]},
+  {type:'reach',t:'Cross to the next carriage',fx:[{k:'say',txt:'Mind the gaps. Use the planks, or jump.'}],at:[-30,0],r:3,cp:[-44,0,Q]},
+  {type:'clear',t:'Fight up the train',cp:[-31,0,Q],spawn:[{m:'brute',n:1,at:[-16,0],climb:1},{m:'grunt',n:1,at:[-16,1],climb:1},{m:'windup',n:1,at:[-4,-2],guard:1}],more:[[{m:'sneak',n:2,at:[7,0],climb:1}]]},
+  {type:'clear',t:'Clear the front carriages',cp:[-8,0,Q],spawn:[{m:'grunt',n:2,at:[30,0],climb:1},{m:'windup',n:1,at:[24,2],guard:1}]},
+  {type:'destroy',t:'Break the two brake valves',cp:[15,0,Q],spawn:[{m:'valve',at:[48,2.4]},{m:'valve',at:[52.5,-2.2]},{m:'gunner',n:1,at:[43,-1],guard:1},{m:'grunt',n:2,at:[37,1]}],fxEnd:[{k:'say',txt:'Brakes are on. The train is stopping.'}]}]},
+ {id:'tower',act:2,n:'THE TOWER OF BEARBUL',sub:'Face Baron Mothball',brief:'Three storeys stand between you and the Baron. Clear the entrance hall, blow the door at the top of the book stairs, fight through the gear hall, and climb again to the top floor where he is waiting with a fistful of needles.',map:'tower',start:[-39,0,Q],pay:700,par:420,lives:5,stages:[
+  {type:'clear',t:'Clear the entrance hall',spawn:[{m:'windup',n:1,at:[-23,-8],guard:1},{m:'windup',n:1,at:[-22,5],guard:1},{m:'grunt',n:3,at:[-18,0]}],more:[[{m:'sneak',n:2,at:[-17,-10]}]]},
+  {type:'reach',t:'Up to the gear hall',fx:[{k:'say',txt:'Charge is on the door. Stand clear.'},{k:'breach',g:1,d:1.6}],at:[-10,0],r:4,cp:[-22,0,Q]},
+  {type:'clear',t:'Clear the gear hall',cp:[-11,0,Q],spawn:[{m:'brute',n:1,at:[5,1],guard:1},{m:'windup',n:1,at:[6,-9],guard:1},{m:'grunt',n:2,at:[11,8]}],more:[[{m:'sneak',n:2,at:[12,-10]}]]},
+  {type:'boss',t:'Bring down Baron Mothball',cp:[6,0,Q],fx:[{k:'say',txt:'Last door. He is up there.'},{k:'breach',g:2,d:1.6}],spawn:[{m:'baron',at:[33,0]},{m:'windup',n:2,at:[22,-10]}],every:16,more:[[{m:'grunt',n:2,at:[40,10]}],[{m:'sneak',n:2,at:[40,-10]}],[{m:'windup',n:2,at:[40,10]}],[{m:'grunt',n:3,at:[40,-10]}],[{m:'sneak',n:3,at:[40,10]}]],half:[{k:'say',txt:'He is bringing the roof down. Keep moving!'},{k:'barrage',from:[18,-9],to:[40,9],n:9,gap:.45,d:1}]}]}];
 function foes(G,g){const S=G.st,d=FOES[g.m],P=G.ents[0];for(let k=0;k<(g.n||1);k++){let e=null;for(const q of G.ents)if(q.once&&!q.alive&&q.dead>5&&q.fk===g.m&&!q.obj){e=q;break}
-  if(!e){e=mkEnt(G,1,{...d,fk:g.m,once:true},0);G.ents.push(e)}e.guard=!!g.guard;const a=k*2.4,x=g.at[0]+(k?Math.sin(a)*1.3*Math.sqrt(k):0),z=g.at[1]+(k?Math.cos(a)*1.3*Math.sqrt(k):0);arise(G,e,x,z,Math.atan2(P.x-x,P.z-z));e.hx=x;e.hz=z;if(d.obj)S.objs++;else S.total++;if(d.boss)S.boss=e}}
+  if(!e){e=mkEnt(G,1,{...d,fk:g.m,once:true},0);G.ents.push(e)}e.guard=!!g.guard;const a=k*2.4,x=g.at[0]+(k?Math.sin(a)*1.3*Math.sqrt(k):0),z=g.at[1]+(k?Math.cos(a)*1.3*Math.sqrt(k):0);arise(G,e,x,z,Math.atan2(P.x-x,P.z-z));e.hx=x;e.hz=z;if(g.climb){e.climb=1;G.ev.push({k:'climb',id:e.id})}if(d.obj)S.objs++;else S.total++;if(d.boss)S.boss=e}}
 function doFx(G,f){for(const x of Array.isArray(f)?f:[f])G.st.fxq.push({...x,t:x.d||0})}
 function runFx(G,f){if(f.k==='say')G.ev.push({k:'say',txt:f.txt});
  else if(f.k==='barrage'){for(let i=0;i<f.n;i++){const u=f.n>1?i/(f.n-1):0;G.shells.push({t:1.1+i*f.gap,x:f.from[0]+(f.to[0]-f.from[0])*u+gauss()*1.4,z:f.from[1]+(f.to[1]-f.from[1])*u+gauss()*1.4,by:-1,dmg:f.dmg||90})}}
- else if(f.k==='breach'){let x=0,z=0,n=0;for(const b of G.map.boxes)if(b.br===f.g&&!b.gone){b.gone=true;x+=b.x;z+=b.z;n++;b.h=0;b.x0=b.x1=b.z0=b.z1=1e9}if(n){G.nav=grid(G.map);G.ev.push({k:'breach',g:f.g,x:x/n,z:z/n});G.ev.push({k:'boom',x:x/n,y:1.6,z:z/n,r:7,q:''});for(const e of G.ents)if(e.alive&&hyp(e.x-x/n,e.z-z/n)<4.5&&!e.obj)hurt(G,e,null,45,false,'boom',e.x,e.y+1,e.z)}}}
+ else if(f.k==='depart'){/* the train pulls out: the yard is left behind, friends are hauled up, anyone still down there is gone */G.moving=true;for(const b of G.map.boxes)if(b.yard&&!b.gone){b.gone=true;b.h=0;b.x0=b.x1=b.z0=b.z1=1e9}G.nav=grid(G.map);const P=G.ents[0],R=G.map.roof;for(const e of G.ents){if(!e.alive||e.obj||e.y>R-1)continue;if(e.team===0){e.x=clamp(P.x-1.6*(e.slot||1),-57,60);e.z=clamp(P.z,-2,2);e.y=floorAt(G.map,e.x,e.z);e.vx=e.vy=e.vz=0;if(e.ai)e.ai.path=null}else{e.alive=false;e.dead=99;e.x=-999}}G.ev.push({k:'depart'})}
+ else if(f.k==='breach'){let x=0,z=0,n=0;for(const b of G.map.boxes)if(b.br===f.g&&!b.gone){b.gone=true;x+=b.x;z+=b.z;n++;b.h=0;b.x0=b.x1=b.z0=b.z1=1e9}if(n){G.nav=grid(G.map);G.ev.push({k:'breach',g:f.g,x:x/n,z:z/n});G.ev.push({k:'boom',x:x/n,y:floorAt(G.map,x/n+1,z/n)+1.6,z:z/n,r:7,q:''});for(const e of G.ents)if(e.alive&&hyp(e.x-x/n,e.z-z/n)<4.5&&!e.obj)hurt(G,e,null,45,false,'boom',e.x,e.y+1,e.z)}}}
 function nearest(G,P,obj){let b=null,bd=1e9;for(const q of G.ents)if(q.once&&q.alive&&!!q.obj===obj){const d=hyp(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q}}return b?[b.x,b.z]:null}
 function stageGo(G,i){const S=G.st,D=G.story;if(i>=D.stages.length){S.cur=null;S.i=i;G.phase='over';G.win=0;G.ev.push({k:'over',w:0});return}const s=D.stages[i];
  Object.assign(S,{i,cur:s,t:0,k:0,total:0,killed:0,objs:0,objK:0,wave:0,wt:s.every||0,txt:s.t,boss:null,out:false,half:false,prog:0});if(s.cp)S.cp=s.cp;S.tg=s.at||S.tg||S.cp;
@@ -304,6 +370,8 @@ export function step(G,inp,dt){G.ev.length=0;G.t+=dt;const story=G.mode==='story
  for(const e of G.ents){e.hurtT+=dt;if(e.prot>0)e.prot-=dt;if(!e.alive){e.dead+=dt;if(frozen||e.once)continue;
    if(story&&e.id===0){if(e.dead>=3){if(G.st.lives>0){G.st.lives--;spawn(G,e)}else{G.phase='over';G.win=1;G.ev.push({k:'over',w:1})}}}else if(e.dead>=(e.bot?(story?6:3.5):3))spawn(G,e);continue}
   if(e.obj)continue;
+  if(e.climb>0){e.climb-=dt;if(e.bot)continue}
+  if(e.y<-6||(G.moving&&e.y<G.map.roof-2.4)){e.prot=0;hurt(G,e,null,1e6,false,'fall',e.x,e.y,e.z);continue}
   if(e.hurtT>4.2&&e.hp<e.max&&!e.boss)e.hp=Math.min(e.max,e.hp+38*dt);
   if(frozen){move(G,e,0,0,dt,10);continue}
   if(e.bot){if(G.phase==='live')botStep(G,e,dt);else move(G,e,0,0,dt,10)}else if(e.id===0)playerStep(G,e,G.phase==='warm'?{...inp,fire:false,nade:false}:inp,dt);else move(G,e,0,0,dt,10)}

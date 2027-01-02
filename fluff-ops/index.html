@@ -66,7 +66,7 @@ body.touch #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:max(4px,e
 #turn{position:fixed;inset:0;z-index:30;background:#0c0c0e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;letter-spacing:.08em;color:var(--y);text-align:center;padding:20px}
 /* ---------- build 2: profiles, the arsenal, missions ---------- */
 input{-webkit-user-select:text;user-select:text}
-#pName{font-family:var(--f);font-size:22px;letter-spacing:.08em;text-align:center;color:var(--ink);background:var(--c);border:3px solid #000;border-radius:8px;padding:8px 10px;width:min(100%,300px)}
+#pName,#aPass{font-family:var(--f);font-size:22px;letter-spacing:.08em;text-align:center;color:var(--ink);background:var(--c);border:3px solid #000;border-radius:8px;padding:8px 10px;width:min(100%,300px)}
 .pchip{font-family:var(--f);font-size:clamp(13px,3vw,17px);letter-spacing:.08em;color:var(--c);background:rgba(0,0,0,.45);border:2px solid var(--y);border-radius:999px;padding:7px 18px;cursor:pointer}.pchip b{color:var(--y);font-weight:400}
 .col{display:flex;flex-direction:column;gap:7px;width:100%;max-width:640px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;width:100%}.grid.two{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));max-width:760px}
@@ -100,6 +100,8 @@ input{-webkit-user-select:text;user-select:text}
 #tRel{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 160px);bottom:8px}#tSw{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 100px);bottom:2px}#tNd{--s:44px;right:calc(max(22px,env(safe-area-inset-right)) + 158px);bottom:62px}
 #tFire2{display:none;--s:56px;background:rgba(220,70,50,.4)}body.lf #tFire2{display:flex}
 #stick{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}#stick b{background:rgba(243,234,214,.4)}
+.tag.act{grid-column:1/-1;text-align:left;margin:6px 0 -2px;color:#ffcc24;letter-spacing:.14em}
+#fps{position:fixed;right:10px;top:46px;font:600 11px/1 system-ui,sans-serif;color:#fff;opacity:.75;text-shadow:0 1px 2px #000;z-index:6;pointer-events:none}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -109,7 +111,7 @@ input{-webkit-user-select:text;user-select:text}
  <canvas id="mini" width="192" height="144"></canvas>
  <div id="top"><div class="s" id="sA">0<small>BEARS</small></div><div id="tm">5:00</div><div class="s" id="sB">0<small>MOB</small></div></div>
  <button id="bPause" aria-label="Pause">II</button>
- <div id="obj" class="hide"><b></b><i><u></u></i><span></span></div><div id="say"></div>
+ <div id="obj" class="hide"><b></b><i><u></u></i><span></span></div><div id="say"></div><div id="fps"></div>
  <div id="feed"></div><div id="big"></div><div id="hint"></div><div id="msg"></div><div id="dead"></div>
  <div id="strk"></div>
  <div id="hpw"><small>STUFFING</small><div id="hp"><u></u></div></div>
@@ -121,9 +123,9 @@ input{-webkit-user-select:text;user-select:text}
  <div class="tag">THE TOY WORLD IS AT WAR</div><h1 id="logo">FLUFF<b>OPS</b></h1>
  <button class="pchip" id="bProf"></button><div id="note" class="tag" style="color:var(--y)"></div>
  <div class="row"><button class="btn" id="bStory">STORY</button><button class="btn alt" id="bPlay">BOT MATCH</button></div>
- <div class="row"><button class="btn alt sm" id="bArs">ARSENAL</button><button class="btn alt sm" id="bHow">HOW TO PLAY</button><button class="btn alt sm" id="bSnd">SOUND ON</button></div>
+ <div class="row"><button class="btn alt sm" id="bArs">ARSENAL</button><button class="btn alt sm" id="bHow">HOW TO PLAY</button><button class="btn alt sm" id="bSnd">SOUND ON</button><button class="btn alt sm hide" id="bAdm">ADMIN</button></div>
  <div class="row" id="skills"><div class="lab">ENEMY SKILL</div></div>
- <div class="tag" style="opacity:.55;font-size:11px">ONLINE MATCHES ARE COMING NEXT · BUILD 2</div></div>
+ <div class="tag" style="opacity:.55;font-size:11px">ONLINE MATCHES ARE COMING NEXT · BUILD 3</div></div>
 <div id="profs" class="scr hide"><div class="haz t"></div><h2>WHO IS PLAYING</h2><div id="pList" class="col"></div><div class="row"><button class="btn" id="bNewP">NEW SOLDIER</button><button class="btn alt sm" id="bProfsBack">BACK</button></div></div>
 <div id="newp" class="scr split hide"><div class="pane"><h2 id="npT">NEW SOLDIER</h2><input id="pName" maxlength="14" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" spellcheck="false">
  <div class="lab">START AS ONE OF THE WEAPON BEARS, OR MAKE YOUR OWN</div><div id="pick" class="grid"></div><div class="panel how" id="pickInfo"></div><div id="styles" class="row"></div><div id="furs" class="row"></div>
@@ -131,12 +133,16 @@ input{-webkit-user-select:text;user-select:text}
 <div id="prof" class="scr split hide"><div class="pane"><h2 id="prName"></h2><div id="prBody" class="col"></div>
  <div class="row"><button class="btn sm" id="bPrArs">ARSENAL</button><button class="btn alt sm" id="bPrChar">CHANGE BEAR</button><button class="btn alt sm" id="bPrSw">SWITCH</button><button class="btn alt sm" id="bPrDel">DELETE</button><button class="btn alt sm" id="bPrBack">BACK</button></div></div></div>
 <div id="ars" class="scr split hide"><div class="pane"><h2>ARSENAL</h2><div id="arScrap" class="tag"></div><div class="row" id="arTabs"></div><div id="arBody" class="col"></div><button class="btn" id="bArsBack">DONE</button></div></div>
-<div id="story" class="scr hide"><div class="haz t"></div><div class="tag">ACT ONE</div><h2>OPERATION LOOSE THREAD</h2><div id="mList" class="grid two"></div><button class="btn alt sm" id="bStBack">BACK</button></div>
+<div id="story" class="scr hide"><div class="haz t"></div><h2>STORY</h2><div id="mList" class="grid two"></div><button class="btn alt sm" id="bStBack">BACK</button></div>
 <div id="brief" class="scr hide"><div class="haz t"></div><div class="tag" id="bfS"></div><h2 id="bfT"></h2><div class="panel how" id="bfB"></div><div class="panel how" id="bfL"></div><div class="row" id="bfSup"></div><div class="row"><button class="btn" id="bGo">DEPLOY</button><button class="btn alt sm" id="bBfBack">BACK</button></div></div>
-<div id="how" class="scr hide"><div class="haz t"></div><h2>HOW TO PLAY</h2><div class="panel how" id="howT"></div><div class="panel how"><label style="display:flex;gap:10px;align-items:center"><b>LOOK SPEED</b><input id="sens" type="range" min="3" max="20" value="10" style="flex:1"></label><label id="afw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>AUTO FIRE</b><input id="af" type="checkbox" checked> fires by itself when your aim is on an enemy (phones)</label><label id="lfw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>LEFT FIRE</b><input id="lf" type="checkbox"> a second fire button under your left thumb (phones)</label><label style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>SHOW MAP</b><input id="mp" type="checkbox" checked> the small map in the corner</label></div><button class="btn" id="bHowOk">DONE</button></div>
+<div id="how" class="scr hide"><div class="haz t"></div><h2>HOW TO PLAY</h2><div class="panel how" id="howT"></div><div class="panel how"><label style="display:flex;gap:10px;align-items:center"><b>LOOK SPEED</b><input id="sens" type="range" min="3" max="20" value="10" style="flex:1"></label><label id="afw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>AUTO FIRE</b><input id="af" type="checkbox" checked> fires by itself when your aim is on an enemy (phones)</label><label id="lfw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>LEFT FIRE</b><input id="lf" type="checkbox"> a second fire button under your left thumb (phones)</label><label style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>SHOW MAP</b><input id="mp" type="checkbox" checked> the small map in the corner</label><label id="fxw" style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>GLOW AND COLOUR</b><input id="fx" type="checkbox" checked> soft glow on fires and lamps; turn off if the game runs slowly</label><label style="display:flex;gap:10px;align-items:center;margin-top:8px"><b>FRAME RATE</b><input id="fr" type="checkbox"> show frames per second in the corner</label></div><button class="btn" id="bHowOk">DONE</button></div>
+<div id="adm" class="scr hide"><div class="haz t"></div><h2>ADMIN</h2>
+ <div id="aLock" class="col" style="align-items:center"><div class="tag">TYPE THE ADMIN PASSCODE</div><input id="aPass" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Admin passcode"><div class="row"><button class="btn" id="aGo">UNLOCK</button><button class="btn alt sm" id="aCancel">BACK</button></div></div>
+ <div id="aOpen" class="col hide" style="align-items:center"><div class="panel how" id="aInfo"></div><button class="btn" id="aAll">EVERYTHING UNLOCKED: OFF</button><div class="row"><button class="btn alt sm" id="aScrap">ADD 5,000 SCRAP</button><button class="btn alt sm" id="aOff">TURN ADMIN OFF</button><button class="btn alt sm" id="aBack">BACK</button></div></div>
+ <div id="aMsg" class="tag" style="color:var(--y)"></div></div>
 <div id="pause" class="scr glass hide"><h2>PAUSED</h2><button class="btn" id="bRes">RESUME</button><button class="btn alt sm" id="bHow2">CONTROLS</button><button class="btn alt sm" id="bQuit">QUIT</button></div>
 <div id="end" class="scr glass hide"><h2 id="eT">VICTORY</h2><div id="eStar"></div><div class="tag" id="eS"></div><div class="panel"><table class="sb" id="eB"></table></div><div id="eX" class="tag"></div><div class="row"><button class="btn" id="bAgain">PLAY AGAIN</button><button class="btn alt sm" id="bNext">NEXT MISSION</button><button class="btn alt sm" id="bMenu">MENU</button></div></div>
 <div id="lock" class="scr glass hide"><h2>CLICK TO AIM</h2><div class="tag">YOUR MOUSE STEERS THE VIEW · ESC FREES IT</div></div>
 <div id="turn" class="hide">TURN YOUR PHONE SIDEWAYS<div class="tag">FLUFF OPS PLAYS IN LANDSCAPE</div></div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body></html>
